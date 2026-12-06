@@ -1,6 +1,6 @@
 {
   "name": "statline-live",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "StatLine Live: fantasy basketball rankings",
   "scripts": {
     "ingest": "node --env-file-if-exists=.env ingest/run.mjs",
