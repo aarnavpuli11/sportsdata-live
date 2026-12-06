@@ -3,9 +3,11 @@
 // GitHub cron runs in UTC and doesn't know about daylight saving, so the
 // workflow fires in both possible UTC hours and this script keeps only the
 // runs inside the Eastern-time window (--force skips the check):
-//   injuries   every 30 min, 10:00 AM – midnight ET
-//   gamenight  hourly, 7 PM – 2 AM ET: new box scores, re-rank if any
-//   nightly    4 AM ET: full re-check of 3 days, injuries, re-rank, cleanup
+//   injuries   every 30 min, 10:00 AM – midnight ET (+ ESPN news feed)
+//   gamenight  hourly, 7 PM – 2 AM ET: new box scores, re-rank if any, box-score signals
+//   nightly    4 AM ET: full re-check of 3 days, injuries, re-rank, news feed, signals, cleanup
+// News items (feed, signals) are display only; a failure there is logged in
+// the job's detail and never stops the status and ranking work.
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { connect, track } from './lib/db.mjs';
@@ -14,6 +16,10 @@ import { rankRun } from './rank.mjs';
 import { pollInjuries } from './injuries.mjs';
 import { checkPhotos } from './photos.mjs';
 import { loadBios } from './bios.mjs';
+import { pollNewsFeed } from './news-feed.mjs';
+import { boxSignals } from './signals.mjs';
+
+const soft = (p) => p.catch((e) => ({ error: String(e.message).slice(0, 200) }));
 
 export const WINDOWS = {
   injuries: (h) => h >= 10,               // 10:00–23:59
@@ -26,10 +32,14 @@ export function etHour(d = new Date()) {
 }
 
 export const JOBS = {
-  injuries: (sql) => pollInjuries(sql),
+  async injuries(sql) {
+    const r = await pollInjuries(sql);
+    return { ...r, news_feed: await soft(pollNewsFeed(sql)) };
+  },
   async gamenight(sql) {
     const r = { ingest: await ingest(sql, { days: 1 }) };
     if (r.ingest.new_games) r.rank = await rankRun(sql, { kind: 'ingest' });
+    r.signals = await soft(boxSignals(sql, { days: 1 }));
     return r;
   },
   async nightly(sql) {
@@ -38,10 +48,13 @@ export const JOBS = {
     r.rank = await rankRun(sql, { kind: 'nightly' });
     r.photos = await checkPhotos(sql).catch((e) => ({ error: String(e.message) }));
     r.bios = await loadBios(sql).catch((e) => ({ error: String(e.message) }));
+    r.news_feed = await soft(pollNewsFeed(sql));
+    r.signals = await soft(boxSignals(sql, { days: 3 }));
     // Keep the job log and old reports small.
     await sql`delete from core.ingest_runs where started_at < now() - interval '60 days'`;
     await sql`delete from core.injury_reports where published_at < now() - interval '14 days'`;
     await sql`delete from core.status_reports where kind = 'paste' and reported_at < now() - interval '120 days'`;
+    await sql`delete from core.news_items where reported_at < now() - interval '60 days'`;
     return r;
   },
 };

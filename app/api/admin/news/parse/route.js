@@ -13,5 +13,7 @@ export async function POST(req) {
   const players = await sql`select player_id, full_name, team_id from core.players where is_active`;
   const r = parsePaste(text, players, etDate());
   const src = await sourceTier(sql, r.handle);
-  return Response.json({ ...r, handle: r.handle ? src.label ?? r.handle : null, tier: src.tier }, { headers: NO_STORE });
+  // A Tier 3 (aggregator / unknown) source is always a rumor.
+  const players_ = r.players.map((c) => (c.item_kind && src.tier === 3 ? { ...c, item_conf: 'rumor' } : c));
+  return Response.json({ ...r, players: players_, handle: r.handle ? src.label ?? r.handle : null, tier: src.tier }, { headers: NO_STORE });
 }

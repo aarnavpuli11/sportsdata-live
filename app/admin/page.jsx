@@ -4,7 +4,7 @@ import { getAdmin } from '../../lib/server/admin.mjs';
 import { getSql } from '../../lib/server/db.mjs';
 import RefreshButton from './RefreshButton.jsx';
 import NewsInbox from './NewsInbox.jsx';
-import { recentPastes } from '../../lib/server/news.mjs';
+import { recentPastes, recentItems } from '../../lib/server/news.mjs';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Admin · SportsData Live', robots: { index: false } };
@@ -22,6 +22,10 @@ export default async function AdminPage() {
   const recent = (await recentPastes(sql)).map((r) => ({
     id: Number(r.id), full_name: r.full_name, source: r.source, tier: r.tier, status: r.status, return_date: r.return_date, return_confirmed: !!r.return_confirmed,
     cap: r.cap, tags: r.tags, url: r.url, withdrawn: r.withdrawn, when: r.reported_at ? new Date(r.reported_at).toISOString() : null, expired: r.expires_at && +new Date(r.expires_at) < now,
+  }));
+  const items = (await recentItems(sql)).map((r) => ({
+    id: Number(r.id), full_name: r.full_name, kind: r.kind, confidence: r.confidence, source: r.source, tier: r.tier, headline: r.headline,
+    url: r.url, withdrawn: r.withdrawn, with_status: r.report_id != null, when: r.reported_at ? new Date(r.reported_at).toISOString() : null,
   }));
   const [report] = await sql`select url, published_at, players, unmatched from core.injury_reports order by published_at desc limit 1`;
   const [{ n: espnRows }] = await sql`select count(*)::int as n from core.status_reports where kind = 'espn'`;
@@ -44,7 +48,7 @@ export default async function AdminPage() {
       <section className="card">
         <h2>News paste inbox</h2>
         <p className="mute">Paste a post to set a player’s status or role. Check each card, then save. Newest Tier 1/2 news and the official report win; Tier 3 and ESPN only fill gaps. The pasted text stays private; the site shows the status, tags, handle and link.</p>
-        <NewsInbox players={players.map((p) => [p.player_id, p.full_name, p.tricode])} recent={recent} />
+        <NewsInbox players={players.map((p) => [p.player_id, p.full_name, p.tricode])} recent={recent} items={items} />
       </section>
 
       <section className="card">
