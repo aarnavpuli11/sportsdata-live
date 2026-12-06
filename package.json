@@ -1,0 +1,37 @@
+{
+  "name": "statline-live",
+  "version": "1.0.0",
+  "description": "StatLine Live: fantasy basketball rankings",
+  "scripts": {
+    "ingest": "node --env-file-if-exists=.env ingest/run.mjs",
+    "load-backfill": "node --env-file-if-exists=.env ingest/load-backfill.mjs",
+    "backfill": ".venv\\Scripts\\python backfill/backfill.py",
+    "test": "node --test test/*.test.mjs && node test/smoke.mjs",
+    "rank": "node --env-file-if-exists=.env ingest/rank.mjs",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "dev:db": "node scripts/dev-db.mjs",
+    "injuries": "node ingest/injuries.mjs",
+    "vault-sync": "node scripts/vault-sync.mjs",
+    "jobs": "node ingest/scheduled.mjs",
+    "verify-espn": "node scripts/verify-espn.mjs",
+    "photos": "node ingest/photos.mjs",
+    "bios": "node --env-file-if-exists=.env ingest/bios.mjs"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "next": "^16.5.0",
+    "postgres": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "unpdf": "^2.2.3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-socket": "^0.3.1"
+  }
+}
