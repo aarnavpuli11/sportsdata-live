@@ -3,6 +3,8 @@ import { COMMON, PUBLIC_CSP } from './lib/security.mjs';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // Hide the floating Next.js DevTools badge in `next dev` (dev only; errors still show).
+  devIndicators: false,
   // Server-only Postgres client; keep it out of the bundler.
   serverExternalPackages: ['postgres'],
   // The Contact page lives in the app shell (#contact) so the sidebar stays.
