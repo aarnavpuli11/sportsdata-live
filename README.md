@@ -194,6 +194,14 @@ npm test
 - Backfill rows have no technical fouls (stats.nba.com game logs don't include them) and no DNP rows.
 - The official injury report PDFs are read with `unpdf`; column positions come from the header row on page 1.
 
+## Contact fix and open/close motion (v1.1.1, Dec 6)
+
+- Contact form: its class is now `.cform`. It used to share `.cf` with the news label chips (batch 6), whose rules collapsed the form.
+- Sidebar (wide screens): opening and closing animates the column width and slides the sidebar in step (200 ms, last block of `app/globals.css`); closed, it is `visibility:hidden`, so it can't take focus. The toggle icon's left panel (`.bpn` in `app/shell.mjs`) fills when the sidebar is open.
+- Page changes fade the old page out for 110 ms (`leaveThen()` in `app/board/ui.mjs`) before the new one rises in; only real page changes (hash changes) use it, so sorting and filters stay instant.
+- Drawer slide 220 ms. All motion off under `prefers-reduced-motion`.
+- Release history: [CHANGELOG.md](CHANGELOG.md).
+
 ## Obsidian glass redesign (v1.1.0, Dec 6)
 
 Styling and motion only; pages, routes, data and ranking logic are unchanged. All of it is one block at the end of `app/globals.css` ("v1.1.0 — obsidian glass"), so it can be read or reverted in one place.

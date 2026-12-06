@@ -1,10 +1,10 @@
 # SportsData Live: project history, plan and build record
 
-Covers everything planned and built from the first prototype (Dec 5, 2026) to release v1.1.0 (Dec 6, 2026). Repository: https://github.com/aarnavpuli11/sportsdata-live
+Covers everything planned and built from the first prototype (Dec 5, 2026) to release v1.1.1 (Dec 6, 2026). Repository: https://github.com/aarnavpuli11/sportsdata-live
 
 ## Summary
 
-SportsData Live is a free, public, read-only website that ranks every NBA player by rest-of-season fantasy value, under scoring rules each visitor can edit. All nine planned build steps and four extra batches are built and tested on real NBA data, and the site runs on this laptop. It is not on the internet yet: going live needs a Supabase project, a Vercel project and a `DATABASE_URL` secret on GitHub, all under Aarnav's accounts. The current release is v1.1.0, tagged on GitHub.
+SportsData Live is a free, public, read-only website that ranks every NBA player by rest-of-season fantasy value, under scoring rules each visitor can edit. All nine planned build steps and four extra batches are built and tested on real NBA data, and the site runs on this laptop. It is not on the internet yet: going live needs a Supabase project, a Vercel project and a `DATABASE_URL` secret on GitHub, all under Aarnav's accounts. The current release is v1.1.1. Every version has a git tag and a GitHub release; [CHANGELOG.md](../CHANGELOG.md) lists what each one changed.
 
 - Cost target: $0 a month (Vercel Hobby, Supabase free tier, GitHub Actions free minutes).
 - Data: ESPN public endpoints, NBA CDN box scores and the official NBA injury report, plus a one-time career backfill from stats.nba.com run on the laptop.
@@ -22,6 +22,7 @@ SportsData Live is a free, public, read-only website that ranks every NBA player
 | Dec 6, 12:56 | v1.0.1: site icons from the basketball logo; the Next.js dev badge hidden. |
 | Dec 6, 15:39 | v1.0.2: batch 6, labelled news (Official, Reported, Rumor, Box-score signal), light-mode outlines and a motion pass. |
 | Dec 6, 16:19 | v1.1.0: the obsidian glass redesign, the Board overview, sharper portraits, the new Compare, header search results and the dropdown fix. |
+| Dec 6, evening | This document added. v1.1.1: Contact form fix, sidebar and page open/close motion, CHANGELOG for every version. |
 
 ## Decisions that shape everything
 
@@ -145,6 +146,14 @@ The look changed from the navy broadcast style of the spec, then an interim "uns
 - **Compare:** a framed panel per player, rows of bars growing from a centre line with the leader of each row highlighted, a "leads X of Y" tally, and "–" where a number is missing.
 - **Header search:** a results panel under the search box with photo, team and position, a status or news badge, rank and FP/G. Arrow keys, Enter and Escape work.
 - **Dropdown fix:** menus were hidden behind the next card and squeezed into a small scroll box, because each glass card is drawn as its own layer. While open, a menu now moves to the top level of the page, lines up under its button, flips upward near the bottom of the window and fits the window height. Checked in both themes.
+
+## Release v1.1.1 in detail
+
+- **Contact form fix:** the form card had collapsed into an 18 px strip because v1.0.2 gave the news label chips the class `.cf`, which the Contact form already used. The form now has its own class (`.cform`). Checked in both themes, including contrast, the empty-message error and the Topic picker.
+- **Sidebar motion (wide screens):** the sidebar column narrows to 0 while the sidebar slides out by its own width, in step, over 200 ms; a closed sidebar is hidden from keyboard focus. The toggle icon's left panel fills when the sidebar is open and empties when it is closed, with a press state and a focus ring. Narrow screens keep the slide-over sidebar.
+- **Page changes:** the old page fades out for 110 ms (`leaveThen()` in `app/board/ui.mjs`), then the new one rises in. Sorting and filters re-draw without it, so tables stay instant.
+- **Drawer:** slide shortened to 220 ms. Everything is instant under reduced motion.
+- **Records:** CHANGELOG.md now covers v1.0.0 to v1.1.1 from the tags and commit messages.
 
 ## What is left before launch
 
