@@ -1,0 +1,182 @@
+# SportsData Live
+
+(Renamed from StatLine Live on Dec 6, 2026. Code identifiers such as the `sl-` browser storage keys keep the old prefix so visitors' saved settings survive.)
+
+Fantasy basketball rankings site: a Next.js app on real NBA data (`app/`). `index.html` is the original single-file prototype with sample players, kept for reference.
+
+## Run the site on this computer
+Two terminals in this folder:
+```
+npm run dev:db
+npm run dev
+```
+Then open http://localhost:3000 in Chrome. The first `dev:db` builds a local database from the live NBA feeds and `data/backfill` (about a minute); later starts take seconds. `npm run dev:db -- --update` pulls new games and re-ranks; `-- --fresh` rebuilds after a migration change.
+
+Your scoring, starred players and filters are saved in the browser only.
+
+## Data layer (build step 1)
+| Path | What it does |
+| --- | --- |
+| `supabase/migrations/20261206000000_core_schema.sql` | Tables in a private `core` schema (teams, players, games, player_games, team_season_games, ingest_runs). Row Level Security is on for all of them. Read-only `public` views are what the site's public key can see. |
+| `ingest/run.mjs` | Live ingest from the NBA CDN: the season schedule, then box scores for finished games, re-checking the last 3 days for stat corrections. Safe to re-run. |
+| `backfill/backfill.py` | One-time career backfill from stats.nba.com, run on the laptop: every season since 2003-04, regular season + playoffs, players on a current roster only. Writes to `data/backfill/`. |
+| `ingest/load-backfill.mjs` | Loads `data/backfill/` into the database. |
+| `test/smoke.mjs` | Runs the real migrations, ingest and loader against a temporary in-memory Postgres, then checks the totals, the window sums and the permissions. Needs no Supabase project. |
+
+## Scoring and form windows (build step 2)
+| Path | What it does |
+| --- | --- |
+| `lib/scoring.mjs` | Shared by the browser and the server jobs: the stat list, the presets, per-game FP and its breakdown, FP from stat sums, Hot/Cold and Role badges, and profile share codes (`SL1.…`). Profiles use the same format the prototype already saves in browsers. |
+| `supabase/migrations/20261207000000_player_windows.sql` | `core.player_windows` holds stat sums and bonus counts per player for L3, L5, L7, L14 and the full season (games played only), plus the two previous seasons (P1, P2) for the projection prior. Regular season only. The public view is `public.player_windows`. Rebuilt after every ingest and backfill load. |
+| `test/scoring.test.mjs` | Unit tests: hand-checked ESPN math, bonus stacking, 40+/50+, any-number weights, badges, share codes. |
+
+Because FP is linear, the server never stores FP. Each visitor's browser runs `fpg(window, profile)` on the window sums, so a scoring change re-scores everything instantly.
+
+## Ranking engine (build step 3)
+| Path | What it does |
+| --- | --- |
+| `lib/ranking.mjs` | Shared ranking engine. It computes rest-of-season value = projected FP/G × (1 + news) × share of remaining games available. It covers the fading past-season prior, minutes caps, expected games missed, durability, eligibility, `rankAll`, and `explain` ("why it moved": Form, News, Health, Scoring, Field, split exactly). |
+| `ingest/rank.mjs` | One ranking run (`npm run rank`). It gathers every active player's inputs, ranks them under the site default and stores the run. Inputs that haven't changed since an earlier run are stored only once. |
+| `supabase/migrations/20261208000000_rankings.sql` | Adds `player_status` and `player_tags`, which step 5 fills; tags expire after 5 team games. Also adds durability (last-3-season miss rate), the run history tables and pruning: every run is kept for 8 days, then one per day for 30 days. The public views are `ranking_snapshots` (the latest run plus the runs from 24 h and 7 days earlier), `ranking_runs`, `player_status` and `player_tags`. |
+| `test/ranking.test.mjs` | Hand-worked tests of every formula in the spec. |
+
+The stored inputs don't depend on scoring, so a browser re-ranks the latest run and the 24 h / 7 day runs under the visitor's own scoring. That's how rank deltas and "why it moved" work for any scoring.
+
+## Website (build step 4)
+| Path | What it does |
+| --- | --- |
+| `app/page.jsx`, `app/shell.mjs`, `app/globals.css` | The prototype's look (navy broadcast style), as a Next.js page. |
+| `app/board/ui.mjs` | The browser app: dashboard, rankings, compare, My Team, news and injuries, scoring editor, player drawer and full page. It ranks under the visitor's own scoring with `lib/scoring.mjs` and `lib/ranking.mjs`. |
+| `app/api/board`, `app/api/player/[id]` | Public data, read as the `anon` role (published views only) and cached at the CDN for 5 and 10 minutes. |
+| `lib/server/board.mjs`, `lib/board-format.mjs` | Build and unpack those payloads (about 150 KB compressed for the whole board). |
+| `app/admin/*`, `proxy.js`, `lib/server/admin.mjs`, `app/api/admin/refresh` | Admin: Supabase email + password + authenticator-app 2FA, one allowed email (`ADMIN_EMAIL`). Every admin page and API call re-checks the session. The admin page shows job and ranking-run history and has a "Refresh now" button, limited to once per 5 minutes. |
+| `scripts/dev-db.mjs` | Local Postgres (PGlite) for development; no Supabase needed. |
+
+**Headshots** are real NBA photos, hot-linked from `cdn.nba.com/headshots/nba/latest/260x190/{playerId}.png` and never copied:
+- The NBA swaps the file at that "latest" address when it takes new photos, and browsers re-check it every 12 hours (the CDN's own cache setting), so photos stay current with no job of ours.
+- New players get theirs as soon as they appear in a box score.
+- Players without an NBA photo show their initials, not the NBA's grey silhouette: `ingest/photos.mjs` (nightly, `npm run photos`) sends HEAD requests only and flags any headshot identical to the CDN's silhouette (`core.players.photo = false`). If an image fails to load, initials show too.
+- Turn photos off with `HEADSHOTS = false` in `app/board/ui.mjs`.
+
+**Positions** come from the NBA player index in the laptop backfill (`npm run backfill -- --refresh-active` updates it, one request). Box scores only list positions for starters, so they're used just for brand-new players.
+
+## News and injuries (build step 5)
+| Path | What it does |
+| --- | --- |
+| `ingest/injuries.mjs` | Injury poll (`npm run injuries`). It reads the newest official NBA injury report (a PDF published every 15 minutes, listed on official.nba.com) and ESPN's public injuries feed, maps every name to an NBA player id (ESPN ids are saved as they're matched), resolves statuses and re-ranks if any changed. If one feed fails, the other still runs. |
+| `lib/news.mjs` | Shared logic: name matching, the PDF table reader, the status resolver and the paste parser. |
+| `app/admin/NewsInbox.jsx`, `app/api/admin/news/*`, `lib/server/news.mjs` | Admin paste inbox. Paste a post and its x.com link, and the parser suggests one card per player (status, return date or games out, minutes cap, role tags). Edit the cards, then save: the site re-ranks. Any post can be withdrawn later, which removes its status and tags. |
+| `supabase/migrations/20261209000000_news.sql` | `news_sources` (the tiers from the vault's Tracked-Sources), `status_reports` (every claim, with its source), `injury_reports`. Public views `news` and `player_status` show status, tags, handle and link; pasted text is never published. |
+
+How statuses are decided (`resolveStatus`):
+- Newest wins among the official report and Tier 1/2 reporters. ESPN and Tier 3 (and unknown handles) only fill gaps.
+- An official "Out" covers that game. If another source has a longer absence on file (a return date, or out for the season), that is kept.
+- A team that filed the official report: its players who aren't listed count as available, and that retires older pasted absences (not minutes caps).
+- Pasted game-day statuses (questionable, probable, rest…) last through the team's next game; minutes caps for 14 days; "Out" until its return date. "Out" with no date counts as the rest of the season, so the inbox warns about it.
+
+## Schedules (build step 6)
+`.github/workflows/jobs.yml` runs `ingest/scheduled.mjs` on GitHub Actions:
+
+| Job | When (Eastern) | What |
+| --- | --- | --- |
+| `injuries` | every 30 min, 10 AM – midnight | Official report + ESPN; re-rank if a status changed |
+| `gamenight` | hourly, 7 PM – 2 AM | New box scores; re-rank if any game finished |
+| `nightly` | 4 AM | Re-check 3 days of box scores, injuries, full re-rank, headshot check, trim old logs |
+
+- GitHub cron is UTC and ignores daylight saving, so each job fires in both possible UTC hours and the script skips runs outside its Eastern window (tested in `test/scheduled.test.mjs`).
+- Setup: push the repo to GitHub, then Settings → Secrets and variables → Actions → New repository secret `DATABASE_URL` (Supabase session pooler string).
+- Run any job by hand: Actions → jobs → Run workflow, or locally `npm run jobs -- --job nightly --force`.
+- Cost: about 35 short runs a day, roughly 1,100 of the 2,000 free Actions minutes a month for a private repo (each run is billed as at least a minute). Scheduled runs can start a few minutes late.
+
+## Obsidian vault sync (build step 7)
+`scripts/vault-sync.mjs` runs hourly on the laptop (Windows Task Scheduler) and writes only inside `01-Projects/Fantasy-Basketball/`, never `.obsidian/`:
+- `Tracked-Sources.md` and `Scoring-and-Rules.md` sync both ways with the site (`core.vault_docs`, through `/api/sync` with a sync token). Whichever side changed since the last sync wins; if both changed, the newer wins and the other version is logged under "Sync conflicts" in `Build-Log.md`. Saving `Tracked-Sources.md` rebuilds the source tiers the news resolver uses.
+- `Snapshots/YYYY-MM-DD.md` (top 50) and `Digests/YYYY-MM-DD.md` (5+ place movers, status changes, role tags): once a day after the 4 AM re-rank, site default scoring.
+- `Players/<Name>.md`: create a note named after any player (e.g. `Players/Nikola Jokić.md`); the script keeps rank, status, FP/G windows and tags current between `<!-- fbb:start -->` and `<!-- fbb:end -->`. Your own text around that block is left alone. (Stars on the site live only in your browser, so the vault uses its own list.)
+- Setup, once the site is deployed:
+  ```
+  powershell -ExecutionPolicy Bypass -File scripts\install-vault-sync.ps1 -Url https://<your-site>.vercel.app
+  ```
+  It saves the site address and a new sync token in your Windows user environment variables, schedules the task hourly, and prints the token: add it to Vercel as `SYNC_TOKEN`. Log: `data/vault-sync.log`. Try it first with `npm run vault-sync -- --dry-run`.
+
+## Security and legal (build step 8)
+- Headers on every page (`lib/security.mjs`, `next.config.mjs`): HSTS, nosniff, `X-Frame-Options: DENY`, strict referrer, Permissions-Policy, COOP, and a Content-Security-Policy that only allows this site plus `cdn.nba.com` images.
+  - Public pages are static and CDN-cached, so their script policy needs `'unsafe-inline'` for Next's inline bootstrap. Everything the page writes is escaped, and links are limited to x.com posts and NBA report PDFs.
+  - Admin pages get a stricter per-request nonce policy from `proxy.js`.
+- Fonts are self-hosted (`next/font`), so visitors' browsers contact only this site and NBA.com (photos).
+- Rate limits on the uncached endpoints (`lib/server/ratelimit.mjs`): admin APIs 30/min, sync 10/min per IP, per server instance. Public data is CDN-cached (unknown player ids too).
+- Sign-out is a same-origin POST. `robots.txt` keeps `/admin` and `/api/` out of search engines.
+- `/terms` and `/privacy` (`lib/legal.mjs`): templates, not legal advice. **Before launch:** replace `CONTACT` with an alias address.
+- Review notes (Dec 6): RLS and grants are covered by `npm test`; all SQL is parameterised; no secrets in code; `npm audit` clean; pasted text, admin email and source notes are never in public views; the sync token is compared in constant time.
+- Supabase settings to check at setup: sign-ups off, TOTP on, keep the default 1,000-row API limit. Anyone with the public anon key can read the published views directly; they hold only public data.
+
+## Accuracy check (build step 9)
+`npm run verify-espn` compares our box scores for the 10 latest games with ESPN's own box scores, both scored with ESPN's points rules, and writes `VERIFY-ESPN.md`. Dec 6 run: 212 player lines, every stat and every point total identical. The report includes one worked example to check by hand.
+
+## Historical and trend analytics (batch 3, Dec 6)
+| Path | What it does |
+| --- | --- |
+| `lib/history.mjs` | 35 notable all-time regular seasons (per-game box scores, Basketball-Reference), scored under any profile. Untracked stats (3P before 1979-80, STL/BLK/OREB before 1973-74, TOV before 1977-78) count as 0 and are flagged. Bonuses need game logs, so they are left out of every comparison with a historical season, on both sides. |
+| `lib/benchmarks.mjs` | Benchmark deltas (vs 2026-27 positional average of ranked players, vs his own last season, vs the all-time seasons at his position) and availability: games missed, availability %, back-to-back rest rate, durability haircut = min(15%, ½ × 3-season miss rate) (the ranking engine's own term; rookies 21% → 10.5%) and a risk badge (High: out or 45%+ missed; Medium: 30%+, B2B rest ≥ 50% over 3+ nights, Q/D, or under 75% played). |
+| `app/board/ui.mjs` | `#legends` (All-time table, sortable, tap a season for its stat-by-stat breakdown, optional 2026-27 rows), `#durability` (Durability & rookies table, raw vs adjusted FP/G), benchmark columns on Rankings, Benchmarks + Availability in the player drawer, and all-time seasons as a choice on either side of Compare. |
+| `lib/server/board.mjs` | Board now carries `avail`: per player, team games on the roster, games played, back-to-back second nights and how many he played. |
+| `test/history.test.mjs` | Checks every historical row adds up (PTS = 2×FG + 3P + FT, REB = OREB + DREB, era nulls), the scoring, benchmarks and availability math. |
+
+The historical numbers were entered by hand: the test catches typos that break a row's arithmetic, not a wrong-but-consistent figure, so spot-check against Basketball-Reference before launch.
+
+## Layout, navigation and profiles (batch 4, Dec 6)
+| Path | What it does |
+| --- | --- |
+| `app/board/ui.mjs` | Sidebar toggle (top-bar button or `[`; collapsed state saved as `sl-nav`, applied before first paint by `app/page.jsx`). One custom dropdown (`dd` / `bindDD`) for every picker: team, status, sort, scoring preset and Compare's player/season pickers (search box on long lists, ↑ ↓ PgUp PgDn Home End, Enter, Esc, click outside). One filter bar per list; the Board shows the top 12 cards and links to Rankings for the rest. Team shown as logo + name instead of a tricode outside tables. Drawer: Profile (born + age, height/weight, birthplace, college, draft, NBA since), a Player story built from those facts and his past seasons, and per-player Stat nuggets. Board: Most viewed strip (drawer opens counted in this browser, `sl-views`) and league Stat nuggets. Export on the drawer and Compare: copy summary, CSV, 1200 × 630 snapshot PNG (text only, no NBA images). |
+| `ingest/bios.mjs` | Bios from ESPN's public roster endpoint (30 calls) and athlete endpoint (draft, once per player). Nightly; `npm run bios` by hand. Matched by ESPN id, else name + team. Undrafted = checked with no draft. |
+| `supabase/migrations/20261213000000_player_bios.sql` | Bio columns on `core.players`, exposed through `public.players`. |
+| `test/bios.test.mjs` | Draft line and roster bio parsing. The smoke test checks the live load and LeBron's bio through the public API path. |
+
+Existing dev databases pick up the migration on the next `npm run dev:db`; run `npm run dev:db -- --update` once to load the bios.
+
+## Visual polish, HUD, motion and themes (batch 5, Dec 6)
+| Path | What it does |
+| --- | --- |
+| `lib/brand.mjs` | Site name (`BRAND`), logo markup, and the inline theme script (`THEME_EARLY`) that sets `html[data-theme]` from `sl-theme` before first paint (no flash). Used by `app/page.jsx` and `app/legal-page.jsx`; admin pages stay dark (their nonce CSP blocks inline scripts). |
+| `app/shell.mjs` | Sidebar HUD: **Core** (Board, Rankings, Compare, My team) and **Scouting & edge** (News & injuries, Sleeper lock-in, Durability & rookies, All-time) groups, and a bottom utility rail: Scoring (badge shows the active preset), Contact, theme toggle, keyboard shortcuts. |
+| `app/globals.css` | Dark (default) and light token sets; glass recipe (translucent fill, backdrop blur, 1px hairline + top specular edge) on the drawer, dropdown menus, quick search, shortcuts dialog, tooltips, chart readouts and the header status badge; 150–200 ms transform/opacity motion, off under `prefers-reduced-motion`. Chart SVGs keep their attribute colours and CSS remaps them per theme. |
+| `lib/et.mjs` | Two kinds of time. League dates (slates, game dates, back-to-backs, the lock-in week) stay on the NBA's Eastern calendar. Every time of day shown (tip-offs, "updated", "reported", "ran") prints in the visitor's own zone with its label, e.g. "Today 5:00 PM MST" (`localClock`, `localStamp`, `localGameWhen`). Countdowns are instant-to-instant. Tests pin explicit zones, so they pass on any machine. |
+| `app/LocalTime.jsx` | Admin page timestamps: rendered in Eastern on the server, switched to the viewer's zone in the browser. `scripts/vault-sync.mjs` writes times in the laptop's own zone. |
+| `lib/contact.mjs` + `#contact` | Contact page: email and phone with copy buttons, and a composer that opens the visitor's own mail app (`mailto:`); nothing is sent to or stored by the site. `/contact` redirects to `/#contact`. Works even when the rankings fail to load. |
+
+Shortcuts added: `t` switches theme, `g e` opens Contact.
+
+### Admin setup (once Supabase exists)
+1. In Supabase, go to Authentication → Sign In / Providers and turn off "Allow new users to sign up". Then under Authentication → Users → Add user, create your admin account with a strong password.
+2. Under Authentication → Multi-Factor, make sure TOTP (authenticator app) is enabled.
+3. Set these environment variables, in `.env.local` and in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ADMIN_EMAIL`, `DATABASE_URL` and `SYNC_TOKEN` (step 7).
+4. Go to `/admin`, sign in, and scan the QR code with your authenticator app the first time.
+
+### First-time setup
+1. Create a free Supabase project, then paste each file in `supabase/migrations/` into its SQL Editor, oldest first, and run it.
+2. Copy `.env.example` to `.env` and paste in the database connection string (Project Settings → Database → Connect → Session pooler).
+3. Run the following:
+   ```
+   npm install
+   npm run ingest
+   npm run backfill
+   npm run load-backfill
+   npm run injuries
+   npm run rank
+   ```
+   `npm run backfill` needs the Python venv: `python -m venv .venv`, then `.venv\Scripts\pip install -r backfill\requirements.txt`.
+
+### Check without Supabase
+```
+npm test
+```
+
+### Notes
+- IDs are NBA ids everywhere, so headshots, box scores and the backfill all line up.
+- The NBA CDN rejects requests without browser-style headers; `ingest/lib/nba.mjs` sends them.
+- Preseason and All-Star games are not stored. The NBA Cup final is stored as `cup_final` and will be left out of projections. Cup group and knockout games count as regular season.
+- Backfill rows have no technical fouls (stats.nba.com game logs don't include them) and no DNP rows.
+- The official injury report PDFs are read with `unpdf`; column positions come from the header row on page 1.
+
+## Keep building with Claude Code
+Open a terminal in this folder and run `claude`. It reads `CLAUDE.md` (decisions + build steps) and `SPEC.md` (the full plan).

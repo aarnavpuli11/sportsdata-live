@@ -1,0 +1,48 @@
+# SportsData Live: Claude Code context
+
+The site is called **SportsData Live** (renamed from "Fantasy Hoops Live", then "StatLine Live", both on Dec 6, 2026; the folder and internal ids such as `sl-` storage keys keep old names). The name lives in `lib/brand.mjs`. This folder continues a claude.ai chat (Dec 5–6, 2026) in which Aarnav and Claude specced and prototyped a fantasy basketball rankings website. Read this file and `SPEC.md` before changing anything.
+
+## What exists now
+- The site: a Next.js app in `app/` on real data (run locally with `npm run dev:db` + `npm run dev`, then http://localhost:3000). Not deployed yet: needs Aarnav's Supabase + Vercel accounts.
+- `index.html`: the original single-file prototype with 150 invented sample players, kept for reference; the live UI is ported from it into `app/board/ui.mjs`.
+- Data layer (step 1): `supabase/migrations/`, `ingest/`, `backfill/`, `test/smoke.mjs`. See README "Data layer". `npm test` runs it all against a temporary Postgres.
+- `SPEC.md`: the full agreed specification (scoring math, ranking engine, data sources, hosting, safety, Obsidian sync).
+- Live spec doc (editable, the master copy): https://claude.ai/artifact/D1TK5ydi9wiCVbsuPLMBHH
+- Hosted prototype (private to Aarnav): https://claude.ai/artifact/TSskxV1Q8sLECXArW4RYgY
+
+## Key decisions (do not change without asking Aarnav)
+- Free ($0/month), public, read-only site; one admin login (2FA) for inbox, settings, refresh.
+- Hosting: Vercel Hobby (non-commercial only, free *.vercel.app address), Supabase free Postgres + auth, GitHub Actions for schedules.
+- Rank = rest-of-season value = projected FP/G × (1 + news adj) × expected share of remaining games played.
+- Projection: 50% season / 30% L14 / 20% L5, plus a fading past-season prior (65% last season + 35% season before), weight = max(0, 1 − GP/25).
+- Health: expected-games-missed. Out indefinitely = out for the season until a return date appears. Durability: + 0.5 × last-3-season miss rate × remaining games, capped 15%.
+- Every stat's points are editable by every visitor, any number (e.g. 100 per 3-pointer), saved in their browser. Presets: ESPN + bonuses (site default), ESPN, ESPN classic, Sleeper (guide values; Sleeper doesn't publish), Yahoo points, Yahoo High Score, NBA official, FanDuel, DraftKings. CBS and Fantrax start blank (no published default).
+- X/news: manual paste inbox (no paid X API). Tracked handles and tiers are in the vault's `Tracked-Sources.md`.
+- Data: ESPN public endpoints + NBA CDN box scores in the cloud; one-time nba_api career backfill of all active players run from the laptop (stats.nba.com blocks cloud IPs).
+- Headshots: real NBA headshots from `https://cdn.nba.com/headshots/nba/latest/260x190/{nbaId}.png`. The NBA swaps the file at that "latest" address when new photos come out, so no update job is needed. Drawn figure is the fallback. These images belong to the NBA: hot-link only (never copy/re-host), keep the site non-commercial, and remove them if the NBA objects (set `HEADSHOTS = false` in `app/board/ui.mjs`). The CDN tells browsers to re-check every 12 h, so photo updates show within a day. Players with no NBA photo get initials, not the silhouette (`ingest/photos.mjs`, nightly, HEAD requests only).
+- Look (unslop pass, Dec 6; batch 5 added a light theme, glass on floating surfaces only, and 150–200 ms motion): #09090B zinc dark theme (default) + light theme, one toned blue accent, Inter + JetBrains Mono figures, no gradients/glows/KPI cards; one nav (sidebar). Board = trend chart → injury/news wire → player cards; Rankings = dense table.
+
+## Obsidian vault rules (from the vault's own CLAUDE.md)
+- Vault: `C:\Users\Aarnav Puli\Desktop\aarnav's vault`, project folder `01-Projects/Fantasy-Basketball/`.
+- Never touch `.obsidian/`. Never rename files or break `[[wikilinks]]` without asking.
+- New notes: concise bullets with YAML frontmatter.
+- App code lives here in `Projects/fantasy-hoops-live`, never in the vault.
+
+## Next build steps (from SPEC.md, build phases 2–9)
+1. ~~Supabase schema + ESPN/NBA CDN ingest + one-time laptop career backfill.~~ Built Dec 6 (see README "Data layer"); not yet pointed at a real Supabase project. ESPN mapping moved to step 5.
+2. ~~Scoring profiles + FP recompute + rolling windows + badges.~~ Built Dec 6: `lib/scoring.mjs` + `core.player_windows` (see README). The prototype `index.html` still has its own copy of the scoring code until step 4.
+3. ~~Ranking engine with run history and "why it moved" explanations.~~ Built Dec 6: `lib/ranking.mjs` + `ingest/rank.mjs` + rankings migration (see README). Rookies' durability = median miss rate of players averaging 25+ MPG (~21%), not the whole-league median (~31%, inflated by bench DNPs) — Aarnav's call, Dec 6.
+4. ~~Next.js app (port the prototype's look from `index.html`), admin login.~~ Built Dec 6 (see README "Website"). Admin login is untested end to end until the Supabase project exists.
+5. ~~News: injury report polling + paste inbox parser with confirm cards.~~ Built Dec 6: `ingest/injuries.mjs` (official NBA injury report PDF + ESPN), `lib/news.mjs` (resolver + paste parser), admin inbox (see README). Admin inbox untested in a browser until the Supabase login exists.
+6. ~~GitHub Actions schedules (injuries every 30 min 10 AM–midnight ET, game-night hourly, nightly 4 AM ET full re-rank).~~ Built Dec 6: `.github/workflows/jobs.yml` + `ingest/scheduled.mjs` (see README). Needs the repo on GitHub with a `DATABASE_URL` secret.
+7. ~~Windows Task Scheduler vault sync script (hourly).~~ Built Dec 6: `scripts/vault-sync.mjs`, `/api/sync`, `scripts/install-vault-sync.ps1` (see README). Tested on a copy of the vault; not scheduled yet (needs the deployed site URL). Player notes come from files Aarnav creates in `Players/` (site stars are browser-only).
+8. ~~Terms, Privacy, security headers, security review before going public.~~ Built Dec 6 (see README "Security and legal"). Before launch: set `CONTACT` in `lib/legal.mjs` to an alias.
+9. ~~Verify 10 games' FP against ESPN by hand.~~ Done Dec 6: `npm run verify-espn` → `VERIFY-ESPN.md`, 212/212 lines identical.
+
+Batch 3 (historical & trend analytics) built Dec 6: All-time page (`#legends`, `lib/history.mjs`), benchmarks and Durability & rookies page (`#durability`, `lib/benchmarks.mjs`); see README "Historical and trend analytics". The historical box scores were typed in by hand: spot-check them before launch.
+
+Batch 4 (layout, navigation & profiles) built Dec 6: sidebar toggle, one custom dropdown for every picker, decluttered Board, player bios from ESPN (`ingest/bios.mjs`, nightly) with a generated Player story, Most viewed, Stat nuggets, export (copy / CSV / PNG); see README "Layout, navigation and profiles".
+
+Batch 5 (visual polish, sidebar HUD groups + utility rail, light/dark themes, glass, motion, Contact page; times of day show in the visitor's own zone with a label while slates and the lock-in week stay on the Eastern calendar, Aarnav's call Dec 6) built Dec 6; see README. The Contact page shows Aarnav's real email and phone (`lib/contact.mjs`), at his request.
+
+All build steps are done. Going live needs Aarnav's Supabase, Vercel and GitHub accounts (see README).

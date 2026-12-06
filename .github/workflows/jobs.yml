@@ -1,0 +1,62 @@
+# StatLine Live scheduled jobs (build step 6). All times in the comments are
+# Eastern. GitHub cron is UTC and ignores daylight saving, so each job fires in
+# both possible UTC hours; ingest/scheduled.mjs skips runs outside its window.
+# GitHub may start scheduled runs a few minutes late.
+# Needs one repository secret: DATABASE_URL (Supabase session pooler string).
+name: jobs
+
+on:
+  schedule:
+    - cron: '7,37 0-4,14-23 * * *'   # injuries: every 30 min, 10 AM – midnight
+    - cron: '20 0-7,23 * * *'        # gamenight: hourly, 7 PM – 2 AM
+    - cron: '5 8,9 * * *'            # nightly: 4 AM
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run now (ignores its time window)
+        type: choice
+        options: [injuries, gamenight, nightly]
+        default: injuries
+
+# One job at a time against the database; queued runs wait.
+concurrency:
+  group: db-jobs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Pick the job
+        id: pick
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_JOB: ${{ inputs.job }}
+        run: |
+          case "$SCHEDULE" in
+            '7,37 0-4,14-23 * * *') echo "job=injuries" >> "$GITHUB_OUTPUT" ;;
+            '20 0-7,23 * * *')      echo "job=gamenight" >> "$GITHUB_OUTPUT" ;;
+            '5 8,9 * * *')          echo "job=nightly" >> "$GITHUB_OUTPUT" ;;
+            *)                      echo "job=$INPUT_JOB" >> "$GITHUB_OUTPUT"; echo "force=--force" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Restore node_modules
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: nm-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+      - name: Install
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: npm ci --omit=dev --no-audit --no-fund
+      - name: Run ${{ steps.pick.outputs.job }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node ingest/scheduled.mjs --job "${{ steps.pick.outputs.job }}" ${{ steps.pick.outputs.force }}

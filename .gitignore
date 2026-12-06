@@ -1,0 +1,33 @@
+# dependencies and local Python env
+node_modules/
+.venv/
+__pycache__/
+
+# local data: dev database, backfill output, sync logs
+data/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+
+# secrets (the example file is the only env file meant for git)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# build output and tool caches
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+# per-machine editor / agent settings
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

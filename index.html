@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StatLine Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE sports-analytics product, confident and dense, after the user's StatLine-style mockups
+   IDEA an NBA broadcast stat package: navy studio, electric-blue graphics, player cards
+   PICTURE featured head-to-head card + trend chart, then a grid of player cards
+   COLOUR deep navy ground, navy cards, electric blue + cyan, green/red only for movement
+   TYPE Inter Tight 800 for titles and big numbers, Inter for text
+   LAYOUT top bar, left sidebar (desktop), KPI row, hero + chart, card grid; phone stacks */
+:root{color-scheme:dark;--bg:#060d1b;--side:#0a1630;--card:#0d1a33;--card2:#112340;--line:#1b2f55;--ink:#eaf1ff;--mute:#8ea3c4;--blue:#2f7cf6;--cyan:#45b5ff;--up:#34d399;--dn:#f87171;--q:#fbbf24}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--cyan)}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:18px;padding:12px max(2vw,16px);background:linear-gradient(90deg,#0a1634,#0c1d44);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.logo{display:flex;align-items:center;gap:10px;font:800 24px "Inter Tight",sans-serif;text-decoration:none;color:var(--ink);white-space:nowrap}
+.logo i{font-style:normal;background:linear-gradient(90deg,#3b82f6,#45b5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bars{display:flex;align-items:flex-end;gap:3px;height:24px}.bars b{width:6px;border-radius:2px;background:linear-gradient(#45b5ff,#2f7cf6)}
+.tnav{display:flex;gap:4px;overflow-x:auto}
+.tnav a{color:#c9d6ee;text-decoration:none;padding:9px 16px;border-radius:12px;font-weight:600;white-space:nowrap}
+.tnav a.on{background:linear-gradient(#3b82f6,#2563eb);color:#fff;box-shadow:0 0 0 1px #4f8ff7 inset}
+.srch{margin-left:auto;display:flex;align-items:center;gap:8px;background:#0b1836;border:1px solid var(--line);border-radius:14px;padding:0 14px;min-height:44px;width:min(340px,30vw)}
+.srch input{background:none;border:0;outline:0;font-size:16px;width:100%}
+.ico{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#c9d6ee;text-decoration:none;position:relative;flex:none}
+.ico .dot{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--dn)}
+.burger{display:none;background:none;border:0;width:44px;height:44px;cursor:pointer}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr)}
+.side{background:linear-gradient(180deg,#0b1a3c,#081430);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:69px;height:calc(100vh - 69px);overflow-y:auto}
+.side a{display:flex;align-items:center;gap:12px;color:#d5e0f5;text-decoration:none;padding:11px 14px;border-radius:12px;font-weight:500;margin-bottom:4px}
+.side a.on{background:linear-gradient(#3b82f6,#2563eb);color:#fff}
+.side a svg{flex:none}
+.side hr{border:0;border-top:1px solid var(--line);margin:14px 6px}
+.side .note{color:var(--mute);font-size:12px;padding:6px 14px}
+main{padding:26px max(2.4vw,16px) 0;min-height:calc(100vh - 69px)}
+@media(max-width:1000px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:fixed;left:0;top:0;bottom:0;height:100%;width:250px;z-index:30;transform:translateX(-100%);transition:transform .2s}.side.on{transform:none}.burger{display:grid;place-items:center}.srch{width:auto;flex:1}}
+@media(max-width:720px){.tnav{display:none}.logo{font-size:20px}.ico.hide{display:none}}
+</style>
+<header class="top">
+  <button class="burger" id="burger" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#eaf1ff" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="logo" href="#dashboard"><span class="bars"><b style="height:9px"></b><b style="height:15px"></b><b style="height:24px"></b></span>StatLine <i>Live</i></a>
+  <nav class="tnav" id="tnav"><a href="#dashboard">Dashboard</a><a href="#rankings">Rankings</a><a href="#compare">Compare</a><a href="#news">News</a><a href="#scoring">Scoring</a></nav>
+  <label class="srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8ea3c4" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" id="gsearch" placeholder="Search players or teams" aria-label="Search players or teams"></label>
+  <a class="ico hide" href="#news" aria-label="News"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="dot"></span></a>
+</header>
+<div class="shell">
+<aside class="side" id="side">
+  <a href="#dashboard" data-r="dashboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Dashboard</a>
+  <a href="#rankings" data-r="rankings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Rankings</a>
+  <a href="#compare" data-r="compare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Compare</a>
+  <a href="#favorites" data-r="favorites"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>My Team</a>
+  <a href="#news" data-r="news"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>News &amp; Injuries</a>
+  <hr>
+  <a href="#scoring" data-r="scoring"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Scoring Settings</a>
+  <div class="note" id="sideScore"></div>
+</aside>
+<main>
+<style>
+.ph{display:flex;justify-content:space-between;align-items:end;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.ph h1{font-size:clamp(28px,3.2vw,40px);font-weight:800}
+.ph p{margin:6px 0 0;color:var(--mute)}
+.fld{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.sel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:44px;font-size:15px;color:var(--ink)}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn.pri{background:linear-gradient(#3b82f6,#2563eb);border-color:#3b82f6;color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.kpi{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.kpi .ki{width:40px;height:40px;border-radius:12px;background:rgba(69,181,255,.12);display:grid;place-items:center;grid-row:span 2;color:var(--cyan)}
+.kpi small{color:#c9d6ee;font-weight:500}
+.kpi b{font:800 28px "Inter Tight",sans-serif;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.kpi em{font:600 13px Inter,sans-serif;font-style:normal}
+.up{color:var(--up)}.dn{color:var(--dn)}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<div id="view"></div>
+<style>
+footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 28px;color:var(--mute);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+footer a{color:var(--mute)}
+</style>
+<footer><span>Unofficial fan project. Not affiliated with the NBA or any fantasy platform.</span><a href="#terms">Terms of Use</a><a href="#privacy">Privacy Policy</a><span>Sample players and stats until the live data pipeline is connected.</span></footer>
+</main>
+</div>
+
+<style>
+.hero2{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:18px;margin-bottom:26px}
+.hero{position:relative;overflow:hidden;border-radius:20px;padding:22px 22px 18px;background:linear-gradient(125deg,#1e4fd8 0%,#173a9e 45%,#0c2463 100%);border:1px solid #3466e0}
+.hero::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 2px,transparent 2px 46px);pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.tagp{display:block;width:max-content;margin:0 auto 8px;background:rgba(69,181,255,.25);border:1px solid rgba(120,190,255,.6);border-radius:999px;padding:4px 14px;font-weight:600;font-size:14px}
+.vs{text-align:center;font:800 clamp(22px,2.6vw,34px) "Inter Tight",sans-serif;margin-bottom:12px}
+.vs small{font-size:.7em;opacity:.8}
+.hgrid{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:16px;align-items:end}
+.hp{text-align:center}
+.hp .nm{background:rgba(6,16,40,.75);border:1px solid rgba(120,170,255,.35);border-radius:12px;padding:6px 8px;margin-top:-6px;position:relative}
+.hp .nm b{display:block;font:700 16px "Inter Tight",sans-serif}.hp .nm small{color:#c9d6ee}
+.hp select{margin-top:8px;width:100%;background:rgba(6,16,40,.6);border:1px solid rgba(120,170,255,.35);border-radius:10px;min-height:40px;padding:0 6px;font-size:14px}
+.mir{display:grid;gap:9px}
+.mr{display:grid;grid-template-columns:52px minmax(0,1fr) 54px minmax(0,1fr) 52px;gap:8px;align-items:center;font:700 15px "Inter Tight",sans-serif}
+.mr span:nth-child(3){text-align:center;font:600 12px Inter,sans-serif;color:#c9d6ee}
+.mr span:last-child{text-align:right}
+.tr{height:12px;background:rgba(6,16,40,.55);border-radius:6px;overflow:hidden;display:flex}
+.tr.l{justify-content:flex-end}
+.tr i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#2f7cf6,#45b5ff)}
+.tr.l i{background:linear-gradient(270deg,#2f7cf6,#45b5ff)}
+.tr i.win{box-shadow:0 0 10px #45b5ff}
+.chartc h3{font-size:18px;display:flex;justify-content:space-between;gap:8px}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#c9d6ee;margin:6px 0}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.fig{position:relative;height:230px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:1100px){.hero2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:400px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){.hp svg{max-width:120px;display:block;margin:0 auto}.hgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mir{grid-column:1/-1;order:3}.mr{grid-template-columns:44px minmax(0,1fr) 46px minmax(0,1fr) 44px;font-size:13px}}
+</style>
+<style>
+.sh{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin:6px 0 14px}
+.sh h2{font-size:28px;font-weight:800;border-left:5px solid var(--blue);padding-left:12px}
+.sh p{margin:4px 0 0 17px;color:var(--mute)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;overflow-x:auto}
+.seg button{background:none;border:0;padding:0 14px;min-height:38px;border-radius:9px;cursor:pointer;color:#c9d6ee;font-weight:600;white-space:nowrap}
+.seg button.on{background:linear-gradient(#3b82f6,#2563eb);color:#fff}
+.fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.tog{display:flex;align-items:center;gap:6px;font-size:14px;color:#c9d6ee;cursor:pointer;min-height:44px}
+.tog input{width:18px;height:18px;accent-color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.pc{background:linear-gradient(180deg,#10223f,#0c1a33);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:12px;transition:border-color .15s,box-shadow .15s}
+.pc:hover{border-color:#3b82f6;box-shadow:0 0 0 1px #3b82f6,0 0 22px rgba(59,130,246,.35)}
+.pt{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center}
+.av{border-radius:12px;overflow:hidden;display:block}
+.avw{position:relative;display:block;flex:none;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#2f6fe6,#0c2463)}.avw img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.pt h3{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt small{color:var(--mute);display:block}
+.rk{display:grid;justify-items:end;gap:4px}
+.rk b{font:800 22px "Inter Tight",sans-serif}
+.sx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(6,16,40,.5);border-radius:12px;overflow:hidden}
+.sx div{text-align:center;padding:8px 2px;border-right:1px solid var(--line)}.sx div:last-child{border:0}
+.sx b{display:block;font:800 19px "Inter Tight",sans-serif}.sx small{color:var(--mute);font-size:11px}
+.sx .main b{color:var(--cyan)}
+.area{height:46px}
+.vf{justify-content:center;width:100%;background:linear-gradient(#1d3f86,#163270);border-color:#2b54a8}
+.d{display:inline-block;min-width:38px;text-align:center;border-radius:8px;padding:1px 7px;font-weight:700;font-size:13px}
+.d.up{color:var(--up);background:rgba(52,211,153,.14)}.d.dn{color:var(--dn);background:rgba(248,113,113,.14)}.d.eq{color:var(--mute);background:rgba(142,163,196,.1)}
+.st{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.st.Out{color:var(--dn);border-color:var(--dn)}.st.Doubtful{color:#fb923c;border-color:#fb923c}
+.st.Questionable,.st.Rest,.st.Probable{color:var(--q);border-color:var(--q)}.st.Min{color:var(--cyan);border-color:var(--cyan)}
+.bd{font-size:11px;padding:2px 7px;border-radius:6px;font-weight:700;margin-right:4px;white-space:nowrap}
+.bd.hot{background:rgba(251,146,60,.18);color:#fdba74}.bd.cold{background:rgba(69,181,255,.15);color:var(--cyan)}.bd.role{background:var(--card2);color:var(--ink)}
+.star{background:none;border:0;cursor:pointer;font-size:20px;color:#2a3f66;width:36px;height:36px;line-height:1}
+.star.on{color:#fbbf24}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--mute);font-weight:600;background:#0b1730}
+th.sort{cursor:pointer}th.sort.on{color:var(--cyan)}
+tbody tr.p{cursor:pointer}tbody tr.p:hover{background:var(--card2)}
+.pl{display:flex;align-items:center;gap:10px}
+.more{display:flex;justify-content:center;margin-top:18px}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+@media(max-width:760px){.hm{display:none}}
+</style>
+<style>
+.scrim{position:fixed;inset:0;background:rgba(2,6,16,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(660px,100%);background:#0a1630;border-left:1px solid var(--line);transform:translateX(100%);transition:transform .22s ease;z-index:41;overflow-y:auto}
+.drawer.on{transform:none}
+.dh{position:sticky;top:0;background:linear-gradient(125deg,#1e4fd8,#0c2463);padding:16px 20px;display:flex;gap:14px;align-items:center;z-index:2}
+.dh h2{font-size:26px;font-weight:800}.dh small{color:#c9d6ee}
+.x{margin-left:auto;background:rgba(6,16,40,.5);border:1px solid rgba(120,170,255,.4);border-radius:12px;width:44px;height:44px;cursor:pointer;font-size:18px}
+.pv{padding:18px 20px 32px;display:grid;gap:22px}
+.pv h3{font-size:17px;margin-bottom:8px}
+.why{margin:0;padding-left:18px}.why li{margin:4px 0}
+.mute{color:var(--mute);font-size:13px}
+.win{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.win div{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px}
+.win b{display:block;font:800 22px "Inter Tight",sans-serif}.win small{color:var(--mute);font-size:12px;display:block}
+.gl td,.gl th{padding:7px;font-size:13px}.gl tr.dnp td{color:var(--mute)}
+.bk td{white-space:normal;background:#081329;font-size:12px;color:#c9d6ee}
+.nt{border-left:3px solid var(--line);padding:4px 0 4px 12px;margin:8px 0}
+.nt.t1{border-color:var(--cyan)}.nt.t2{border-color:var(--blue)}
+.nt small{color:var(--mute);display:block}
+@media(max-width:520px){.win{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<style>
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:18px}
+.pre{text-align:left;background:linear-gradient(180deg,#10223f,#0c1a33);border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;display:grid;gap:4px}
+.pre b{font:700 16px "Inter Tight",sans-serif}.pre small{color:var(--mute);font-size:12px}
+.pre.on{border-color:#3b82f6;box-shadow:0 0 0 1px #3b82f6,0 0 18px rgba(59,130,246,.3)}
+.pre:disabled{opacity:.55;cursor:default}
+.sc{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.sc input[type=text]{width:110px;background:#081329;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px;text-align:right}
+.sc input.bad{border-color:var(--dn)}
+.grp td{background:#0b1730;color:var(--cyan);font-weight:700;font-size:12px}
+.ex{position:sticky;top:90px}
+.ex .big{font:800 30px "Inter Tight",sans-serif;display:block}
+textarea{width:100%;min-height:64px;background:#081329;border:1px solid var(--line);border-radius:10px;padding:8px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);overflow-wrap:anywhere}
+.legal{max-width:760px}.legal h2{margin:22px 0 8px;font-size:20px}
+@media(max-width:900px){.sc{grid-template-columns:minmax(0,1fr)}.ex{position:static}}
+</style>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Player details"></aside>
+
+<script>
+{
+/* ---------- sample data (fictional players) ---------- */
+let seed=20261205;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const pois=l=>{if(l<=0)return 0;const L=Math.exp(-l);let k=0,p=1;do{k++;p*=rnd()}while(p>L);return k-1};
+const binom=(n,p)=>{let k=0;for(let i=0;i<n;i++)if(rnd()<p)k++;return k};
+const TEAMS=['ATL','BOS','BKN','CHA','CHI','CLE','DAL','DEN','DET','GSW','HOU','IND','LAC','LAL','MEM','MIA','MIL','MIN','NOP','NYK','OKC','ORL','PHI','PHX','POR','SAC','SAS','TOR','UTA','WAS'];
+const FN=['Marcus','Devin','Jalen','Tyrese','Andre','Caleb','Malik','Isaiah','Darius','Elijah','Jordan','Trey','Kobe','Miles','Cam','Dante','Xavier','Noah','Rashad','Theo','Kendall','Omar','Bryce','Luca','Nikola','Mateo','Aaron','Jamal','Victor','Quentin'];
+const LN=['Hale','Okafor','Reyes','Whitfield','Banner','Coleman','Vance','Mbeki','Strand','Pruitt','Lindqvist','Harmon','Delacroix','Ashby','Royce','Calloway','Fenwick','Tanaka','Osei','Grady','Moreau','Kessler','Bright','Achebe','Navarro','Sutton','Varga','Ellison','Quarles','Dunmore'];
+const POS=['PG','SG','SF','PF','C'];
+const NOW=45,START=Date.UTC(2026,9,21),MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dlabel=d=>{const t=new Date(START+d*864e5);return MON[t.getUTCMonth()]+' '+t.getUTCDate()};
+const KEYS=['pts','tpm','tpa','fgm','fga','ftm','fta','reb','oreb','dreb','ast','stl','blk','tov','pf','tech'];
+const dd=g=>['pts','reb','ast','stl','blk'].filter(k=>(g[k]||0)>=10).length;
+const sched={};
+for(const t of TEAMS){const g=[];let d=Math.floor(rnd()*2),prev=null;while(d<=NOW){g.push({d,opp:pick(TEAMS.filter(x=>x!==t)),home:rnd()<.5,rest:prev===null?3:d-prev-1});prev=d;d+=pick([1,2,2,2,3])}sched[t]=g}
+const used=new Set(),players=[];
+for(let i=0;i<150;i++){
+  let name;do{name=pick(FN)+' '+pick(LN)}while(used.has(name));used.add(name);
+  const team=TEAMS[i%30],p=POS[Math.floor(rnd()*5)],pos=rnd()<.35?[...new Set([p,POS[Math.min(4,POS.indexOf(p)+1)]])]:[p];
+  const ci=POS.indexOf(p),u=.3+rnd()*.9,mpg=Math.min(37,9+rnd()*28*(.55+u*.4));
+  const r={pts:10+18*u,reb:[4,4.5,6,8,11][ci]*(.8+rnd()*.5),ast:[7,4,3,2.5,2.5][ci]*(.7+u*.4),stl:.8+rnd()*.8,blk:[.3,.4,.6,.9,1.6][ci]*(.7+rnd()*.7),tov:.9+1.4*u,tpr:[.42,.45,.4,.3,.12][ci],fg:.42+rnd()*.08+(ci===4?.08:0)};
+  players.push({id:i+1,name,team,pos,mpg,r,num:Math.floor(rnd()*55),skin:Math.floor(rnd()*4),trend:rnd()<.12?1.25:rnd()<.12?.8:1,roleUp:rnd()<.06,rookie:rnd()<.1});
+}
+const ST=['Healthy','Probable','Questionable','Doubtful','Out','Min restriction','Rest'];
+for(const p of players){
+  const x=rnd();let s={status:'Healthy'};
+  if(x<.04)s={status:'Probable'};else if(x<.11)s={status:'Questionable'};else if(x<.14)s={status:'Doubtful'};
+  else if(x<.20)s={status:'Out',ret:2+Math.floor(rnd()*9)};else if(x<.22)s={status:'Out',season:true};else if(x<.24)s={status:'Out',indef:true};
+  else if(x<.28)s={status:'Min restriction',cap:20+Math.floor(rnd()*6)};else if(x<.30)s={status:'Rest'};
+  p.cur=s;p.prev={...s};if(s.status==='Out'&&s.ret)p.prev.ret=s.ret+1;
+  p.outFor=s.status==='Out'?(s.season?14:1+Math.floor(rnd()*5)):0;p.tags=[];p.prevTags=[];
+}
+const changed=[...players].sort(()=>rnd()-.5).slice(0,16);
+changed.forEach((p,i)=>{
+  if(i<6){p.prev={status:'Healthy'};if(p.cur.status==='Healthy'){p.cur=i%2?{status:'Out',ret:4+i}:{status:'Questionable'};if(p.cur.status==='Out')p.outFor=1}}
+  else if(i<10){p.prev={status:'Questionable'};p.cur={status:'Healthy'};p.outFor=0}
+  else p.tags=[pick(['starting','min_up','bench','min_down'])];
+});
+for(const p of players){
+  const sg=sched[p.team];p.tg=sg;p.games=[];
+  sg.forEach((g,gi)=>{
+    const late=gi>=sg.length-6,dnp=gi>=sg.length-p.outFor,base={d:g.d,opp:g.opp,home:g.home,rest:g.rest,b2b:g.rest===0};
+    if(dnp||rnd()<.03){p.games.push({...base,dnp:true});return}
+    let m=p.mpg+(rnd()-.5)*8+(late&&p.roleUp?6:0);if(p.cur.status==='Min restriction'&&gi===sg.length-1)m=Math.min(m,p.cur.cap);
+    m=Math.max(6,Math.min(44,m));const sc=m/36*(late?p.trend:1);
+    const fga=pois(p.r.pts*sc/1.2),tpa=binom(fga,p.r.tpr),tpm=binom(tpa,.36),twm=binom(fga-tpa,p.r.fg+.06),fgm=twm+tpm,fta=pois(fga*.27),ftm=binom(fta,.78);
+    const reb=pois(p.r.reb*sc),oreb=binom(reb,.24);
+    p.games.push({...base,min:Math.round(m),fgm,fga,tpm,tpa,ftm,fta,pts:2*twm+3*tpm+ftm,reb,oreb,dreb:reb-oreb,ast:pois(p.r.ast*sc),stl:pois(p.r.stl*sc),blk:pois(p.r.blk*sc),tov:pois(p.r.tov*sc),pf:pois(2.2*m/36),tech:rnd()<.04?1:0});
+  });
+  p.seasons=[];const played=p.games.filter(g=>!g.dnp),n=Math.max(1,played.length);
+  if(!p.rookie)for(const [lab,age] of [['2025-26',.97],['2024-25',.92]]){
+    const gp=30+Math.floor(rnd()*53),f=age*(.9+rnd()*.2),sum={gp,season:lab,mpg:+(p.mpg*f).toFixed(1)};
+    for(const k of KEYS)sum[k]=Math.round(played.reduce((a,g)=>a+(g[k]||0),0)/n*f*gp);
+    const rate=c=>played.filter(c).length/n;
+    sum.ddc=Math.round(rate(g=>dd(g)>=2)*gp);sum.tdc=Math.round(rate(g=>dd(g)>=3)*gp);sum.c40=Math.round(rate(g=>g.pts>=40)*gp);sum.c50=Math.round(rate(g=>g.pts>=50)*gp);
+    p.seasons.push(sum);
+  }
+  p.r3=p.seasons.length?p.seasons.reduce((a,s)=>a+(1-s.gp/82),0)/p.seasons.length:.12;
+}
+const notes=[],TIER={1:'@sample_insider',2:'@sample_beatwriter',3:'@sample_aggregator'};
+changed.forEach((p,i)=>{const s=p.cur,t=i%3+1,h=8+i%12,mm=String((i*7)%60).padStart(2,'0');
+  const txt=s.status==='Out'?`${p.name} will miss time${s.ret?`; expected back in about ${s.ret} games`:''}.`:s.status==='Questionable'?`${p.name} is questionable for the next game.`:s.status==='Healthy'?`${p.name} is off the injury report and available.`:p.tags[0]==='starting'?`${p.name} will start tonight.`:p.tags[0]==='min_up'?`${p.name}'s minutes are trending up in the new rotation.`:p.tags[0]==='bench'?`${p.name} moves to a bench role.`:`${p.name}'s minutes are expected to dip.`;
+  notes.push({pid:p.id,tier:t,handle:TIER[t],text:txt,time:`Dec 5, ${h}:${mm}`});
+});
+
+/* ---------- scoring: every stat editable, any number ---------- */
+const STATS=[['g','Scoring'],['pts','Points scored'],['tpm','3-pointers made'],['tpa','3-pointers attempted'],['fgm','Field goals made'],['fga','Field goal attempts'],['fgmiss','Field goals missed'],['ftm','Free throws made'],['fta','Free throw attempts'],['ftmiss','Free throws missed'],
+ ['g','Rebounds, playmaking, defense'],['reb','Rebounds'],['oreb','Offensive rebounds'],['dreb','Defensive rebounds'],['ast','Assists'],['stl','Steals'],['blk','Blocks'],['tov','Turnovers'],['pf','Personal fouls'],['tech','Technical fouls'],
+ ['g','Bonuses'],['dd','Double-double'],['td','Triple-double'],['p40','40+ point game'],['p50','50+ point game']].map(([k,l])=>k==='g'?{g:l}:{k,l});
+const SK=STATS.filter(s=>s.k).map(s=>s.k);
+const mk=o=>Object.fromEntries(SK.map(k=>[k,o[k]??0]));
+const PRESETS=[
+ {id:'site',name:'ESPN + bonuses',note:'Site default: ESPN points plus double-double +3, triple-double +5',w:mk({pts:1,tpm:1,fgm:2,fga:-1,ftm:1,fta:-1,reb:1,ast:2,stl:4,blk:4,tov:-2,dd:3,td:5}),stack:true},
+ {id:'espn',name:'ESPN default',note:'ESPN points-league default since 2020',w:mk({pts:1,tpm:1,fgm:2,fga:-1,ftm:1,fta:-1,reb:1,ast:2,stl:4,blk:4,tov:-2}),stack:true},
+ {id:'espnold',name:'ESPN classic',note:'ESPN default before 2020',w:mk({pts:1,fgm:1,fga:-1,ftm:1,fta:-1,reb:1,ast:1,stl:1,blk:1,tov:-1}),stack:true},
+ {id:'sleeper',name:'Sleeper',note:'Common Sleeper default per fantasy guides; Sleeper does not publish it, so check your league',w:mk({pts:.5,tpm:.5,reb:1,ast:1,stl:2,blk:2,tov:-1,dd:1,td:2,p40:2,p50:2}),stack:true},
+ {id:'yahoo',name:'Yahoo points',note:'Yahoo head-to-head points default',w:mk({pts:1,reb:1.2,ast:1.5,stl:3,blk:3,tov:-1}),stack:true},
+ {id:'yahoohs',name:'Yahoo High Score',note:'Points 1, rebounds 1, assists 2, steals and blocks 3, no turnover penalty',w:mk({pts:1,reb:1,ast:2,stl:3,blk:3}),stack:true},
+ {id:'nba',name:'NBA official',note:'NBA official fantasy scoring',w:mk({pts:1,reb:1.2,ast:1.5,stl:3,blk:3,tov:-1}),stack:true},
+ {id:'fd',name:'FanDuel',note:'FanDuel NBA daily fantasy',w:mk({pts:1,reb:1.2,ast:1.5,stl:3,blk:3,tov:-1}),stack:true},
+ {id:'dk',name:'DraftKings',note:'DraftKings Classic: 3PM +0.5, double-double +1.5, triple-double +3',w:mk({pts:1,tpm:.5,reb:1.25,ast:1.5,stl:2,blk:2,tov:-.5,dd:1.5,td:3}),stack:true},
+ {id:'cbs',name:'CBS',note:'No published default found. Enter your league’s values',w:null},
+ {id:'fantrax',name:'Fantrax',note:'No published default found. Enter your league’s values',w:null},
+ {id:'custom',name:'Custom',note:'Your own numbers',w:null}];
+const fromPreset=id=>{const p=PRESETS.find(x=>x.id===id);return{preset:id,w:{...p.w},on:Object.fromEntries(SK.map(k=>[k,true])),stack:p.stack}};
+const store={get(k){try{const v=localStorage.getItem(k)??localStorage.getItem(k.replace(/^sl-/,'fhl-'));return JSON.parse(v)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let prof=store.get('sl-prof');if(!prof||!prof.w)prof=fromPreset('site');for(const k of SK){if(!(k in prof.w))prof.w[k]=0;if(!(k in prof.on))prof.on[k]=true}
+const eff=k=>prof.on[k]?(+prof.w[k]||0):0;
+const val=(g,k)=>k==='fgmiss'?g.fga-g.fgm:k==='ftmiss'?g.fta-g.ftm:(g[k]||0);
+const BON=['dd','td','p40','p50'];
+const bonus=g=>{let s=0;const c=dd(g);if(c>=3)s+=eff('td')+(prof.stack?eff('dd'):0);else if(c===2)s+=eff('dd');if(g.pts>=40)s+=eff('p40');if(g.pts>=50)s+=eff('p50');return s};
+function fpGame(g){let s=0;for(const k of SK)if(!BON.includes(k))s+=eff(k)*val(g,k);return s+bonus(g)}
+const fmt=n=>+n.toFixed(2);
+function breakdown(g){const o=[];for(const s of STATS){if(!s.k||BON.includes(s.k))continue;const w=eff(s.k),v=val(g,s.k);if(w&&v)o.push(`${s.l} ${v} × ${fmt(w)} = ${fmt(v*w)}`)}const c=dd(g);if(c>=3)o.push(`Triple-double +${fmt(eff('td')+(prof.stack?eff('dd'):0))}`);else if(c===2&&eff('dd'))o.push(`Double-double +${fmt(eff('dd'))}`);if(g.pts>=40&&eff('p40'))o.push(`40+ points +${fmt(eff('p40'))}`);if(g.pts>=50&&eff('p50'))o.push(`50+ points +${fmt(eff('p50'))}`);return o.join(' · ')||'No scoring stats counted.'}
+function fpSeason(s){let t=0;for(const k of SK){if(BON.includes(k))continue;const v=k==='fgmiss'?s.fga-s.fgm:k==='ftmiss'?s.fta-s.ftm:(s[k]||0);t+=eff(k)*v}
+  t+=(s.ddc-s.tdc)*eff('dd')+s.tdc*(eff('td')+(prof.stack?eff('dd'):0))+s.c40*eff('p40')+s.c50*eff('p50');return t/s.gp}
+
+/* ---------- ranking engine (spec) ---------- */
+const TAG={starting:.05,min_up:.05,bench:-.05,min_down:-.05},TAGL={starting:'Starting',min_up:'Minutes up',bench:'Moved to bench',min_down:'Minutes down'};
+const avg=(a,f)=>a.length?a.reduce((x,g)=>x+f(g),0)/a.length:0;
+const WINS=['L3','L5','L7','L14','Season'];
+function evalP(p,snap){
+  const before=snap==='prev',gs=p.games.filter(g=>!g.dnp&&(before?g.d<NOW:true)),st=before?p.prev:p.cur,tags=before?p.prevTags:p.tags;
+  const fps=gs.map(fpGame),cut=(a,n)=>n==='Season'?a:a.slice(-+n.slice(1));
+  const W={},M={};for(const w of WINS){W[w]=avg(cut(fps,w),x=>x);M[w]=avg(cut(gs,w),g=>g.min)}
+  const blend=.5*W.Season+.3*W.L14+.2*W.L5;
+  let prior=null;if(p.seasons.length){const a=p.seasons[0],b=p.seasons[1],wa=.65*Math.min(1,a.gp/20),wb=b?.35*Math.min(1,b.gp/20):0;prior=(wa*fpSeason(a)+(b?wb*fpSeason(b):0))/(wa+wb)}
+  const GP=gs.length,wp=prior===null?0:Math.max(0,1-GP/25);
+  let proj=wp*prior+(1-wp)*blend;
+  if(st.status==='Min restriction')proj*=st.cap?Math.min(1,st.cap/(M.L14||st.cap)):.8;
+  const adj=Math.max(-.1,Math.min(.1,tags.reduce((a,t)=>a+(TAG[t]||0),0)));
+  const Grem=82-p.tg.filter(g=>before?g.d<NOW:true).length;let E=0;const s=st.status;
+  if(s==='Out')E=st.ret&&!st.season&&!st.indef?Math.min(Grem,st.ret):Grem;else if(s==='Doubtful')E=.85;else if(s==='Questionable')E=.5;else if(s==='Probable')E=.1;else if(s==='Rest')E=1;
+  E+=Math.min(.15*Grem,.5*p.r3*(Grem-E));
+  const avail=Math.max(0,(Grem-E)/Grem);
+  return {W,M,proj,prior,wp,adj,avail,value:proj*(1+adj)*avail,GP,Grem,E,elig:GP>=5&&M.Season>=15,st,tags};
+}
+const stLabel=s=>s.status==='Out'?(s.season?'Out for season':s.indef?'Out indefinitely (counted as season)':`Out, ~${s.ret} games`):s.status==='Min restriction'?`Minutes cap ${s.cap||'?'}`:s.status;
+let R=[];
+function rankAll(){
+  R=players.map(p=>({p,n:evalP(p,'now'),o:evalP(p,'prev')}));
+  for(const key of ['n','o']){R.filter(x=>x[key].elig).sort((a,b)=>b[key].value-a[key].value).forEach((x,i)=>x[key+'Rank']=i+1)}
+  R.forEach(x=>{x.delta=x.nRank&&x.oRank?x.oRank-x.nRank:null;const b=x.n,a=x.o;x.badges=[];
+    if(b.GP>=5){if(b.W.L5>=b.W.Season*1.15&&b.W.Season>0)x.badges.push(['hot','Hot']);else if(b.W.L5<=b.W.Season*.85&&b.W.Season>0)x.badges.push(['cold','Cold']);const dm=b.M.L5-b.M.Season;if(Math.abs(dm)>=4)x.badges.push(['role',dm>0?'Role ↑':'Role ↓'])}
+    const f=[],df=b.proj-a.proj,sc=Math.max(1,Math.abs(b.proj));if(Math.abs(df)>=.01*sc)f.push(`Form: ${df>0?'+':''}${fmt(df)} FP/G projected`);
+    const dv=(b.avail-a.avail)*100;if(Math.abs(dv)>=2)f.push(`Health: ${dv>0?'+':''}${dv.toFixed(0)}% availability (${stLabel(b.st)})`);
+    const dn=(b.adj-a.adj)*100;if(dn)f.push(`News: ${dn>0?'+':''}${dn.toFixed(0)}% (${b.tags.map(t=>TAGL[t]).join(', ')||'tag expired'})`);
+    if(!f.length&&x.delta)f.push('Field: other players moved around him; his own value barely changed');x.factors=f});
+}
+
+/* ---------- UI ---------- */
+if(typeof document!=='undefined'){
+const $=s=>document.querySelector(s),view=$('#view');
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let stars=new Set(store.get('sl-stars')||[]);
+let F=Object.assign({q:'',team:'',grp:'',status:'',win:'L5',all:false,sort:'rank',mode:'grid',limit:24},store.get('sl-filters')||{});F.limit=24;
+let cmp=store.get('sl-cmp')||null;
+const saveF=()=>store.set('sl-filters',F);
+const SKIN=['#f1c7a3','#d49a6a','#a86b45','#6e4426'];
+/* Real NBA headshots: when a player has an NBA person id (p.nbaId, filled by the data pipeline), load the NBA CDN 'latest' image.
+   The NBA replaces the file at that address when it publishes new photos, so the site always shows the current headshot.
+   If it fails to load (offline, blocked, no id), the drawn figure underneath stays visible. Set HEADSHOTS=false to turn off. */
+const HEADSHOTS=true,shot=p=>`https://cdn.nba.com/headshots/nba/latest/260x190/${encodeURIComponent(p.nbaId)}.png`;
+function avatar(p,s=84){const f=drawn(p,s);if(!HEADSHOTS||!p.nbaId)return f;return`<span class="avw" style="width:${s}px;height:${s}px">${f}<img src="${shot(p)}" alt="" loading="lazy" onerror="this.remove()"></span>`}
+function drawn(p,s=84){const u='a'+p.id+'-'+s;return`<svg class="av" width="${s}" height="${s}" viewBox="0 0 84 84" aria-hidden="true"><defs><linearGradient id="${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6fe6"/><stop offset="1" stop-color="#0c2463"/></linearGradient></defs><rect width="84" height="84" fill="url(#${u})"/><path d="M0 84 L84 0" stroke="rgba(255,255,255,.07)" stroke-width="18"/><path d="M14 84c2-16 12-24 28-24s26 8 28 24z" fill="#f4f7ff"/><path d="M30 62h24l-3 22H33z" fill="#2257c9"/><text x="42" y="80" text-anchor="middle" font-family="Inter Tight,sans-serif" font-weight="800" font-size="13" fill="#fff">${p.num}</text><rect x="36" y="46" width="12" height="12" fill="${SKIN[p.skin]}"/><ellipse cx="42" cy="34" rx="13" ry="15" fill="${SKIN[p.skin]}"/><path d="M29 31c0-11 6-16 13-16s13 5 13 16c-3-5-8-7-13-7s-10 2-13 7z" fill="#1b1410"/></svg>`}
+const dchip=d=>d===null?'<span class="d eq">new</span>':d>0?`<span class="d up">▲ ${d}</span>`:d<0?`<span class="d dn">▼ ${-d}</span>`:'<span class="d eq">–</span>';
+const stchip=s=>s.status==='Healthy'?'':`<span class="st ${s.status.split(' ')[0]}">${esc(s.status==='Min restriction'?'Min cap':s.status)}</span>`;
+const pstat=(p,k)=>avg(p.games.filter(g=>!g.dnp),g=>g[k]);
+const pct=(p,m,a)=>{const g=p.games.filter(x=>!x.dnp),A=g.reduce((s,x)=>s+x[a],0);return A?g.reduce((s,x)=>s+x[m],0)/A*100:0};
+function area(p,W=260,H=46){const g=p.games.filter(x=>!x.dnp).slice(-12).map(fpGame);if(g.length<2)return'';const mn=Math.min(...g,0),mx=Math.max(...g,1),y=v=>H-4-(v-mn)/(mx-mn||1)*(H-10);const pts=g.map((v,i)=>`${(i/(g.length-1)*W).toFixed(1)},${y(v).toFixed(1)}`);const u='g'+p.id;
+  return`<svg class="area" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" aria-hidden="true"><defs><linearGradient id="${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#45b5ff" stop-opacity=".45"/><stop offset="1" stop-color="#45b5ff" stop-opacity="0"/></linearGradient></defs><path d="M0,${H} L${pts.join(' L')} L${W},${H}Z" fill="url(#${u})"/><polyline points="${pts.join(' ')}" fill="none" stroke="#45b5ff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
+const scoreName=()=>PRESETS.find(x=>x.id===prof.preset)?.name||'Custom';
+function filtered(){const q=($('#gsearch').value||'').trim().toLowerCase(),G={g:['PG','SG'],f:['SF','PF'],c:['C']}[F.grp];
+  let list=R.filter(x=>(F.all||x.n.elig)&&(!q||x.p.name.toLowerCase().includes(q)||x.p.team.toLowerCase()===q)&&(!F.team||x.p.team===F.team)&&(!G||x.p.pos.some(v=>G.includes(v)))&&(!F.status||x.n.st.status===F.status)&&(!F.mine||stars.has(x.p.id)));
+  const sk={rank:x=>-x.n.value,delta:x=>-(x.delta??-999),win:x=>-x.n.W[F.win],season:x=>-x.n.W.Season,mpg:x=>-x.n.M.Season,pts:x=>-pstat(x.p,'pts')}[F.sort]||(x=>-x.n.value);return list.sort((a,b)=>sk(a)-sk(b))}
+function card(x){const p=x.p,n=x.n;return`<article class="pc" data-pid="${p.id}"><div class="pt">${avatar(p)}<div><h3>${esc(p.name)}</h3><small>${p.pos.join('/')} • #${p.num} • ${p.team}</small><div class="row" style="gap:6px;margin-top:4px">${stchip(n.st)}${x.badges.map(b=>`<span class="bd ${b[0]}">${b[1]}</span>`).join('')}</div></div>
+  <div class="rk"><button class="star ${stars.has(p.id)?'on':''}" data-star="${p.id}" aria-label="Add ${esc(p.name)} to my team">★</button><b>${n.elig?'#'+x.nRank:'–'}</b>${dchip(x.delta)}</div></div>
+  <div class="sx"><div class="main"><b>${n.W[F.win].toFixed(1)}</b><small>FP/G ${F.win}</small></div><div><b>${pstat(p,'pts').toFixed(1)}</b><small>PPG</small></div><div><b>${pstat(p,'reb').toFixed(1)}</b><small>RPG</small></div><div><b>${pstat(p,'ast').toFixed(1)}</b><small>APG</small></div></div>
+  ${area(p)}<button class="btn vf" data-open="${p.id}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>View full stats</button></article>`}
+function table(list){const th=(k,l,c='')=>`<th class="sort ${c} ${F.sort===k?'on':''}" data-sort="${k}">${l}</th>`;
+  return`<div class="tw"><table><thead><tr>${th('rank','Rank','num')}${th('delta','Δ 24h')}<th>Player</th><th>Team</th><th class="hm">Pos</th><th>Status</th><th class="num">Value</th>${th('win',F.win+' FP/G','num')}${th('season','Season','num hm')}${th('mpg','MPG','num hm')}<th class="hm">Trend</th><th class="hm">Last 12</th><th class="num hm">G left</th></tr></thead><tbody>
+  ${list.map(x=>{const n=x.n,p=x.p;return`<tr class="p" data-pid="${p.id}"><td class="num"><b>${n.elig?x.nRank:'–'}</b></td><td>${dchip(x.delta)}</td><td><div class="pl"><button class="star ${stars.has(p.id)?'on':''}" data-star="${p.id}" aria-label="Add ${esc(p.name)} to my team">★</button>${avatar(p,34)}${esc(p.name)}</div></td><td>${p.team}</td><td class="hm">${p.pos.join('/')}</td><td>${stchip(n.st)}</td><td class="num"><b>${fmt(n.value)}</b></td><td class="num">${fmt(n.W[F.win])}</td><td class="num hm">${fmt(n.W.Season)}</td><td class="num hm">${n.M.Season.toFixed(1)}</td><td class="hm">${x.badges.map(b=>`<span class="bd ${b[0]}">${b[1]}</span>`).join('')}</td><td class="hm" style="width:110px">${area(p,110,26)}</td><td class="num hm">${n.Grem}</td></tr>`}).join('')}</tbody></table>${list.length?'':'<div class="empty">No players match these filters.</div>'}</div>`}
+function playersSection(title,sub,forceMode){const list=filtered(),mode=forceMode||F.mode,shown=mode==='grid'?list.slice(0,F.limit):list;
+  return`<div class="sh"><div><h2>${title}</h2><p>${sub}</p></div><div class="row"><div class="seg" id="grp">${[['','All players'],['g','Guards'],['f','Forwards'],['c','Centers']].map(([v,l])=>`<button data-v="${v}" class="${F.grp===v?'on':''}">${l}</button>`).join('')}</div>
+  <label class="fld">Sort by<select class="sel" id="sort">${[['rank','Rank (value)'],['delta','Biggest risers'],['win','FP/G in window'],['season','Season FP/G'],['pts','Points per game'],['mpg','Minutes']].map(([v,l])=>`<option value="${v}" ${F.sort===v?'selected':''}>${l}</option>`).join('')}</select></label>
+  ${forceMode?'':`<div class="seg" id="mode" aria-label="View"><button data-v="grid" class="${mode==='grid'?'on':''}" aria-label="Card view">▦</button><button data-v="list" class="${mode==='list'?'on':''}" aria-label="List view">☰</button></div>`}</div></div>
+  <div class="fbar"><select class="sel" id="team" aria-label="Team"><option value="">Team: all</option>${TEAMS.map(t=>`<option ${F.team===t?'selected':''}>${t}</option>`).join('')}</select>
+  <select class="sel" id="status" aria-label="Status"><option value="">Status: any</option>${ST.map(s=>`<option ${F.status===s?'selected':''}>${s}</option>`).join('')}</select>
+  <div class="seg" id="win">${WINS.map(w=>`<button data-v="${w}" class="${F.win===w?'on':''}">${w}</button>`).join('')}</div>
+  <label class="tog"><input type="checkbox" id="all" ${F.all?'checked':''}>Show all players</label><span class="mute">${list.length} players</span></div>
+  ${mode==='grid'?`<div class="grid">${shown.map(card).join('')}</div>${list.length>shown.length?'<div class="more"><button class="btn" id="more">Show more players</button></div>':''}${list.length?'':'<div class="empty">No players match these filters.</div>'}`:table(shown)}`}
+function bindSection(){const re=()=>{saveF();route(true)};
+  view.querySelectorAll('#grp button').forEach(b=>b.onclick=()=>{F.grp=b.dataset.v;re()});
+  view.querySelectorAll('#win button').forEach(b=>b.onclick=()=>{F.win=b.dataset.v;re()});
+  view.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{F.mode=b.dataset.v;re()});
+  view.querySelectorAll('th[data-sort]').forEach(t=>t.onclick=()=>{F.sort=t.dataset.sort;re()});
+  const on=(id,f)=>{const e=$('#'+id);if(e)e.onchange=f};on('sort',e=>{F.sort=e.target.value;re()});on('team',e=>{F.team=e.target.value;re()});on('status',e=>{F.status=e.target.value;re()});on('all',e=>{F.all=e.target.checked;re()});
+  const m=$('#more');if(m)m.onclick=()=>{F.limit+=24;route(true)}}
+
+/* KPIs */
+function kpis(){const el=R.filter(x=>x.n.elig),eo=R.filter(x=>x.o.elig),a=avg(el,x=>x.n.W.Season),b=avg(eo,x=>x.o.W.Season);
+  const inj=R.filter(x=>x.n.st.status!=='Healthy').length,injP=R.filter(x=>x.o.st.status!=='Healthy').length,hot=R.filter(x=>x.badges.some(b=>b[0]==='hot')).length;
+  const top=el.slice().sort((p,q)=>p.nRank-q.nRank)[0],rise=R.filter(x=>x.delta>0).sort((p,q)=>q.delta-p.delta)[0];
+  const days=[...new Set(players.flatMap(p=>p.games.filter(g=>!g.dnp).map(g=>g.d)))].sort((x,y)=>x-y).slice(-12);
+  const ser=days.map(d=>avg(players.flatMap(p=>p.games.filter(g=>!g.dnp&&g.d===d)),fpGame));
+  const sp=s=>{const mn=Math.min(...s),mx=Math.max(...s);return`<svg width="70" height="26" viewBox="0 0 70 26" aria-hidden="true"><polyline points="${s.map((v,i)=>`${(i/(s.length-1)*70).toFixed(1)},${(24-(v-mn)/(mx-mn||1)*22).toFixed(1)}`).join(' ')}" fill="none" stroke="#45b5ff" stroke-width="2"/></svg>`};
+  const k=(ic,lab,v,ch)=>`<div class="card kpi"><span class="ki">${ic}</span><small>${lab}</small><b>${v} ${ch}</b></div>`;const ch=(d,inv)=>`<em class="${(inv?-d:d)>=0?'up':'dn'}">${d>=0?'+':''}${fmt(d)}</em>`;
+  return`<div class="kpis">${k('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>','League avg FP/G',fmt(a),ch(a-b)+sp(ser))}
+  ${k('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg>','On injury report',inj,ch(inj-injP,true))}
+  ${k('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c4 4 5 7 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>','Hot players (L5)',hot,'')}
+  ${k('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 16 6-6 4 4 6-6M14 8h6v6"/></svg>','Biggest riser',`<span style="font-size:18px">${rise?esc(rise.p.name):'–'}</span>`,rise?dchip(rise.delta):'')}</div>`}
+
+/* comparison */
+function cmpPair(){const el=R.filter(x=>x.n.elig).sort((a,b)=>a.nRank-b.nRank);let [a,b]=cmp||[el[0].p.id,el[1].p.id];if(!R.find(x=>x.p.id===a))a=el[0].p.id;if(!R.find(x=>x.p.id===b))b=el[1].p.id;return[R.find(x=>x.p.id===a),R.find(x=>x.p.id===b)]}
+function hero(){const [A,B]=cmpPair(),opts=sel=>R.slice().sort((x,y)=>x.p.name.localeCompare(y.p.name)).map(x=>`<option value="${x.p.id}" ${x.p.id===sel?'selected':''}>${esc(x.p.name)}</option>`).join('');
+  const rows=[['FP/G',x=>x.n.W[F.win],1],['Value',x=>x.n.value,1],['PPG',x=>pstat(x.p,'pts'),1],['RPG',x=>pstat(x.p,'reb'),1],['APG',x=>pstat(x.p,'ast'),1],['FG%',x=>pct(x.p,'fgm','fga'),0],['3P%',x=>pct(x.p,'tpm','tpa'),0]];
+  const side=(x,id)=>`<div class="hp">${avatar(x.p,150).replace('class="av"','class="av" style="width:100%;height:auto;border-radius:16px"')}<div class="nm"><b>${esc(x.p.name)}</b><small>${x.p.pos.join('/')} • #${x.p.num} • ${x.p.team}</small></div><select id="${id}" aria-label="Choose player">${opts(x.p.id)}</select></div>`;
+  return`<section class="hero"><span class="tagp">Head-to-head · ${esc(scoreName())} scoring</span><div class="vs">${esc(A.p.name)} <small>vs.</small> ${esc(B.p.name)}</div>
+  <div class="hgrid">${side(A,'ca')}<div class="mir">${rows.map(([l,f,dec])=>{const a=f(A),b=f(B),m=Math.max(Math.abs(a),Math.abs(b),1e-9),s=v=>dec?fmt(v):v.toFixed(1)+'%';
+    return`<div class="mr"><span>${s(a)}</span><span class="tr l"><i class="${a>=b?'win':''}" style="width:${Math.max(2,Math.abs(a)/m*100)}%"></i></span><span>${l}</span><span class="tr"><i class="${b>=a?'win':''}" style="width:${Math.max(2,Math.abs(b)/m*100)}%"></i></span><span>${s(b)}</span></div>`}).join('')}</div>${side(B,'cb')}</div></section>`}
+function trendCard(){const [A,B]=cmpPair();return`<section class="card chartc"><h3>FP trend (5-game rolling)<a href="#compare" aria-label="Open comparison">↗</a></h3><div class="lg"><span><i style="background:#2f7cf6"></i>${esc(A.p.name)}</span><span><i style="background:#7dd3fc"></i>${esc(B.p.name)}</span></div><div class="fig" id="trend"></div><p class="mute">Your scoring, all games this season.</p></section>`}
+let ros=[];const obs=(el,fn)=>{const r=new ResizeObserver(fn);r.observe(el);ros.push(r)};
+function drawTrend(){const el=$('#trend');if(!el)return;const [A,B]=cmpPair();
+  const roll=x=>{const g=x.p.games.filter(z=>!z.dnp),f=g.map(fpGame);return g.map((z,i)=>({d:z.d,v:avg(f.slice(Math.max(0,i-4),i+1),q=>q)}))};
+  obs(el,()=>{const W=el.clientWidth,H=el.clientHeight,sa=roll(A),sb=roll(B),all=[...sa,...sb].map(z=>z.v);if(!all.length){el.innerHTML='';return}
+    const mn=Math.floor(Math.min(...all)/5)*5,mx=Math.ceil(Math.max(...all)/5)*5||5,L=34,Rr=10,T=10,Bm=24,x=d=>L+d/NOW*(W-L-Rr),y=v=>T+(1-(v-mn)/((mx-mn)||1))*(H-T-Bm);
+    const ticks=[mn,(mn+mx)/2,mx],line=(s,c)=>`<polyline points="${s.map(z=>`${x(z.d).toFixed(1)},${y(z.v).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5"/>${s.filter((_,i)=>i%4===s.length%4).map(z=>`<circle cx="${x(z.d)}" cy="${y(z.v)}" r="3.5" fill="${c}"/>`).join('')}`;
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rolling fantasy points">${ticks.map(t=>`<line x1="${L}" x2="${W-Rr}" y1="${y(t)}" y2="${y(t)}" stroke="#1b2f55"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="#8ea3c4">${fmt(t)}</text>`).join('')}
+    ${[0,11,41].map((d,i)=>`<text x="${x(d)}" y="${H-6}" font-size="11" fill="#8ea3c4" text-anchor="${i?'middle':'start'}">${['Oct','Nov','Dec'][i]}</text>`).join('')}${line(sb,'#7dd3fc')}${line(sa,'#2f7cf6')}</svg>`})}
+function bindCmp(){const s=()=>{cmp=[+$('#ca').value,+$('#cb').value];store.set('sl-cmp',cmp);route(true)};const a=$('#ca'),b=$('#cb');if(a){a.onchange=s;b.onchange=s}}
+
+/* pages */
+function dashboard(){view.innerHTML=`<div class="ph"><div><h1>Fantasy Rankings Dashboard</h1><p>Rest-of-season value under your scoring, updated ${dlabel(NOW)} 11:40 PM ET. Movement vs 24 hours ago.</p></div>
+  <div class="row"><label class="fld">Scoring<select class="sel" id="qpre">${PRESETS.filter(p=>p.w||p.id==='custom').map(p=>`<option value="${p.id}" ${prof.preset===p.id?'selected':''} ${p.id==='custom'&&prof.preset!=='custom'?'disabled':''}>${esc(p.name)}</option>`).join('')}</select></label><a class="btn pri" href="#scoring">Edit points</a></div></div>
+  ${kpis()}<div class="hero2">${hero()}${trendCard()}</div>${playersSection('Player Rankings','Rank by rest-of-season value; tap a player for game logs, point breakdowns and news.')}`;
+  bindSection();bindCmp();drawTrend();$('#qpre').onchange=e=>{prof=fromPreset(e.target.value);commit();route(true)}}
+function rankings(){view.innerHTML=`<div class="ph"><div><h1>Rest-of-season rankings</h1><p>Scoring: ${esc(scoreName())}. Value = projected FP/G × news × availability.</p></div></div>${playersSection('All players','Sortable list; switch the window to change the FP/G column.','list')}`;bindSection()}
+function favorites(){const mine=R.filter(x=>stars.has(x.p.id)).sort((a,b)=>b.n.value-a.n.value);
+  view.innerHTML=`<div class="ph"><div><h1>My Team</h1><p>Players you starred, saved in this browser.</p></div></div>${mine.length?`<div class="grid">${mine.map(card).join('')}</div>`:'<div class="card empty">Tap the ★ on any player to add him here.</div>'}`}
+function compare(){view.innerHTML=`<div class="ph"><div><h1>Compare players</h1><p>Pick any two players. Numbers use your scoring and the ${F.win} window for FP/G.</p></div></div><div class="hero2" style="grid-template-columns:minmax(0,1fr)">${hero()}${trendCard()}</div>`;bindCmp();drawTrend()}
+function news(){const by=id=>R.find(x=>x.p.id===id);
+  view.innerHTML=`<div class="ph"><div><h1>News &amp; injuries</h1><p>Status changes and pasted X/news notes, newest first. Sample notes use placeholder handles.</p></div></div>
+  <div class="card">${notes.slice().reverse().map(z=>{const x=by(z.pid);return`<div class="nt t${z.tier} pl" data-pid="${x.p.id}" style="cursor:pointer;align-items:flex-start">${avatar(x.p,44)}<div><b>${esc(x.p.name)}</b> ${stchip(x.n.st)} ${dchip(x.delta)}<div>${esc(z.text)}</div><small>${esc(z.handle)} · Tier ${z.tier} · ${esc(z.time)}</small></div></div>`}).join('')}</div>`}
+function scoring(){const P=PRESETS.find(x=>x.id===prof.preset);
+  view.innerHTML=`<div class="ph"><div><h1>Scoring settings</h1><p>Every stat is worth whatever your league says: any number, including decimals, negatives or 100. Saved only in this browser.</p></div><button class="btn" id="reset">Reset to ${esc(P&&P.w?P.name:'site default')}</button></div>
+  <div class="presets">${PRESETS.map(p=>`<button class="pre ${prof.preset===p.id?'on':''}" data-pre="${p.id}" ${p.w||p.id==='custom'?'':''}><b>${esc(p.name)}</b><small>${esc(p.note)}</small></button>`).join('')}</div>
+  <div class="sc"><div class="tw"><table><thead><tr><th>Stat</th><th class="num">Points each</th><th>Counts</th></tr></thead><tbody>${STATS.map(s=>s.g?`<tr class="grp"><td colspan="3">${s.g}</td></tr>`:`<tr><td><label for="w-${s.k}">${s.l}</label></td><td class="num"><input type="text" inputmode="decimal" id="w-${s.k}" data-k="${s.k}" value="${prof.w[s.k]}" autocomplete="off"></td><td><label class="tog"><input type="checkbox" data-on="${s.k}" ${prof.on[s.k]?'checked':''}>On</label></td></tr>`).join('')}
+  <tr><td colspan="3"><label class="tog"><input type="checkbox" id="stack" ${prof.stack?'checked':''}>A triple-double also earns the double-double bonus</label><span class="mute">A 50-point game earns both the 40+ and 50+ bonuses.</span></td></tr></tbody></table></div>
+  <div class="card ex" id="ex"></div></div>`;
+  const ex=()=>{const top=R.filter(x=>x.n.elig).sort((a,b)=>a.nRank-b.nRank).slice(0,3),g=(o)=>fpGame(Object.assign({fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,pts:0},o));
+    $('#ex').innerHTML=`<h3>What your scoring means</h3><p class="mute">Made 3-pointer</p><span class="big">${fmt(g({fgm:1,fga:1,tpm:1,tpa:1,pts:3}))} FP</span><p class="mute">Made 2-pointer</p><span class="big">${fmt(g({fgm:1,fga:1,pts:2}))} FP</span><p class="mute">Missed shot</p><span class="big">${fmt(g({fga:1}))} FP</span><p class="mute">Made free throw</p><span class="big">${fmt(g({ftm:1,fta:1,pts:1}))} FP</span>
+    <p class="mute" style="margin-top:14px">Top 3 under this scoring</p>${top.map(x=>`<div class="pl" style="margin:6px 0">${avatar(x.p,34)}<b>${esc(x.p.name)}</b><span class="mute">${fmt(x.n.value)}</span></div>`).join('')}
+    <p class="mute" style="margin-top:14px">Share this scoring: copy the code; anyone can paste it here.</p><textarea id="code" readonly aria-label="Scoring code">${esc(btoa(JSON.stringify(prof)))}</textarea><div class="row"><button class="btn" id="copy">Copy code</button><span id="msg" class="mute"></span></div>
+    <textarea id="paste" aria-label="Paste a scoring code" placeholder="Paste a scoring code"></textarea><div class="row"><button class="btn pri" id="imp">Use pasted scoring</button></div>`;
+    $('#copy').onclick=()=>{navigator.clipboard?.writeText($('#code').value).then(()=>$('#msg').textContent='Copied.',()=>$('#msg').textContent='Select the code and copy it.')};
+    $('#imp').onclick=()=>{try{const v=JSON.parse(atob($('#paste').value.trim()));if(!v.w||!v.on)throw 0;const w={};for(const k of SK){const n=+(v.w[k]??0);if(!isFinite(n))throw 0;w[k]=n}prof={preset:'custom',w,on:Object.fromEntries(SK.map(k=>[k,v.on[k]!==false])),stack:!!v.stack};commit();scoring()}catch(e){$('#msg').textContent='That code is not valid.'}}};
+  view.querySelectorAll('input[data-k]').forEach(i=>i.oninput=()=>{const t=i.value.trim(),n=Number(t);if(t===''||t==='-'||!isFinite(n)){i.classList.add('bad');return}i.classList.remove('bad');prof.w[i.dataset.k]=n;if(prof.preset!=='custom'){prof.preset='custom';view.querySelectorAll('.pre').forEach(b=>b.classList.toggle('on',b.dataset.pre==='custom'))}commit();ex()});
+  view.querySelectorAll('input[data-on]').forEach(i=>i.onchange=()=>{prof.on[i.dataset.on]=i.checked;commit();ex()});
+  $('#stack').onchange=e=>{prof.stack=e.target.checked;commit();ex()};
+  view.querySelectorAll('.pre').forEach(b=>b.onclick=()=>{const p=PRESETS.find(x=>x.id===b.dataset.pre);if(p.w)prof=fromPreset(p.id);else{prof.preset=p.id}commit();scoring()});
+  $('#reset').onclick=()=>{prof=fromPreset(P&&P.w?P.id:'site');commit();scoring()};ex()}
+const LEGAL={terms:['Terms of Use',`<p class="mute">Template to review before launch; not legal advice.</p><h2>What this site is</h2><p>An unofficial fan project that ranks NBA players for fantasy basketball. It is not affiliated with or endorsed by the NBA, ESPN, Sleeper, Yahoo, CBS, Fantrax, DraftKings or FanDuel. All trademarks belong to their owners.</p><h2>No guarantees</h2><p>Stats, injury news and rankings are provided as-is and may be late, incomplete or wrong. Nothing here is betting or financial advice.</p><h2>Fair use of the site</h2><p>Do not scrape, overload or attack the site, or try to reach its admin areas.</p><h2>Changes</h2><p>The site and these terms may change or end at any time.</p>`],
+  privacy:['Privacy Policy',`<p class="mute">Template to review before launch; not legal advice.</p><h2>What we store</h2><p>Nothing about visitors on our servers. Your scoring settings, starred players and filters are saved only in your own browser storage; clearing your browser data removes them.</p><h2>Tracking</h2><p>No analytics, ads or third-party trackers. No cookies are set for visitors.</p><h2>Hosting logs</h2><p>Our host keeps short-lived request logs, including IP addresses, to run and protect the service.</p><h2>Contact</h2><p>Contact address to be added before launch.</p>`]};
+
+/* drawer + player page */
+function playerHTML(x,full){const p=x.p,n=x.n,gs=p.games.slice().reverse(),nt=notes.filter(z=>z.pid===p.id);
+  const sp=k=>{const a=p.games.filter(g=>!g.dnp&&k(g));return a.length?`${fmt(avg(a,fpGame))}<small>${a.length} games</small>`:'–<small>no games</small>'};
+  return`<div class="pv"><div class="row">${stchip(n.st)}<span>${n.elig?'Rank #'+x.nRank:'Not ranked (under 5 games or 15 MPG)'}</span>${dchip(x.delta)}<span class="mute">${p.team} · ${p.pos.join('/')} · #${p.num}</span>${full?'':`<a href="#player-${p.id}">Open full page</a>`}<button class="star ${stars.has(p.id)?'on':''}" data-star="${p.id}" aria-label="Add to my team">★</button></div>
+  <section><h3>Why it moved</h3><ul class="why">${x.factors.length?x.factors.map(f=>`<li>${esc(f)}</li>`).join(''):'<li>No change since 24 hours ago.</li>'}</ul><p class="mute">Value ${fmt(n.value)} = projected ${fmt(n.proj)} FP/G × ${(1+n.adj).toFixed(2)} news × ${(n.avail*100).toFixed(0)}% availability (${n.E.toFixed(1)} of ${n.Grem} games expected missed). Past-season weight ${(n.wp*100).toFixed(0)}%.</p></section>
+  <section><h3>Fantasy points by window</h3><div class="win">${WINS.map(w=>{const dl=n.W[w]-n.W.Season;return`<div><small>${w}</small><b>${fmt(n.W[w])}</b><small>${w==='Season'?'':(dl>=0?'+':'')+fmt(dl)+' · '}${n.M[w].toFixed(1)} min</small></div>`}).join('')}</div></section>
+  <section><h3>Last 15 games: FP (bars) and minutes (line)</h3><div class="fig" id="bars"></div></section>
+  <section><h3>Game log</h3><div class="tw"><table class="gl"><thead><tr><th>Date</th><th>Opp</th><th class="num">MIN</th><th class="num">PTS</th><th class="num">REB</th><th class="num">AST</th><th class="num">STL</th><th class="num">BLK</th><th class="num">TOV</th><th class="num">FG</th><th class="num">3P</th><th class="num">FT</th><th class="num">FP</th></tr></thead><tbody>
+  ${gs.map((g,i)=>g.dnp?`<tr class="dnp"><td>${dlabel(g.d)}</td><td>${g.home?'vs':'@'} ${g.opp}</td><td colspan="11">Did not play</td></tr>`:`<tr class="p" data-gi="${i}"><td>${dlabel(g.d)}${g.b2b?' <span class="bd role">B2B</span>':''}</td><td>${g.home?'vs':'@'} ${g.opp}</td><td class="num">${g.min}</td><td class="num">${g.pts}</td><td class="num">${g.reb}</td><td class="num">${g.ast}</td><td class="num">${g.stl}</td><td class="num">${g.blk}</td><td class="num">${g.tov}</td><td class="num">${g.fgm}-${g.fga}</td><td class="num">${g.tpm}-${g.tpa}</td><td class="num">${g.ftm}-${g.fta}</td><td class="num"><b>${fmt(fpGame(g))}</b></td></tr><tr class="bk" hidden data-bk="${i}"><td colspan="13">${esc(breakdown(g))}</td></tr>`).join('')}</tbody></table></div><p class="mute">Tap a game to see how its fantasy points add up.</p></section>
+  <section><h3>Splits (shown, not used in rank)</h3><div class="win" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div><small>Home</small><b>${sp(g=>g.home)}</b></div><div><small>Away</small><b>${sp(g=>!g.home)}</b></div><div><small>Back-to-back</small><b>${sp(g=>g.rest===0)}</b></div><div><small>1 day rest</small><b>${sp(g=>g.rest===1)}</b></div><div><small>2+ days rest</small><b>${sp(g=>g.rest>=2)}</b></div></div></section>
+  <section><h3>Past seasons</h3>${p.seasons.length?`<div class="tw"><table class="gl"><thead><tr><th>Season</th><th class="num">GP</th><th class="num">MPG</th><th class="num">FP/G (your scoring)</th></tr></thead><tbody>${p.seasons.map(s=>`<tr><td>${s.season}</td><td class="num">${s.gp}</td><td class="num">${s.mpg}</td><td class="num">${fmt(fpSeason(s))}</td></tr>`).join('')}</tbody></table></div><p class="mute">Missed ${(p.r3*100).toFixed(0)}% of team games over these seasons.</p>`:'<p class="mute">Rookie: no past seasons, so the projection uses this season only.</p>'}</section>
+  <section><h3>News and X notes</h3>${nt.length?nt.map(z=>`<div class="nt t${z.tier}">${esc(z.text)}<small>${esc(z.handle)} · Tier ${z.tier} · ${esc(z.time)}</small></div>`).join(''):'<p class="mute">No recent notes.</p>'}</section></div>`}
+function drawBars(x){const el=$('#bars');if(!el)return;const gs=x.p.games.filter(g=>!g.dnp).slice(-15),avgS=x.n.W.Season;
+  obs(el,()=>{const W=el.clientWidth,H=el.clientHeight,pad=28,bw=(W-pad*2)/Math.max(1,gs.length),fps=gs.map(fpGame),mx=Math.max(...fps,avgS,1)*1.12,mn=Math.min(0,...fps),y=v=>H-22-((v-mn)/(mx-mn))*(H-44),z=y(0);
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fantasy points per game">${fps.map((v,i)=>`<rect x="${pad+bw*i+2}" y="${Math.min(y(v),z)}" width="${Math.max(2,bw-4)}" height="${Math.max(1,Math.abs(z-y(v)))}" rx="4" fill="${v>=avgS?'url(#bg)':'#2a3f66'}"><title>${dlabel(gs[i].d)}: ${fmt(v)} FP, ${gs[i].min} min</title></rect>`).join('')}
+    <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#45b5ff"/><stop offset="1" stop-color="#2f7cf6"/></linearGradient></defs>
+    <line x1="${pad}" x2="${W-pad}" y1="${y(avgS)}" y2="${y(avgS)}" stroke="#eaf1ff" stroke-dasharray="4 4" opacity=".55"/><text x="${W-pad}" y="${y(avgS)-6}" text-anchor="end" fill="#8ea3c4" font-size="12" style="paint-order:stroke;stroke:#0a1630;stroke-width:4px">season avg ${fmt(avgS)}</text>
+    <polyline points="${gs.map((g,i)=>`${pad+bw*i+bw/2},${H-22-(g.min/48)*(H-44)}`).join(' ')}" fill="none" stroke="#fbbf24" stroke-width="2"/>${W>=520?gs.map((g,i)=>i%2?'':`<text x="${pad+bw*i+bw/2}" y="${H-5}" text-anchor="middle" fill="#8ea3c4" font-size="11">${dlabel(g.d)}</text>`).join(''):''}</svg>`})}
+function bindLog(root){root.querySelectorAll('tr[data-gi]').forEach(r=>r.onclick=e=>{e.stopPropagation();const b=root.querySelector(`[data-bk="${r.dataset.gi}"]`);b.hidden=!b.hidden})}
+let openId=null;
+function openDrawer(id){const x=R.find(z=>z.p.id===id);if(!x)return;openId=id;const d=$('#drawer');
+  d.innerHTML=`<div class="dh">${avatar(x.p,56)}<div><h2>${esc(x.p.name)}</h2><small>${x.p.pos.join('/')} • #${x.p.num} • ${x.p.team}</small></div><button class="x" id="dx" aria-label="Close">✕</button></div>${playerHTML(x,false)}`;
+  d.classList.add('on');$('#scrim').classList.add('on');$('#dx').onclick=closeDrawer;bindLog(d);requestAnimationFrame(()=>drawBars(x));$('#dx').focus()}
+function closeDrawer(){openId=null;$('#drawer').classList.remove('on');$('#scrim').classList.remove('on')}
+$('#scrim').onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();$('#side').classList.remove('on')}});
+document.addEventListener('click',e=>{const s=e.target.closest('[data-star]');if(s){e.stopPropagation();const id=+s.dataset.star;stars.has(id)?stars.delete(id):stars.add(id);store.set('sl-stars',[...stars]);document.querySelectorAll(`[data-star="${id}"]`).forEach(b=>b.classList.toggle('on',stars.has(id)));if(location.hash==='#favorites')route(true);return}
+  const o=e.target.closest('[data-open]');if(o){openDrawer(+o.dataset.open);return}
+  if(e.target.closest('#drawer'))return;
+  const r=e.target.closest('[data-pid]');if(r&&!e.target.closest('select,button,a'))openDrawer(+r.dataset.pid)});
+$('#burger').onclick=()=>$('#side').classList.toggle('on');
+let st;$('#gsearch').oninput=()=>{clearTimeout(st);st=setTimeout(()=>{const h=location.hash.slice(1);if(!['dashboard','rankings',''].includes(h))location.hash='rankings';else route(true)},150)};
+function commit(){store.set('sl-prof',prof);rankAll();$('#sideScore').textContent='Scoring: '+scoreName()}
+function route(keep){ros.forEach(r=>r.disconnect());ros=[];const h=location.hash.slice(1)||'dashboard',y=window.scrollY;
+  document.querySelectorAll('#tnav a,.side a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));$('#side').classList.remove('on');
+  if(!keep)closeDrawer();
+  if(h==='rankings')rankings();else if(h==='compare')compare();else if(h==='favorites')favorites();else if(h==='news')news();else if(h==='scoring')scoring();
+  else if(LEGAL[h])view.innerHTML=`<div class="legal"><h1>${LEGAL[h][0]}</h1>${LEGAL[h][1]}</div>`;
+  else if(h.startsWith('player-')){const x=R.find(z=>z.p.id===+h.slice(7));if(!x){dashboard();return}view.innerHTML=`<p><a href="#dashboard">← Dashboard</a></p><div class="card" style="padding:0;overflow:hidden"><div class="dh" style="position:static">${avatar(x.p,72)}<div><h2>${esc(x.p.name)}</h2><small>${x.p.pos.join('/')} • #${x.p.num} • ${x.p.team}</small></div></div>${playerHTML(x,true)}</div>`;bindLog(view);requestAnimationFrame(()=>drawBars(x))}
+  else dashboard();
+  if(keep){window.scrollTo(0,y);if(openId){const x=R.find(z=>z.p.id===openId);if(x)requestAnimationFrame(()=>drawBars(x))}}else window.scrollTo(0,0)}
+rankAll();$('#sideScore').textContent='Scoring: '+scoreName();window.addEventListener('hashchange',()=>route(false));route(false);
+}else{rankAll();globalThis.__R=R;globalThis.__P=()=>prof;globalThis.__set=id=>{prof=fromPreset(id);rankAll();return R}}
+}
+</script>
+</body>
+</html>
