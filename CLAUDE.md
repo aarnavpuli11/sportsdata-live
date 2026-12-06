@@ -47,4 +47,6 @@ Batch 5 (visual polish, sidebar HUD groups + utility rail, light/dark themes, gl
 
 Batch 6 (Dec 6): light-mode section outlines, a motion pass, and news items (trade talk, early injury signals, box-score signals) labelled Official / Reported / Rumor / Box-score signal with source links; see README. Aarnav's calls: items are display only (never move the ranking), and the link allowlist (`lib/links.mjs`) is x.com posts, NBA report PDFs, ESPN, nba.com, The Athletic and HoopsHype.
 
+v1.1.1 (Dec 6): Contact form fix (class `.cform`; `.cf` belongs to the news label chips), sidebar and page open/close motion, CHANGELOG.md for every version. Releases are tagged `vX.Y.Z` with a matching GitHub release (`gh` is signed in on the laptop); add each version to CHANGELOG.md.
+
 All build steps are done. Going live needs Aarnav's Supabase, Vercel and GitHub accounts (see README).

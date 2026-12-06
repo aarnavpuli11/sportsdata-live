@@ -1,0 +1,50 @@
+﻿# Changelog
+
+All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
+
+## v1.1.1 (2026-12-06)
+
+### Fixed
+- **Contact page form.** The "Write a message" card had collapsed into an 18 px strip with overlapping fields. Cause: v1.0.2 added a `.cf` class for the news label chips, and the Contact form already used `.cf`, so the chip rules (`display:inline-flex; height:18px`) won. The form now uses its own `.cform` class. Checked in dark and light: layout, contrast (all text at least 6.2:1 in light), the empty-message error, the character counter, Copy, and the Topic picker.
+
+### Added
+- **Sidebar open/close animation (wide screens).** The sidebar column narrows to 0 while the sidebar slides out by its own width, so the two stay in step (200 ms); once closed it is hidden from keyboard focus. Previously it disappeared at once.
+- **Sidebar toggle state.** The toggle icon's left panel fills when the sidebar is open and empties when it is closed; the button also has a press state and a visible focus ring.
+- **Page change transition.** The old page fades out for 110 ms before the new one rises in. If you click again during the fade, the newest page wins.
+
+### Changed
+- Player drawer slide shortened from 260 ms to 220 ms.
+- `docs/PROJECT-HISTORY.md` added (after v1.1.0): the plan and build record from the first prototype on.
+
+Tables and sorting stay instant. All motion is off under `prefers-reduced-motion`. No pages, routes, data or ranking rules changed.
+
+**Full Changelog**: https://github.com/aarnavpuli11/sportsdata-live/compare/v1.1.0...v1.1.1
+
+## v1.1.0 (2026-12-06)
+
+- Obsidian glass redesign: smoked-glass cards, monochrome accents, matching light theme, motion on 160–200 ms with reduced-motion support.
+- "Build. Manage. Win." Board overview: hero line-up, KPI strip, Top Performers, League News; league-only widgets show "No league connected".
+- Sharper NBA headshots (small photo first, 1040 px swapped in) and a rebuilt Compare head-to-head with leader bars.
+- Header search results panel with keyboard support.
+- Dropdown menus open on top of nearby cards, anchored to their button, with roomier options and a selected check.
+
+**Full Changelog**: https://github.com/aarnavpuli11/sportsdata-live/compare/v1.0.2...v1.1.0
+
+## v1.0.2 (2026-12-06)
+
+- News items: trade talk, early injury signals and box-score signals (coach's-decision DNPs, minutes drops, lineup moves), display only.
+- Every claim labelled Official, Reported, Rumor or Box-score signal, with source links from one allowlist.
+- Light-mode section outlines; motion pass (staggered entrances, hover/focus lift, toggle glide).
+
+**Full Changelog**: https://github.com/aarnavpuli11/sportsdata-live/compare/v1.0.1...v1.0.2
+
+## v1.0.1 (2026-12-06)
+
+- Site icons from the basketball logo (tab, PNG and Apple home-screen).
+- Next.js dev indicator badge hidden in local dev.
+
+**Full Changelog**: https://github.com/aarnavpuli11/sportsdata-live/compare/v1.0.0...v1.0.1
+
+## v1.0.0 (2026-12-06)
+
+First release: Next.js app on real NBA data with the Supabase schema, ingest jobs, ranking engine, news inbox, vault sync and tests (build steps 1–9 and batches 3–5). See README and docs/PROJECT-HISTORY.md.
