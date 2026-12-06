@@ -1519,6 +1519,15 @@ function glideEnd() {
   on.classList.remove('glide'); void on.offsetWidth; on.classList.add('glide');
   on.addEventListener('animationend', () => on.classList.remove('glide'), { once: true });
 }
+// Page change: the old page fades out for 110 ms, then the new one rises in.
+// A newer change while one is fading wins; reduced motion swaps at once.
+let leaving = 0;
+function leaveThen(go) {
+  if (calm() || !view.firstElementChild) { view.classList.remove('leave'); go(); return; }
+  const t = ++leaving;
+  view.classList.remove('enter'); view.classList.add('leave');
+  setTimeout(() => { if (t !== leaving) return; view.classList.remove('leave'); go(); }, 110);
+}
 // Dialogs close with a short reverse pop, then become hidden.
 function hideDialog(d) {
   if (calm()) { d.hidden = true; return; }
@@ -1601,7 +1610,7 @@ function contact() {
       <div class="cline"><span class="clab">Phone</span><a class="cval" href="tel:${esc(CONTACT_TEL)}">${esc(CONTACT_PHONE)}</a>${cpy(CONTACT_PHONE, 'phone number')}</div>
       <p class="mute">Replies usually within a couple of days. For a wrong stat or status, include the player and the game date (ET).</p>
     </section>
-    <form class="card cf" id="cform" novalidate>
+    <form class="card cform" id="cform" novalidate>
       <h3>Write a message</h3>
       <div class="cfr">
         <div class="cfl"><span aria-hidden="true">Topic</span>${topicDD()}</div>
@@ -1974,6 +1983,6 @@ export async function start() {
   });
   $('#burger').onclick = toggleNav;
   let st; $('#gsearch').oninput = () => { clearTimeout(st); st = setTimeout(() => { const h = location.hash.slice(1); if (!['dashboard', 'rankings', 'legends', 'durability', ''].includes(h)) location.hash = 'rankings'; else route(true); }, 150); };
-  window.addEventListener('hashchange', () => route(false));
+  window.addEventListener('hashchange', () => leaveThen(() => route(false)));
   route(false);
 }
