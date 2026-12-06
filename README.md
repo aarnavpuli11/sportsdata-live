@@ -146,6 +146,20 @@ Existing dev databases pick up the migration on the next `npm run dev:db`; run `
 
 Shortcuts added: `t` switches theme, `g e` opens Contact.
 
+## Rumors, early signals, light-mode outlines and motion (batch 6, Dec 6)
+| Path | What it does |
+| --- | --- |
+| `supabase/migrations/20261214000000_news_items.sql` | `core.news_items`: trade talk, injury and practice news, lineup notes and box-score signals, each with a kind, a confidence (`reported`, `rumor`, `signal`), a source and a link. **Display only**: the status resolver and the ranking never read it. Public view `news_items` (last 14 days, no pasted text). |
+| `lib/news-items.mjs` | Labels (`ITEM_KIND`, `CONFIDENCE`), the headline sorter (`classifyItem`: trade / practice / injury / lineup / story; speculative wording or a Tier 3 source = rumor), ESPN feed parsing (`espnItems`; previews, roundups and multi-player stories skipped) and box-score signals (`signalsFor`: coach's-decision DNPs and big minutes drops for 20+ MPG players, moves into or out of the starting lineup). |
+| `lib/links.mjs` | The one link allowlist for the site, jobs and admin inbox: x.com posts, NBA injury report PDFs, ESPN, nba.com, The Athletic, HoopsHype. Anything else is shown as plain text. |
+| `ingest/news-feed.mjs` | ESPN's public NBA news feed → items, every 30 min with the injury poll and nightly. `node ingest/news-feed.mjs` by hand. |
+| `ingest/signals.mjs` | Box-score signals from the last day (game nights) or 3 days (nightly), linked to the nba.com game page. `node ingest/signals.mjs --days 3` by hand. Failures in either job are logged in the job detail and never stop the injury poll or the re-rank. |
+| Admin inbox | A card can carry a news item (type, Reported / Rumor, headline) with or without a status change. Article links from the allowlisted sites are picked up from the paste. Item-only saves don't re-rank. Items can be withdrawn on their own. |
+| `app/board/ui.mjs` | Every claim gets a label chip: **Official** (NBA report), **Reported** (ESPN, Tier 1–2), **Rumor**, **Box-score signal**. The wire mixes items in; the News page has *Trade talk & rumors*, *Early signals* and *Latest reports* sections with an All / Official / Reported / Rumor / Signals filter (saved as `sl-nconf`); the drawer lists the player's items. Headlines link to the source in a new tab; without an allowed link they show "no link on file". |
+| `app/globals.css` | Light mode: grey page (`#f3f3f5`), section outline `--edge` and hairline shadow `--surf` on cards, wire, nuggets, tables and player cards (dark mode unchanged). Motion block at the end: staggered entrances (`--i`, set by `stagger()`, max 12 × 20 ms), hover/focus lift, the segmented-toggle glide (`glide()`), quick search closing smoothly. Tables and sorting stay instant; `prefers-reduced-motion` turns it all off. |
+
+Existing dev databases pick up the migration on the next `npm run dev:db`; until then the site simply shows no items.
+
 ### Admin setup (once Supabase exists)
 1. In Supabase, go to Authentication → Sign In / Providers and turn off "Allow new users to sign up". Then under Authentication → Users → Add user, create your admin account with a strong password.
 2. Under Authentication → Multi-Factor, make sure TOTP (authenticator app) is enabled.

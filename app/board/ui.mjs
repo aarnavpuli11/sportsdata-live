@@ -10,6 +10,8 @@ import { LEGENDS, LEGEND_BY_ID, legendSums, noBonus, untracked, perGameBreakdown
 import { BRAND, THEME_KEY } from '../../lib/brand.mjs';
 import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_TEL, TOPICS, mailto } from '../../lib/contact.mjs';
 import { benchmarks, benchContext, availability, posGroup } from '../../lib/benchmarks.mjs';
+import { safeUrl } from '../../lib/links.mjs';
+import { ITEM_KIND, CONFIDENCE } from '../../lib/news-items.mjs';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,12 +26,8 @@ const d1 = (a, b) => { const d = r1(r1(a) - r1(b)); return `${d >= 0 ? '+' : '�
 const avg = (a, f) => (a.length ? a.reduce((x, g) => x + f(g), 0) / a.length : 0);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dlabel = (iso) => { const d = new Date(iso + 'T12:00:00Z'); return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}`; };
-// Links we show: x.com posts (twitter.com rewritten), the NBA's own injury
-// report PDFs and index page, and ESPN NBA pages. Anything else is dropped.
-const safeUrl = (u) => {
-  const s = String(u ?? '').replace(/^https:\/\/(www\.|mobile\.)?twitter\.com\//, 'https://x.com/');
-  return /^https:\/\/(x\.com\/[A-Za-z0-9_]{1,15}\/status\/\d+|ak-static\.cms\.nba\.com\/referee\/injury\/[\w-]+\.pdf|official\.nba\.com\/nba-injury-report-[\w-]+\/?|www\.espn\.com\/nba\/[\w\/.-]*)$/.test(s) ? s : null;
-};
+// Links we show: the allowlist in lib/links.mjs (x.com posts, NBA report PDFs,
+// ESPN, nba.com, The Athletic, HoopsHype). Anything else is dropped.
 // No link on file: send ESPN to its injuries page and a tracked reporter
 // ("@handle") to their X profile, so every source opens somewhere real.
 const ESPN_INJ = 'https://www.espn.com/nba/injuries';
@@ -41,6 +39,26 @@ const srcLine = (source, tier, url, at, short) => {
   const u = srcHref(source, url), name = esc(source);
   return `<small class="src">${u ? ext(u, name) : name}${source === 'ESPN' || (tier === 0 && /NBA/.test(source)) ? '' : ` · ${TIER[tier] ?? ''}`}${at ? ' · ' + (short ? etShort(at) : etTime(at)) : ''}</small>`;
 };
+// ---------- confidence labels and news items ----------
+// Every claim on the site carries one label (wording in lib/news-items.mjs):
+// Official = the NBA injury report; Reported = ESPN or a Tier 1-2 reporter;
+// Rumor = trade talk, "per sources", Tier 3 accounts; Box-score signal.
+const confOf = (source, tier) => (source === 'ESPN' ? 'reported' : tier === 0 ? 'official' : tier === 3 ? 'rumor' : 'reported');
+const confChip = (c) => (CONFIDENCE[c] ? `<span class="cf ${c}" data-tip="${esc(CONFIDENCE[c].tip)}">${esc(CONFIDENCE[c].label)}</span>` : '');
+// The headline links to its source when the link is one we show; otherwise
+// plain text, marked so nobody hunts for a link that isn't there.
+const headLink = (i) => {
+  const u = safeUrl(i.url);
+  return u ? ext(u, esc(i.headline)) : `${esc(i.headline)}<span class="mute nolink"> · no link on file</span>`;
+};
+// Source line for an item: the source (linked when we can), its tier, the time.
+const itemSrc = (i, short) => {
+  const u = srcHref(i.source, i.url), name = esc(i.source);
+  return `<small class="src">${u ? ext(u, name) : name}${i.tier ? ` · ${TIER[i.tier]}` : ''}${i.at ? ' · ' + (short ? etShort(i.at) : etTime(i.at)) : ''}</small>`;
+};
+// News items from the board: [id, player, team, kind, confidence, source, tier, headline, url, at].
+let ITEMS = [];
+const unpackItems = (rows) => (rows ?? []).map(([id, pid, tid, kind, conf, source, tier, headline, url, at]) => ({ id, pid, tid, kind, conf, source, tier, headline, url, at }));
 // Times of day print in the visitor's own zone, labelled: "Dec 6, 2:02 AM MST".
 const etTime = (ts) => localStamp(ts);
 // Today: "2:00 AM MST"; earlier: "Dec 5".
@@ -737,13 +755,18 @@ function wire() {
     const s = B.src?.[x.p.id];
     if (s && x.n.eligible && x.st.status !== 'Healthy') items.push({ x, source: s[0], tier: s[1], url: s[2], at: s[3], st: x.st, tags: [] });
   }
+  // Trade talk, early signals and stories about ranked players.
+  for (const it of ITEMS) { const x = it.pid && byId.get(it.pid); if (x) items.push({ x, item: it, source: it.source, tier: it.tier, url: it.url, at: it.at }); }
   const seen = new Set();
   const list = items.sort((a, b) => (Date.parse(b.at ?? 0) || 0) - (Date.parse(a.at ?? 0) || 0) || b.x.n.value - a.x.n.value)
     .filter((i) => !seen.has(i.x.p.id) && seen.add(i.x.p.id)).slice(0, 8);
   if (!list.length) return '';
-  const what = (i) => [i.st ? `<span class="st ${esc(i.st.status.split(' ')[0])}"${stTip(i.st)}>${esc(statusLabel(i.st))}</span>` : '', ...i.tags.map((t) => esc(TAG_LABEL[t] ?? t))].filter(Boolean).join(' · ');
-  return `<section class="wire" aria-label="Injury and news wire"><header><h2>Injury and news wire</h2><span class="mute">NBA report · ESPN · tracked reporters</span><a href="#news">All news</a></header>
-  <ol>${list.map((i) => `<li data-pid="${i.x.p.id}">${avatar(i.x.p, 28)}<b>${esc(i.x.p.name)}<span class="mute">${esc(i.x.p.team)}</span></b><span class="what">${what(i)}</span>${srcLine(i.source, i.tier, i.url, i.at, true)}</li>`).join('')}</ol></section>`;
+  const what = (i) => i.item
+    ? `${esc(ITEM_KIND[i.item.kind] ?? '')}: ${headLink(i.item)}`
+    : [i.st ? `<span class="st ${esc(i.st.status.split(' ')[0])}"${stTip(i.st)}>${esc(statusLabel(i.st))}</span>` : '', ...i.tags.map((t) => esc(TAG_LABEL[t] ?? t))].filter(Boolean).join(' · ');
+  const chip = (i) => confChip(i.item ? i.item.conf : confOf(i.source, i.tier));
+  return `<section class="wire" aria-label="Injury and news wire"><header><h2>Injury and news wire</h2><span class="mute">NBA report · ESPN · reporters · box scores</span><a href="#news">All news</a></header>
+  <ol>${list.map((i) => `<li data-pid="${i.x.p.id}">${avatar(i.x.p, 28)}<b><span class="wn">${esc(i.x.p.name)}</span><span class="mute">${esc(i.x.p.team)}</span>${chip(i)}</b><span class="what"${i.item ? ` title="${esc(i.item.headline)}"` : ''}>${what(i)}</span>${i.item ? itemSrc(i.item, true) : srcLine(i.source, i.tier, i.url, i.at, true)}</li>`).join('')}</ol></section>`;
 }
 function dashboard() {
   view.innerHTML = `<div class="ph"><div><h1>Rest-of-season board</h1><p>${esc(scoreName())} scoring · ranking run ${etTime(B.runs.now)}${IN[F.since] ? ` · moves vs ${F.since === 'd7' ? '7 days' : '24 hours'} ago` : ''}</p></div>
@@ -892,21 +915,53 @@ function compare() {
   view.innerHTML = `<div class="ph"><div><h1>Compare players</h1><p>Pick any two players, or an all-time season against a player of today. Numbers use your scoring and the ${F.win} window, rounded the same way as Rankings; with an all-time season, whole seasons with bonuses left out.</p></div><div class="row" id="cmpwin">${cmpPair().some((x) => x?.legend) ? '' : winSeg()}</div></div>${exportBar()}<div class="hero2">${hero()}${trendCard(false)}</div>`;
   bindCmp(); drawTrend();
 }
+// News page filter: which label to show (saved per browser).
+const NEWS_FILTERS = [['all', 'All'], ['official', 'Official'], ['reported', 'Reported'], ['rumor', 'Rumor'], ['signal', 'Signals']];
+let newsConf = NEWS_FILTERS.some(([k]) => k === store.get('sl-nconf')) ? store.get('sl-nconf') : 'all';
 function news() {
   const hurt = R.filter((x) => x.st.status !== 'Healthy').sort((a, b) => b.n.value - a.n.value || a.p.name.localeCompare(b.p.name));
   const changed = R.filter((x) => x.o && (x.o.status?.status ?? 'Healthy') !== x.st.status);
   const tagged = R.filter((x) => x.n.tags.length);
   const src = (x) => { const s = B.src?.[x.p.id]; return s ? srcLine(...s) : ''; };
-  const row = (x, extra = '') => `<div class="nt pl" data-pid="${x.p.id}" style="cursor:pointer;align-items:flex-start">${avatar(x.p, 44)}<div><b>${esc(x.p.name)}</b> ${stchip(x.st)} ${dchip(x.delta)}<div>${esc(statusLabel(x.st))}${extra}</div><small>${esc(x.p.team)}</small>${src(x)}</div></div>`;
+  const chipOf = (x) => { const s = B.src?.[x.p.id]; return s ? confChip(confOf(s[0], s[1])) : ''; };
+  const row = (x, extra = '') => `<div class="nt pl" data-pid="${x.p.id}" style="cursor:pointer;align-items:flex-start">${avatar(x.p, 44)}<div><b>${esc(x.p.name)}</b> ${stchip(x.st)} ${dchip(x.delta)} ${chipOf(x)}<div>${esc(statusLabel(x.st))}${extra}</div><small>${esc(x.p.team)}</small>${src(x)}</div></div>`;
   const byId = new Map(R.map((x) => [x.p.id, x]));
-  const posts = (B.news ?? []).map(([pid, source, tier, status, ret, cap, tags, url, at, conf]) => ({ x: byId.get(pid), source, tier, status, ret, conf: !!conf, cap, tags, url, at })).filter((n) => n.x);
-  const postRow = (n) => `<div class="nt pl" data-pid="${n.x.p.id}" style="cursor:pointer;align-items:flex-start">${avatar(n.x.p, 44)}<div><b>${esc(n.x.p.name)}</b> <small>${esc(n.x.p.team)}</small><div>${[n.status ? esc(statusLabel({ status: n.status, return_date: n.ret, return_confirmed: n.conf, cap: n.cap })) : '', ...n.tags.map((t) => esc(TAG_LABEL[t] ?? t))].filter(Boolean).join(' · ')}</div>${srcLine(n.source, n.tier, n.url, n.at)}</div></div>`;
-  view.innerHTML = `<div class="ph"><div><h1>News &amp; injuries</h1><p>From the NBA's official injury report, ESPN, and posts by tracked reporters. Updated ${etTime(B.runs.now)}.</p></div></div>
-  ${posts.length ? `<div class="card" style="margin-bottom:16px"><h3>Latest news</h3>${posts.slice(0, 15).map(postRow).join('')}</div>` : ''}
-  ${changed.length ? `<div class="card" style="margin-bottom:16px"><h3>Changed since ${F.since === 'd7' ? '7 days' : '24 hours'} ago</h3>${changed.map((x) => row(x, ` (was ${esc(statusLabel(x.o.status))})`)).join('')}</div>` : ''}
+  // One feed, newest first: reporter posts, news items (trade talk, signals,
+  // stories) and the statuses the official report and ESPN set.
+  const feed = [
+    ...(B.news ?? []).map(([pid, source, tier, status, ret, cap, tags, url, at, conf]) => ({
+      x: byId.get(pid), conf: confOf(source, tier), kind: status ? 'injury' : 'lineup', source, tier, url, at,
+      text: [status ? esc(statusLabel({ status, return_date: ret, return_confirmed: !!conf, cap })) : '', ...tags.map((t) => esc(TAG_LABEL[t] ?? t))].filter(Boolean).join(' · '),
+    })),
+    ...ITEMS.map((i) => ({ x: i.pid ? byId.get(i.pid) : null, tid: i.tid, conf: i.conf, kind: i.kind, item: i, at: i.at, text: headLink(i) })),
+    ...hurt.map((x) => [x, B.src?.[x.p.id]]).filter(([, s]) => s && (s[1] === 0 || s[0] === 'ESPN')).map(([x, s]) => ({
+      x, conf: confOf(s[0], s[1]), kind: 'injury', source: s[0], tier: s[1], url: s[2], at: s[3], text: esc(statusLabel(x.st)),
+    })),
+  ].filter((r) => r.x || r.tid).sort((a, b) => (Date.parse(b.at ?? 0) || 0) - (Date.parse(a.at ?? 0) || 0));
+  const count = {}; for (const r of feed) count[r.conf] = (count[r.conf] ?? 0) + 1;
+  const shown = feed.filter((r) => newsConf === 'all' || r.conf === newsConf);
+  const isTalk = (r) => r.kind === 'trade' || r.conf === 'rumor';
+  const isEarly = (r) => !isTalk(r) && (r.conf === 'signal' || (r.item && ['practice', 'injury', 'lineup'].includes(r.kind)));
+  const talk = shown.filter(isTalk), early = shown.filter(isEarly), reports = shown.filter((r) => !isTalk(r) && !isEarly(r));
+  const feedRow = (r) => {
+    const t = r.tid && TEAMS.get(r.tid);
+    const who = r.x ? avatar(r.x.p, 36) : logo(r.tid, 36);
+    const name = r.x ? `<b>${esc(r.x.p.name)}</b><small>${esc(r.x.p.team)}</small>` : `<b>${t ? teamName(t) : 'Team'}</b>`;
+    return `<div class="ni"${r.x ? ` data-pid="${r.x.p.id}"` : ''}>${who}<div class="nb"><div class="nh">${name}${confChip(r.conf)}<span class="nk">${esc(ITEM_KIND[r.kind] ?? '')}</span></div><div class="nx">${r.text}</div>${r.item ? itemSrc(r.item) : srcLine(r.source, r.tier, r.url, r.at)}</div></div>`;
+  };
+  const section = (title, sub, rows) => (rows.length ? `<div class="card nf"><h3>${title}<span class="mute">${sub}</span></h3>${rows.slice(0, 25).map(feedRow).join('')}</div>` : '');
+  const label = NEWS_FILTERS.find(([k]) => k === newsConf)[1];
+  view.innerHTML = `<div class="ph"><div><h1>News &amp; injuries</h1><p>From the NBA's official injury report, ESPN, tracked reporters and box scores. Updated ${etTime(B.runs.now)}.</p></div>
+  <div class="seg" role="group" aria-label="Show news labelled">${NEWS_FILTERS.map(([k, l]) => `<button type="button" data-nf="${k}" class="${newsConf === k ? 'on' : ''}" aria-pressed="${newsConf === k}">${l}<span class="nc">${k === 'all' ? feed.length : count[k] ?? 0}</span></button>`).join('')}</div></div>
+  ${section('Trade talk &amp; rumors', 'Unconfirmed until a team or the league says so', talk)}
+  ${section('Early signals', 'Practice and lineup notes, injury news before the official report, box-score hints', early)}
+  ${section('Latest reports', 'Official report, ESPN and tracked reporters', reports)}
+  ${shown.length ? '' : `<div class="card"><p class="mute" style="margin:0">Nothing labelled “${esc(label)}” in the last 14 days.</p></div>`}
+  ${newsConf === 'all' ? `${changed.length ? `<div class="card" style="margin-bottom:16px"><h3>Changed since ${F.since === 'd7' ? '7 days' : '24 hours'} ago</h3>${changed.map((x) => row(x, ` (was ${esc(statusLabel(x.o.status))})`)).join('')}</div>` : ''}
   ${tagged.length ? `<div class="card" style="margin-bottom:16px"><h3>Role news</h3>${tagged.map((x) => row(x, ' · ' + x.n.tags.map((t) => TAG_LABEL[t]).join(', '))).join('')}</div>` : ''}
-  <div class="card"><h3>Injury report</h3>${hurt.length ? hurt.map((x) => row(x)).join('') : '<p class="mute">No injuries on file right now.</p>'}</div>
-  <p class="mute" style="margin-top:12px">Newest wins among the official report and Tier 1–2 reporters; ESPN and Tier 3 only fill gaps. "Out" with no return date counts as out for the season. A return date is shown only when a source states it; estimates show as "return not confirmed". Source names open the post, report or page they came from.</p>`;
+  <div class="card"><h3>Injury report</h3>${hurt.length ? hurt.map((x) => row(x)).join('') : '<p class="mute">No injuries on file right now.</p>'}</div>` : ''}
+  <p class="mute" style="margin-top:12px">Labels: <b>Official</b> is the NBA's injury report; <b>Reported</b> is ESPN or a Tier 1–2 reporter; <b>Rumor</b> is trade talk, "per sources" or a Tier 3 account; <b>Box-score signal</b> is worked out from minutes, starts and DNPs. Rumors, signals and stories are shown for context only: they never move a player's ranking. Newest wins among the official report and Tier 1–2 reporters; ESPN and Tier 3 only fill gaps. "Out" with no return date counts as out for the season. A return date is shown only when a source states it; estimates show as "return not confirmed". Headlines and source names open the post, report or story they came from.</p>`;
+  view.querySelectorAll('[data-nf]').forEach((b) => (b.onclick = () => { newsConf = b.dataset.nf; store.set('sl-nconf', newsConf); route(true); }));
 }
 // The preset "Reset" goes back to: the last preset with numbers you chose.
 let basePreset = PRESETS.find((p) => p.id === prof.preset)?.w ? prof.preset : DEFAULT_PRESET;
@@ -1241,9 +1296,11 @@ function playerHTML(x, full, d) {
   <section><h3>News</h3>${(() => {
     const s = B.src?.[p.id], posts = (B.news ?? []).filter((n) => n[0] === p.id).slice(0, 5);
     const out = [];
-    if (x.st.status !== 'Healthy') out.push(`<div class="nt t1"><div>${esc(statusLabel(x.st))}${s ? srcLine(...s) : ''}</div></div>`);
+    if (x.st.status !== 'Healthy') out.push(`<div class="nt t1"><div>${s ? confChip(confOf(s[0], s[1])) + ' ' : ''}${esc(statusLabel(x.st))}${s ? srcLine(...s) : ''}</div></div>`);
     if (tags.length) out.push(`<div class="nt t2">${esc(tags.join(', '))}</div>`);
-    for (const [, source, tier, status, ret, cap, tg, url, at, conf] of posts) out.push(`<div class="nt"><div>${[status ? esc(statusLabel({ status, return_date: ret, return_confirmed: !!conf, cap })) : '', ...tg.map((t) => esc(TAG_LABEL[t] ?? t))].filter(Boolean).join(' · ')}${srcLine(source, tier, url, at)}</div></div>`);
+    for (const [, source, tier, status, ret, cap, tg, url, at, conf] of posts) out.push(`<div class="nt"><div>${confChip(confOf(source, tier))} ${[status ? esc(statusLabel({ status, return_date: ret, return_confirmed: !!conf, cap })) : '', ...tg.map((t) => esc(TAG_LABEL[t] ?? t))].filter(Boolean).join(' · ')}${srcLine(source, tier, url, at)}</div></div>`);
+    // Trade talk, early signals and stories: labelled, linked, display only.
+    for (const i of ITEMS.filter((i) => i.pid === p.id).slice(0, 6)) out.push(`<div class="nt ni2"><div>${confChip(i.conf)} <span class="nk">${esc(ITEM_KIND[i.kind] ?? '')}</span> ${headLink(i)}${itemSrc(i)}</div></div>`);
     return out.join('') || '<p class="mute">No recent notes.</p>';
   })()}</section></div>`;
 }
@@ -1309,8 +1366,38 @@ function route(keep) {
   if (keep) {
     window.scrollTo(0, y);
     if (openId) { const x = R.find((z) => z.p.id === openId); if (x) loadDetail(openId).then((det) => fillPlayer($('#drawer'), x, false, det)); }
-  } else window.scrollTo(0, 0);
+  } else { window.scrollTo(0, 0); stagger(view); }
   tick();
+}
+
+// ---------- motion helpers (CSS in the "motion pass" block of globals.css) ----------
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Entrance order: each group of cards / items counts from 0, capped at 12.
+const STAGGER = ['.pc', '.wire li', '.ngt', '.nt.pl', '.ni', '.mv li'];
+function stagger(root) {
+  for (const sel of STAGGER) root.querySelectorAll(sel).forEach((e, i) => e.style.setProperty('--i', Math.min(i, 12)));
+}
+// Segmented toggles re-render on click; remember where the "on" fill was and
+// let it glide from there to the new choice.
+let glideFrom = null;
+function glideStart(btn) {
+  const seg = btn.closest('.seg'), on = seg?.querySelector('button.on');
+  if (!on || on === btn || calm()) { glideFrom = null; return; }
+  glideFrom = { i: [...document.querySelectorAll('.seg')].indexOf(seg), r: on.getBoundingClientRect() };
+}
+function glideEnd() {
+  const g = glideFrom; glideFrom = null; if (!g) return;
+  const on = document.querySelectorAll('.seg')[g.i]?.querySelector('button.on'); if (!on) return;
+  const r = on.getBoundingClientRect(); if (!r.width || Math.abs(r.left - g.r.left) < 1) return;
+  on.style.setProperty('--gx', `${g.r.left - r.left}px`); on.style.setProperty('--gs', String(g.r.width / r.width));
+  on.classList.remove('glide'); void on.offsetWidth; on.classList.add('glide');
+  on.addEventListener('animationend', () => on.classList.remove('glide'), { once: true });
+}
+// Dialogs close with a short reverse pop, then become hidden.
+function hideDialog(d) {
+  if (calm()) { d.hidden = true; return; }
+  d.classList.add('out');
+  setTimeout(() => { d.hidden = true; d.classList.remove('out'); }, 120);
 }
 
 // Sidebar: the current page gets the active surface and aria-current.
@@ -1501,7 +1588,7 @@ function openQS() {
   qsBack = document.activeElement; d.hidden = false; $('#scrim2').classList.add('on');
   const inp = $('#qsi'); inp.value = ''; qsI = 0; qsPaint(); inp.focus();
 }
-function closeQS(restore = true) { const d = $('#qs'); if (!d || d.hidden) return; d.hidden = true; $('#scrim2').classList.remove('on'); if (restore) qsBack?.focus?.(); }
+function closeQS(restore = true) { const d = $('#qs'); if (!d || d.hidden || d.classList.contains('out')) return; hideDialog(d); $('#scrim2').classList.remove('on'); if (restore) qsBack?.focus?.(); }
 function qsGo(i) {
   const h = qsHits[i]; if (!h) return;
   closeQS(false);
@@ -1511,7 +1598,7 @@ function qsGo(i) {
 }
 function keysHelp() {
   const d = $('#keys'); if (!d) return;
-  if (!d.hidden) { d.hidden = true; $('#scrim2').classList.remove('on'); return; }
+  if (!d.hidden) { if (!d.classList.contains('out')) { hideDialog(d); $('#scrim2').classList.remove('on'); } return; }
   d.hidden = false; $('#scrim2').classList.add('on'); d.querySelector('button').focus();
 }
 function setupKeys() {
@@ -1635,6 +1722,7 @@ export async function start() {
     pos: pos ? pos.split('-') : [], num,
     recent: (B.recent[id] || []).map((a) => ({ date: a[0], ...unpackLine(a) })),
   }]));
+  ITEMS = unpackItems(B.items);
   for (const [slot, rows] of Object.entries(B.inputs)) IN[slot] = new Map(rows.map((row) => { const i = unpackInput(row); return [i.player_id, i]; }));
   if (!IN[F.since]) F.since = 'd1';
   if (!SORTS[F.sort]) { F.sort = 'rank'; F.dir = null; }
@@ -1650,6 +1738,8 @@ export async function start() {
   setupKeys();
   setInterval(tick, 30e3);
   $('#scrim').onclick = closeDrawer;
+  // Runs before the toggle's own handler re-renders; the glide plays on the next frame.
+  document.addEventListener('click', (e) => { const b = e.target.closest('.seg button'); if (b) { glideStart(b); requestAnimationFrame(glideEnd); } }, true);
   // Stars changed in another tab: follow them here.
   addEventListener('storage', (e) => { if (e.key === 'sl-stars') { stars = loadStars(); paintStars(); if (location.hash === '#favorites') route(true); } });
   document.addEventListener('click', (e) => {
