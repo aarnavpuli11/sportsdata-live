@@ -323,12 +323,15 @@ const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w)
 // it every 12 hours, so the site always shows the current headshot. Never
 // copied or re-hosted. If it fails to load, the initials tile underneath shows.
 const HEADSHOTS = true;
-const shot = (p) => `https://cdn.nba.com/headshots/nba/latest/260x190/${encodeURIComponent(p.id)}.png`;
+const shot = (p, big) => `https://cdn.nba.com/headshots/nba/latest/${big ? '1040x760' : '260x190'}/${encodeURIComponent(p.id)}.png`;
+// Both sizes the NBA publishes; the browser fetches the large one only where
+// the photo is shown big (hero, Compare, drawer) or on high-density screens.
+const shotSet = (p) => `srcset="${shot(p)} 260w, ${shot(p, true)} 1040w"`;
 // Players the NBA has no photo for (its grey silhouette, flagged by the
 // nightly photo check: p.photo === false) keep the plain initials tile.
 function avatar(p, s = 84) {
   const f = `<span class="ini" style="font-size:${Math.round(s * 0.36)}px">${esc(initials(p.name))}</span>`;
-  return `<span class="avw" style="width:${s}px;height:${s}px">${f}${HEADSHOTS && p.photo !== false ? `<img src="${shot(p)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ''}</span>`;
+  return `<span class="avw" style="width:${s}px;height:${s}px">${f}${HEADSHOTS && p.photo !== false ? `<img src="${shot(p)}" ${shotSet(p)} sizes="${Math.round(s * 1.37)}px" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ''}</span>`;
 }
 // Places moved since the earlier run. No earlier run at all: show nothing;
 // earlier run without this player: "new".
@@ -351,7 +354,7 @@ function area(p, W = 260, H = 46) {
   if (g.length < 2) return `<div class="area"></div>`;
   const mn = Math.min(...g, 0), mx = Math.max(...g, 1), y = (v) => H - 4 - ((v - mn) / (mx - mn || 1)) * (H - 10);
   const pts = g.map((v, i) => `${((i / (g.length - 1)) * W).toFixed(1)},${y(v).toFixed(1)}`);
-  return `<svg class="area" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="#a1a1aa" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg class="area" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" aria-hidden="true"><polyline pathLength="1" points="${pts.join(' ')}" fill="none" stroke="#a1a1aa" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 function filtered(st = F) {
@@ -486,14 +489,37 @@ function bindDD(id, onPick) {
     ul.querySelectorAll('.ddg').forEach((g) => { let n = g.nextElementSibling, any = false; while (n && !n.classList.contains('ddg')) { if (!n.hidden) any = true; n = n.nextElementSibling; } g.hidden = !any; });
     vis = all.filter((li) => !li.hidden && ok(li)); i = 0; none.hidden = vis.length > 0; mark();
   };
-  const away = (e) => { if (!w.contains(e.target)) close(false); };
+  const away = (e) => { if (!w.contains(e.target) && !pop.contains(e.target)) close(false); };
+  // While open, the menu lives on <body> (a glass card's backdrop-filter would
+  // otherwise trap even a fixed element inside it) and is fixed to the viewport under its button, so no card
+  // (each glass card is its own layer) can cover or clip it. Right-aligned
+  // pickers (.dd.r) line up with the button's right edge; it opens upward
+  // when there is more room above, and its list fits the window.
+  const place = () => {
+    if (!w.isConnected) { removeEventListener('scroll', place, true); removeEventListener('resize', place); pop.remove(); return; }
+    if (pop.hidden) return;
+    const r = btn.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, gap = 6, pad = 8;
+    const wide = w.classList.contains('wide') ? 340 : 260, width = Math.min(Math.max(r.width, wide), vw - pad * 2);
+    let left = w.classList.contains('r') ? r.right - width : r.left;
+    left = Math.max(pad, Math.min(left, vw - width - pad));
+    const below = vh - r.bottom - gap - pad, above = r.top - gap - pad, up = below < 220 && above > below;
+    const room = Math.max(120, up ? above : below), head = q ? q.offsetHeight : 0;
+    ul.style.maxHeight = Math.min(420, room - head - 2) + 'px';
+    pop.style.cssText = `position:fixed;left:${Math.round(left)}px;width:${Math.round(width)}px;${up ? `bottom:${Math.round(vh - r.top + gap)}px;top:auto` : `top:${Math.round(r.bottom + gap)}px`}`;
+    pop.classList.toggle('up', up);
+    if (r.bottom < 0 || r.top > vh) close(false);
+  };
+  let shut = 0;
   const open = () => {
-    pop.hidden = false; w.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+    clearTimeout(shut); pop.classList.remove('out'); document.body.append(pop); pop.hidden = false; w.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
     if (q) { q.value = ''; filter(); }
+    place();
     i = Math.max(0, vis.findIndex((li) => li.getAttribute('aria-selected') === 'true')); mark(); holder.focus();
     setTimeout(() => document.addEventListener('pointerdown', away), 0);
+    addEventListener('scroll', place, true); addEventListener('resize', place);
   };
-  function close(focus = true) { pop.hidden = true; w.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away); if (focus) btn.focus(); }
+  function close(focus = true) { removeEventListener('scroll', place, true); removeEventListener('resize', place); const home = () => { pop.hidden = true; pop.classList.remove('out', 'up'); pop.removeAttribute('style'); if (w.isConnected) w.append(pop); else pop.remove(); };
+    if (calm()) home(); else { pop.classList.add('out'); shut = setTimeout(home, 120); } w.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away); if (focus) btn.focus(); }
   const pick = (li) => {
     if (!li || !ok(li)) return;
     close();
@@ -624,16 +650,32 @@ function cmpPicker(id, sel) {
   ];
   return dd(id, { label: 'Choose player or season', value: String(sel), opts, search: true, cls: 'full' });
 }
+// Head-to-head: two player panels with the comparison between them. Bars grow
+// out from the centre line; the leader of each row is white and bold, with
+// the gap shown on its side. A missing number shows "–", no bar, no leader.
 function hero() {
   const [A, B2] = cmpPair();
   if (!A || !B2) return '';
   const hist = !!(A.legend || B2.legend), rows = cmpRows(A, B2);
-  const pic = (x) => (x.legend ? `<span class="avw" style="width:150px;height:150px"><span class="ini" style="font-size:54px">${esc(initials(x.p.name))}</span></span>` : avatar(x.p, 150));
   const sub = (x) => (x.legend ? `${esc(x.legend.season)} · ${esc(x.legend.team)} · ${esc(x.legend.pos)} · ${x.legend.gp} games` : metaRich(x.p, false));
-  const side = (x, id) => `<div class="hp"><div class="hpimg">${pic(x)}</div><div class="nm"><b>${esc(x.p.name)} ${x.legend ? '' : starBtn(x.p)}</b><small>${sub(x)}</small></div>${cmpPicker(id, x.p.id)}</div>`;
-  return `<section class="hero"><span class="tagp">Head-to-head · ${esc(scoreName())} scoring · ${hist ? 'whole seasons, no bonuses' : F.win + ' window'}</span><div class="vs">${esc(A.p.name)} <small>vs.</small> ${esc(B2.p.name)}</div>
-  <div class="hgrid">${side(A, 'ca')}<div class="mir">${rows.map(([l, f, dec, t]) => { const a = r1(f(A)), b = r1(f(B2)), m = Math.max(Math.abs(a), Math.abs(b), 1e-9), s = (v) => (dec ? f1(v) : v.toFixed(1) + '%');
-    return `<div class="mr"><span${t ? t(A) : ''}>${s(a)}</span><span class="tr l"><i class="${a >= b ? 'win' : ''}" style="width:${Math.max(2, (Math.abs(a) / m) * 100)}%"></i></span><span>${l}</span><span class="tr"><i class="${b >= a ? 'win' : ''}" style="width:${Math.max(2, (Math.abs(b) / m) * 100)}%"></i></span><span${t ? t(B2) : ''}>${s(b)}</span></div>`; }).join('')}</div>${side(B2, 'cb')}</div></section>`;
+  const pic = (x) => x.legend || !HEADSHOTS || x.p.photo === false
+    ? `<span class="ini">${esc(initials(x.p.name))}</span>`
+    : `<span class="ini">${esc(initials(x.p.name))}</span><img src="${shot(x.p)}" data-hi="${shot(x.p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">`;
+  const rk = (x) => (x.legend ? '’' + esc(x.legend.season.slice(-2)) : x.n.eligible ? x.nRank : '');
+  const side = (x, id, cls) => `<div class="cps ${cls}">${x.legend ? '<div class="pfr">' : `<button type="button" class="pfr" data-open="${x.p.id}" aria-label="Open ${esc(x.p.name)}">`}<span class="pfn" aria-hidden="true">${rk(x)}</span>${pic(x)}${x.legend ? '</div>' : '</button>'}<div class="cpn"><b>${esc(x.p.name)}</b>${x.legend ? '' : starBtn(x.p)}</div><small class="cpm">${sub(x)}</small>${cmpPicker(id, x.p.id)}</div>`;
+  const fmtv = (v, dec) => (!Number.isFinite(v) ? '–' : dec ? f1(v) : v.toFixed(1) + '%');
+  let wa = 0, wb = 0;
+  const body = rows.map(([l, f, dec, t]) => {
+    const a = r1(f(A)), b = r1(f(B2)), ok = Number.isFinite(a) && Number.isFinite(b);
+    const m = Math.max(Number.isFinite(a) ? Math.abs(a) : 0, Number.isFinite(b) ? Math.abs(b) : 0, 1e-9);
+    const la = ok && a > b, lb = ok && b > a; if (la) wa++; if (lb) wb++;
+    const w = (v) => (Number.isFinite(v) ? Math.max(2, (Math.abs(v) / m) * 100) : 0);
+    const gap = ok && a !== b ? `<em class="gap ${la ? 'ga' : 'gb'}">${la ? '◂ ' : ''}+${dec ? f1(Math.abs(a - b)) : Math.abs(a - b).toFixed(1)}${lb ? ' ▸' : ''}</em>` : '<em class="gap">even</em>';
+    return `<div class="cr${la ? ' la' : ''}${lb ? ' lb' : ''}"><span class="cv a"${t ? t(A) : ''}>${fmtv(a, dec)}</span><span class="tk l"><i style="--w:${w(a)}%"></i></span><span class="cl"><b>${l}</b>${gap}</span><span class="tk"><i style="--w:${w(b)}%"></i></span><span class="cv b"${t ? t(B2) : ''}>${fmtv(b, dec)}</span></div>`;
+  }).join('');
+  const lead = wa === wb ? 'Level on the rows below' : `<b>${esc((wa > wb ? A : B2).p.name)}</b> leads ${Math.max(wa, wb)} of ${rows.length}`;
+  return `<section class="hero h2h"><div class="hhd"><span class="tagp">Head-to-head · ${esc(scoreName())} scoring · ${hist ? 'whole seasons, no bonuses' : F.win + ' window'}</span><div class="vs">${esc(A.p.name)} <small>vs.</small> ${esc(B2.p.name)}</div></div>
+  <div class="cgrid">${side(A, 'ca', 'sa')}<div class="cmid"><p class="tally">${lead}</p><div class="crs">${body}</div></div>${side(B2, 'cb', 'sb')}</div></section>`;
 }
 // The trend chart rolls over the selected window (L5 = 5-game average,
 // Season = season-to-date), so its last point matches the FP/G shown.
@@ -675,7 +717,9 @@ function crosshair(el, pts, top, bottom) {
   let cur = -1;
   const show = (i) => {
     cur = i; const p = pts[i];
-    g.innerHTML = `<line x1="${p.x}" x2="${p.x}" y1="${top}" y2="${H - bottom}"/>${p.dots.map((d) => `<circle cx="${p.x}" cy="${d.y}" r="4" fill="${d.c}"/>`).join('')}`;
+    const fresh = g.style.display === 'none';
+    g.innerHTML = `<line x1="0" x2="0" y1="${top}" y2="${H - bottom}"/>${p.dots.map((d) => `<circle cx="0" cy="${d.y}" r="4" fill="${d.c}"/>`).join('')}`;
+    g.classList.toggle('snap', fresh); g.style.transform = `translateX(${p.x}px)`;
     g.style.display = '';
     box.innerHTML = p.html; box.classList.add('on');
     const bw = box.offsetWidth, left = p.x + 12 + bw > W ? p.x - 12 - bw : p.x + 12;
@@ -710,12 +754,14 @@ async function drawTrend() {
   const dates = [...sa, ...sb].map((z) => z.d).sort();
   if (!dates.length) { el.innerHTML = '<p class="mute">No games yet this season.</p>'; return; }
   const t0 = Date.parse(dates[0]), t1 = Math.max(Date.parse(dates.at(-1)), t0 + 864e5);
+  let first = true;
   obs(el, () => {
+    el.classList.toggle('draw', first); first = false;
     const W = el.clientWidth, H = el.clientHeight, all = [...sa, ...sb].map((z) => z.v);
     const mn = Math.floor(Math.min(...all) / 5) * 5, mx = Math.ceil(Math.max(...all) / 5) * 5 || 5, L = 36, Rr = 12, T = 8, Bm = 24;
     const x = (d) => L + ((Date.parse(d) - t0) / (t1 - t0)) * (W - L - Rr), y = (v) => T + (1 - (v - mn) / (mx - mn || 1)) * (H - T - Bm);
     const ticks = [mn, (mn + mx) / 2, mx];
-    const line = (s, c, w) => s.length ? `<polyline points="${s.map((z) => `${x(z.d).toFixed(1)},${y(z.v).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(s.at(-1).d)}" cy="${y(s.at(-1).v)}" r="3" fill="${c}"/>` : '';
+    const line = (s, c, w) => s.length ? `<polyline pathLength="1" points="${s.map((z) => `${x(z.d).toFixed(1)},${y(z.v).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(s.at(-1).d)}" cy="${y(s.at(-1).v)}" r="3" fill="${c}"/>` : '';
     const months = [];
     for (let d = new Date(t0); d.getTime() <= t1; d.setUTCMonth(d.getUTCMonth() + 1, 1)) months.push(new Date(d));
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rolling fantasy points">${ticks.map((t) => `<line x1="${L}" x2="${W - Rr}" y1="${y(t)}" y2="${y(t)}" stroke="#1c1c1f"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="#8b8b93">${fmt(t)}</text>`).join('')}
@@ -745,7 +791,7 @@ const presetSelect = () => dd('qpre', {
 const bindPreset = () => bindDD('qpre', (v) => { prof = fromPreset(v); basePreset = prof.preset; commit(); route(true); });
 // Compact wire above the rankings table: newest injury-report and reporter
 // items for ranked players, one per player, each with its source tag.
-function wire() {
+function wireItems() {
   const byId = new Map(R.map((x) => [x.p.id, x])), items = [];
   for (const [pid, source, tier, status, ret, cap, tags, url, at, conf] of B.news ?? []) {
     const x = byId.get(pid);
@@ -760,6 +806,10 @@ function wire() {
   const seen = new Set();
   const list = items.sort((a, b) => (Date.parse(b.at ?? 0) || 0) - (Date.parse(a.at ?? 0) || 0) || b.x.n.value - a.x.n.value)
     .filter((i) => !seen.has(i.x.p.id) && seen.add(i.x.p.id)).slice(0, 8);
+  return list;
+}
+function wire() {
+  const list = wireItems();
   if (!list.length) return '';
   const what = (i) => i.item
     ? `${esc(ITEM_KIND[i.item.kind] ?? '')}: ${headLink(i.item)}`
@@ -768,8 +818,72 @@ function wire() {
   return `<section class="wire" aria-label="Injury and news wire"><header><h2>Injury and news wire</h2><span class="mute">NBA report · ESPN · reporters · box scores</span><a href="#news">All news</a></header>
   <ol>${list.map((i) => `<li data-pid="${i.x.p.id}">${avatar(i.x.p, 28)}<b><span class="wn">${esc(i.x.p.name)}</span><span class="mute">${esc(i.x.p.team)}</span>${chip(i)}</b><span class="what"${i.item ? ` title="${esc(i.item.headline)}"` : ''}>${what(i)}</span>${i.item ? itemSrc(i.item, true) : srcLine(i.source, i.tier, i.url, i.at, true)}</li>`).join('')}</ol></section>`;
 }
+// ---------- overview (v1.1.0): hero, summary strip, widgets ----------
+// Real data only. "My team" is the starred players (saved in this browser);
+// league figures (rank, record, matchup, standings, activity) need a league
+// data source the site does not have yet, so those widgets show an empty state.
+const DI = {
+  ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3 3.5 9.8 0 12.8M18.4 5.6c-3.5 3-3.5 9.8 0 12.8"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
+  bars: '<path d="M5 20V12M10 20V6M15 20v-9M20 20V4"/>',
+  trend: '<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  pct: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+  swap: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+};
+const dic = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DI[k]}</svg>`;
+const NOLEAGUE = 'Needs a league connection, which the site does not have yet.';
+const ago = (at) => { const ms = Date.now() - Date.parse(at); if (!Number.isFinite(ms)) return ''; return ms < 90e3 ? 'just now' : ms < 3600e3 ? `${Math.round(ms / 60e3)} min ago` : ms < 48 * 3600e3 ? `${Math.round(ms / 3600e3)}h ago` : `${Math.round(ms / 864e5)}d ago`; };
+const more = (href, label) => href ? `<a class="vall" href="${href}">${label} ${dic('arrow', 14)}</a>` : `<span class="vall off" aria-disabled="true"${tipText(NOLEAGUE)}>${label} ${dic('arrow', 14)}</span>`;
+const nol = (msg) => `<div class="nol">${dic('link', 20)}<b>No league connected</b><span>${msg}</span></div>`;
+function bmwHero() {
+  // Collage: the top three ranked players' NBA headshots, hot-linked like everywhere else.
+  const top = R.filter((x) => x.n.eligible).sort((a, b) => a.nRank - b.nRank).slice(0, 3);
+  const shots = HEADSHOTS ? top.filter((x) => x.p.photo !== false).map((x, i) => `<button type="button" class="bmp bmp${i}" data-open="${x.p.id}" aria-label="${esc(x.p.name)}, ranked ${x.nRank}: open profile"><span class="bmn" aria-hidden="true">${x.nRank}</span><img src="${shot(x.p)}" data-hi="${shot(x.p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><span class="bmtag" aria-hidden="true"><b>${esc(x.p.name.split(' ').slice(-1)[0])}</b><small>#${x.nRank} · ${f1(x.W.Season)}</small></span></button>`).join('') : '';
+  return `<section class="bmw" aria-labelledby="bmw-h"><div class="bmt"><p class="bml">Fantasy basketball</p><h1 id="bmw-h">Build. Manage. Win.</h1><p class="bms">Rest-of-season rankings under your own points rules, moved by injury reports and beat writers. Star players to build your team.</p><div class="row"><a class="btn pri" href="#favorites">My Team ${dic('arrow', 16)}</a><a class="btn" href="#rankings">Player Rankings</a></div></div><div class="bmc" aria-label="Top ranked players">${shots}</div></section>`;
+}
+function kpis() {
+  const mine = R.filter((x) => stars.has(x.p.id));
+  const tot = mine.reduce((t, x) => t + (x.wins.Season?.gp ? x.W.Season * x.wins.Season.gp : 0), 0);
+  const ppg = mine.reduce((t, x) => t + (x.wins.Season?.gp ? x.W.Season : 0), 0);
+  const tile = (ic, label, val, sub, t, cls = '') => `<div class="kpi ${cls}"${t ? tipText(t) : ''}><span class="kic">${dic(ic)}</span><div><small>${label}</small><b class="num">${val}</b>${sub ? `<em>${sub}</em>` : ''}</div></div>`;
+  return `<section class="kpis" aria-label="Summary">
+  <a class="kpi kme" href="#favorites"><span class="kic">${dic('ball')}</span><div><small>My Team</small><b>${mine.length ? `${mine.length} starred player${mine.length === 1 ? '' : 's'}` : 'No players yet'}</b><em>${mine.length ? 'Record needs a league' : 'Tap ★ on any player'}</em></div></a>
+  ${tile('trophy', 'League Rank', '—', 'No league', NOLEAGUE, 'emp')}
+  ${tile('bars', 'Total Points', mine.length ? fmt(Math.round(tot)).toLocaleString('en-US') : '—', 'Starred players, season', 'Season fantasy points of your starred players added up, under your scoring.')}
+  ${tile('trend', 'Points / Game', mine.length ? f1(ppg) : '—', 'Starred players combined', 'Season FP/G of your starred players added up, under your scoring.')}
+  ${tile('target', 'Projected Finish', '—', 'No league', NOLEAGUE, 'emp')}
+  ${tile('pct', 'Win %', '—', 'No league', NOLEAGUE, 'emp')}</section>`;
+}
+// Top performers this week (Monday–Sunday, Eastern): FP per game this week from each player's game log, your scoring.
+function topWeek() {
+  const wk = weekOf(TODAY);
+  const rows = R.map((x) => { const g = (x.p.recent || []).filter((l) => l.date >= wk.start && l.date <= wk.end); return { x, g: g.length, fp: g.length ? g.reduce((t, l) => t + lineFP(l, prof), 0) / g.length : 0 }; })
+    .filter((r) => r.g).sort((a, b) => b.fp - a.fp).slice(0, 4);
+  const body = rows.length ? `<div class="tps">${rows.map(({ x, g, fp }) => `<button type="button" class="tpc" data-open="${x.p.id}"><span class="tph">${avatar(x.p, 44)}<span><b>${esc(x.p.name)}</b><small>${esc(x.p.pos.join('/'))} · ${esc(x.p.team)}</small></span></span><span class="tpv"><b class="num">${f1(fp)}</b><small>FPPG · ${g} game${g === 1 ? '' : 's'}</small></span>${area(x.p, 140, 28)}</button>`).join('')}</div>`
+    : '<p class="mute nol1">No games played yet this week.</p>';
+  return `<section class="card wd wtp"><header><h2>Top Performers <span class="mute">This week</span></h2>${more('#rankings', 'View All')}</header>${body}</section>`;
+}
+function leagueNews() {
+  const list = wireItems().slice(0, 3);
+  const body = list.length ? `<ul class="lnw">${list.map((i) => `<li data-pid="${i.x.p.id}" tabindex="0">${avatar(i.x.p, 44)}<div><b>${esc(i.x.p.name)} ${confChip(i.item ? i.item.conf : confOf(i.source, i.tier))}</b><span>${i.item ? esc(i.item.headline) : esc(statusLabel(i.st ?? { status: 'News' }))}</span><small>${esc(i.source ?? '')}${i.at ? ` · ${ago(i.at)}` : ''}</small></div></li>`).join('')}</ul>` : '<p class="mute nol1">No news right now.</p>';
+  return `<section class="card wd wln"><header><h2>League News</h2>${more('#news', 'View All')}</header>${body}</section>`;
+}
+function overview() {
+  return `<div class="dsh">${bmwHero()}${kpis()}
+  <div class="dg">
+  <section class="card wd wperf"><header><div><h2>Team Performance</h2><p class="mute">Weekly fantasy points vs. league average</p></div><span class="lgd"><i></i>My Team <i class="avg"></i>League Avg</span></header><div class="pfx" aria-hidden="true">${['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9', 'W10'].map((w) => `<span>${w}</span>`).join('')}</div>${nol('Weekly team totals and the league average come from your league’s matchups.')}</section>
+  <section class="card wd wmu"><header><h2>This Week’s Matchup</h2><span class="mute">Week of ${dlabel(weekOf(TODAY).start)}</span></header><div class="mu"><div><span class="kic">${dic('ball', 22)}</span><b>Your team</b><strong class="num">—</strong><small>Proj. Pts</small></div><i>VS</i><div><span class="kic">${dic('ball', 22)}</span><b>Opponent</b><strong class="num">—</strong><small>Proj. Pts</small></div></div><p class="mute nolp">${NOLEAGUE}</p></section>
+  <section class="card wd wst"><header><h2>League Standings</h2>${more('', 'View Full')}</header><table class="stt"><thead><tr><th>#</th><th>Team</th><th class="num">Record</th><th class="num">Pts</th></tr></thead></table>${nol('Standings appear once a league is connected.')}</section>
+  ${topWeek()}
+  <section class="card wd wact"><header><h2>Recent Activity</h2>${more('', 'View All')}</header>${nol('Trades, adds and drops come from your league.')}</section>
+  ${leagueNews()}
+  </div></div>`;
+}
 function dashboard() {
-  view.innerHTML = `<div class="ph"><div><h1>Rest-of-season board</h1><p>${esc(scoreName())} scoring · ranking run ${etTime(B.runs.now)}${IN[F.since] ? ` · moves vs ${F.since === 'd7' ? '7 days' : '24 hours'} ago` : ''}</p></div>
+  view.innerHTML = `${overview()}<div class="ph"><div><h1>Rest-of-season board</h1><p>${esc(scoreName())} scoring · ranking run ${etTime(B.runs.now)}${IN[F.since] ? ` · moves vs ${F.since === 'd7' ? '7 days' : '24 hours'} ago` : ''}</p></div>
   <div class="row">${presetSelect()}<a class="btn" href="#scoring">Edit points</a></div></div>
   ${viewedStrip()}${trendCard(true)}${wire()}${nuggetStrip()}${playersSection('Top players', 'Ranked by rest-of-season value: projected FP/G × news × availability. Tap a card for game logs, bio and news.', 'grid', 25)}`;
   bindSection(); bindViewed(); drawTrend();
@@ -1349,6 +1463,7 @@ function route(keep) {
   ros.forEach((r) => r.disconnect()); ros = [];
   const h = location.hash.slice(1) || 'dashboard', y = window.scrollY;
   markNav(h);
+  document.querySelectorAll('body > .ddp').forEach((p) => p.remove());
   $('#side').classList.remove('on'); paintNav();
   if (!keep) closeDrawer();
   view.classList.remove('enter'); void view.offsetWidth; if (!keep) view.classList.add('enter');
@@ -1367,13 +1482,24 @@ function route(keep) {
     window.scrollTo(0, y);
     if (openId) { const x = R.find((z) => z.p.id === openId); if (x) loadDetail(openId).then((det) => fillPlayer($('#drawer'), x, false, det)); }
   } else { window.scrollTo(0, 0); stagger(view); }
+  sharpen(view);
   tick();
 }
 
+// Big photos (hero, Compare): the small NBA headshot shows at once; the
+// 1040px one replaces it when it has loaded, so there is never an empty spot.
+function sharpen(root) {
+  root.querySelectorAll('img[data-hi]').forEach((img) => {
+    const hi = img.dataset.hi; img.removeAttribute('data-hi');
+    const big = new Image(); big.referrerPolicy = 'no-referrer';
+    big.onload = () => { if (img.isConnected) img.src = hi; };
+    big.src = hi;
+  });
+}
 // ---------- motion helpers (CSS in the "motion pass" block of globals.css) ----------
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Entrance order: each group of cards / items counts from 0, capped at 12.
-const STAGGER = ['.pc', '.wire li', '.ngt', '.nt.pl', '.ni', '.mv li'];
+const STAGGER = [':scope > *', '.kpi', '.dg > .wd', '.tpc', '.lnw li', '.pc', '.wire li', '.ngt', '.nt.pl', '.ni', '.mv li'];
 function stagger(root) {
   for (const sel of STAGGER) root.querySelectorAll(sel).forEach((e, i) => e.style.setProperty('--i', Math.min(i, 12)));
 }
@@ -1407,6 +1533,24 @@ function markNav(h) {
     a.classList.toggle('on', on);
     on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   });
+  navPill();
+}
+// One pill per nav box (groups, rail); it slides to the active link and hides
+// in the box that has none. Re-measured when the sidebar resizes or reappears.
+function navPill() {
+  const side = $('#side'); if (!side) return;
+  const a = side.querySelector('a.on');
+  side.querySelectorAll('.nvs, .rail').forEach((box) => {
+    let p = box.querySelector(':scope > .nvi');
+    if (!p) { p = document.createElement('i'); p.className = 'nvi'; p.setAttribute('aria-hidden', 'true'); box.prepend(p); }
+    const mine = !!a && box.contains(a) && a.offsetHeight > 0;
+    if (mine) {
+      p.classList.toggle('snap', !p.classList.contains('on') || calm());
+      p.style.transform = `translateY(${a.offsetTop}px)`; p.style.height = a.offsetHeight + 'px';
+    }
+    p.classList.toggle('on', mine);
+  });
+  if (!side.classList.contains('pilled')) { side.classList.add('pilled'); new ResizeObserver(() => navPill()).observe(side); }
 }
 
 // ---------- theme ----------
@@ -1596,6 +1740,81 @@ function qsGo(i) {
   else if (h.k === 't') { F.team = h.t.tri; saveF(); location.hash === '#rankings' ? route(true) : (location.hash = 'rankings'); }
   else location.hash = h.h;
 }
+// ---------- header search: results attached under the box ----------
+// The box still filters the lists in place (filtered()); while it has text, a
+// panel under it lists matching players and teams from the loaded board.
+let gsHits = [], gsI = 0, gsAll = 0;
+const markQ = (name, q) => { const i = name.toLowerCase().indexOf(q); return i < 0 ? esc(name) : `${esc(name.slice(0, i))}<mark>${esc(name.slice(i, i + q.length))}</mark>${esc(name.slice(i + q.length))}`; };
+// One badge at most: injury status first, else the newest rumor or box-score signal.
+const gsBadge = (x) => {
+  if (x.st && x.st.status !== 'Healthy') return stchip(x.st);
+  const it = ITEMS.filter((i) => i.pid === x.p.id && (i.conf === 'rumor' || i.conf === 'signal')).sort((a, b) => (Date.parse(b.at ?? 0) || 0) - (Date.parse(a.at ?? 0) || 0))[0];
+  return it ? confChip(it.conf) : '';
+};
+function gsPlace() {
+  const box = $('#gsr'), r = document.querySelector('.srch').getBoundingClientRect();
+  const w = Math.min(Math.max(r.width, 400), innerWidth - 16), left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
+  box.style.cssText = `top:${Math.round(r.bottom + 6)}px;left:${Math.round(left)}px;width:${Math.round(w)}px`;
+}
+function gsPaint() {
+  const inp = $('#gsearch'), box = $('#gsr'), raw = inp.value.trim(), q = raw.toLowerCase();
+  if (!q) { gsClose(); return; }
+  const hits = qsSearch(raw).filter((h) => h.k !== 'g');
+  gsAll = filtered().length;
+  gsHits = [...hits.filter((h) => h.k === 'p').slice(0, 7), ...hits.filter((h) => h.k === 't').slice(0, 3)];
+  gsI = Math.min(gsI, Math.max(0, gsHits.length - 1));
+  const win = (x) => (x.wins[F.win]?.gp ? `${f1(x.W[F.win])} <i>FP/G ${F.win}</i>` : x.wins.Season?.gp ? `${f1(x.W.Season)} <i>FP/G</i>` : '<i>no games</i>');
+  const row = (h, i) => `<li role="option" id="gs-${i}" data-i="${i}" aria-selected="${i === gsI}">${h.k === 'p'
+    ? `${avatar(h.x.p, 32)}<span class="gsn"><b>${markQ(h.x.p.name, q)}</b><small>${esc(h.x.p.team)} · ${esc(h.x.p.pos.join('/'))}</small></span><span class="gsb">${gsBadge(h.x)}</span><span class="gss num"><b>${h.x.n.eligible ? '#' + h.x.nRank : '–'}</b><small>${win(h.x)}</small></span>`
+    : `${logo(h.t.id, 28)}<span class="gsn"><b>${teamName(h.t)}</b><small>Team · filter Rankings</small></span><span class="gss num"><small>${R.filter((x) => x.p.teamId === h.t.id && x.n.eligible).length} ranked</small></span>`}</li>`;
+  box.innerHTML = gsHits.length
+    ? `<ul id="gsl" role="listbox" aria-label="Search results">${gsHits.map(row).join('')}</ul><footer><span><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> open <kbd>Esc</kbd> close</span>${gsAll ? `<a href="#rankings" id="gsallb">All ${gsAll} in Rankings →</a>` : ''}</footer>`
+    : `<p class="gse">No players or teams match “${esc(raw)}”.</p>`;
+  inp.setAttribute('aria-activedescendant', gsHits.length ? `gs-${gsI}` : '');
+  if (box.hidden || box.classList.contains('out')) {
+    box.classList.remove('out'); clearTimeout(gsPaint.t); box.hidden = false; inp.setAttribute('aria-expanded', 'true');
+    document.querySelector('.srch').classList.add('open');
+  }
+  gsPlace();
+  box.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+}
+function gsClose() {
+  const box = $('#gsr'); if (!box || box.hidden || box.classList.contains('out')) return;
+  $('#gsearch').setAttribute('aria-expanded', 'false'); $('#gsearch').setAttribute('aria-activedescendant', '');
+  document.querySelector('.srch').classList.remove('open');
+  if (calm()) { box.hidden = true; return; }
+  box.classList.add('out'); gsPaint.t = setTimeout(() => { box.hidden = true; box.classList.remove('out'); }, 120);
+}
+function gsGo(i) {
+  const h = gsHits[i]; if (!h) return;
+  gsClose();
+  if (h.k === 'p') openDrawer(h.x.p.id);
+  else { F.team = h.t.tri; saveF(); $('#gsearch').value = ''; location.hash === '#rankings' ? route(true) : (location.hash = 'rankings'); }
+}
+function setupSearchDD() {
+  const inp = $('#gsearch'); if (!inp) return;
+  document.body.insertAdjacentHTML('beforeend', '<div class="gsr glass" id="gsr" hidden></div>');
+  inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-controls', 'gsr'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-expanded', 'false'); inp.autocomplete = 'off';
+  inp.addEventListener('input', () => { gsI = 0; gsPaint(); });
+  inp.addEventListener('focus', () => { if (inp.value.trim()) gsPaint(); });
+  inp.addEventListener('keydown', (e) => {
+    const open = !$('#gsr').hidden && !$('#gsr').classList.contains('out');
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && gsHits.length) {
+      e.preventDefault(); if (!open) { gsPaint(); return; }
+      gsI = (gsI + (e.key === 'ArrowDown' ? 1 : -1) + gsHits.length) % gsHits.length;
+      $('#gsr').querySelectorAll('li[data-i]').forEach((l) => l.setAttribute('aria-selected', String(+l.dataset.i === gsI)));
+      inp.setAttribute('aria-activedescendant', `gs-${gsI}`); $('#gsr [aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && open && gsHits.length) { e.preventDefault(); gsGo(gsI); }
+    else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); gsClose(); }
+  });
+  const box = $('#gsr');
+  box.addEventListener('pointerdown', (e) => e.preventDefault()); // keep focus in the box
+  box.addEventListener('click', (e) => { const li = e.target.closest('li[data-i]'); if (li) gsGo(+li.dataset.i); else if (e.target.closest('#gsallb')) gsClose(); });
+  box.addEventListener('pointermove', (e) => { const li = e.target.closest('li[data-i]'); if (li && +li.dataset.i !== gsI) { gsI = +li.dataset.i; box.querySelectorAll('li[data-i]').forEach((l) => l.setAttribute('aria-selected', String(+l.dataset.i === gsI))); inp.setAttribute('aria-activedescendant', `gs-${gsI}`); } });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.srch,#gsr')) gsClose(); });
+  inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) gsClose(); }, 0));
+  addEventListener('resize', () => { if (!box.hidden) gsPlace(); });
+}
 function keysHelp() {
   const d = $('#keys'); if (!d) return;
   if (!d.hidden) { if (!d.classList.contains('out')) { hideDialog(d); $('#scrim2').classList.remove('on'); } return; }
@@ -1735,7 +1954,7 @@ export async function start() {
   paintStars();
 
   tooltips();
-  setupKeys();
+  setupKeys(); setupSearchDD();
   setInterval(tick, 30e3);
   $('#scrim').onclick = closeDrawer;
   // Runs before the toggle's own handler re-renders; the glide plays on the next frame.
