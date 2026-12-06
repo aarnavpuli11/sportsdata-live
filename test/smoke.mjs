@@ -13,7 +13,7 @@ import { PRESETS, fromPreset, normalizeProfile, STAT_KEYS, lineFP, sumsFP, badge
 import { rankAll, explain } from '../lib/ranking.mjs';
 import { rankRun } from '../ingest/rank.mjs';
 import { loadOfficialReport, loadEspn, applyStatuses } from '../ingest/injuries.mjs';
-import { savePaste, withdrawPaste } from '../lib/server/news.mjs';
+import { savePaste, withdrawPaste, withdrawItem } from '../lib/server/news.mjs';
 import { etDate } from '../lib/news.mjs';
 import { JOBS } from '../ingest/scheduled.mjs';
 
@@ -194,10 +194,26 @@ try {
   assert.equal((await sql`select count(*)::int n from core.player_tags where player_id = ${C.player_id}`)[0].n, 0, 'its tags go too');
   console.log('news ok', off, saved.apply);
 
+  // News items: a rumor-only paste saves an item, re-ranks nothing, and the
+  // public view hides the pasted text; withdrawing hides the item.
+  const runsBefore = (await sql`select count(*)::int n from core.ranking_runs`)[0].n;
+  const rumor = await savePaste(sql, { cards: [{ player_id: C.player_id, item_kind: 'trade', item_conf: 'reported', headline: 'Team exploring trades for him' }],
+    handle: 'Underdog__NBA', url: 'https://www.espn.com/nba/story/_/id/1/x', raw_text: 'SECRET RUMOR', by: 'test' });
+  assert.equal(rumor.saved.length, 0); assert.equal(rumor.items.length, 1); assert.equal(rumor.rank, undefined, 'rumor-only paste does not re-rank');
+  assert.equal((await sql`select count(*)::int n from core.ranking_runs`)[0].n, runsBefore);
+  const asAnonN = (q) => sql.begin(async (tx) => { await tx`set local role anon`; return q(tx); });
+  const [ni] = await asAnonN((tx) => tx`select * from public.news_items where id = ${rumor.items[0]}`);
+  assert.ok(ni && !('raw_text' in ni) && ni.confidence === 'rumor' && ni.url === 'https://www.espn.com/nba/story/_/id/1/x', 'Tier 3 item is a rumor, link kept, no pasted text');
+  await assert.rejects(savePaste(sql, { cards: [{ player_id: C.player_id, item_kind: 'trade', headline: 'x' }], url: 'https://evil.example/x', by: 'test' }), /Use a link/, 'unknown link host refused');
+  await withdrawItem(sql, rumor.items[0]);
+  assert.equal((await asAnonN((tx) => tx`select count(*)::int n from public.news_items where id = ${rumor.items[0]}`))[0].n, 0, 'withdrawn item hidden');
+  console.log('news items ok');
+
   // Step 6: the nightly scheduled job end to end (live NBA + ESPN feeds).
   const nightly = await track(sql, 'nightly', () => JOBS.nightly(sql));
   assert.ok(nightly.rank.players > 400 && !nightly.injuries.espn?.error, 'nightly job ran');
-  console.log('nightly ok', { new_games: nightly.ingest.new_games, official: nightly.injuries.official, espn: nightly.injuries.espn?.rows, statuses: nightly.injuries.apply });
+  assert.ok(!nightly.news_feed?.error && !nightly.signals?.error, 'news feed and signals ran: ' + JSON.stringify([nightly.news_feed, nightly.signals]));
+  console.log('nightly ok', { news_feed: nightly.news_feed, signals: nightly.signals, new_games: nightly.ingest.new_games, official: nightly.injuries.official, espn: nightly.injuries.espn?.rows, statuses: nightly.injuries.apply });
 
   const asAnonBio = (q) => sql.begin(async (tx) => { await tx`set local role anon`; return q(tx); });
   // Player bios (ESPN rosters + drafts) reach the drawer through the anon view.
@@ -225,6 +241,7 @@ try {
   await assert.rejects(asAnon((tx) => tx`select 1 from core.player_tags limit 1`), /permission denied/, 'anon cannot read tag sources');
   await assert.rejects(asAnon((tx) => tx`select 1 from core.status_reports limit 1`), /permission denied/, 'anon cannot read pasted text');
   await assert.rejects(asAnon((tx) => tx`select 1 from core.news_sources limit 1`), /permission denied/, 'anon cannot read source list');
+  await assert.rejects(asAnon((tx) => tx`select 1 from core.news_items limit 1`), /permission denied/, 'anon cannot read pasted news items');
   await assert.rejects(asAnon((tx) => tx`select 1 from core.vault_docs limit 1`), /permission denied/, 'anon cannot read synced notes');
   console.log('RLS / grants ok');
   console.log('SMOKE PASSED');
