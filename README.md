@@ -194,3 +194,31 @@ npm test
 
 ## Keep building with Claude Code
 Open a terminal in this folder and run `claude`. It reads `CLAUDE.md` (decisions + build steps) and `SPEC.md` (the full plan).
+
+## Obsidian glass redesign (v1.1.0, Dec 6)
+
+Styling and motion only; pages, routes, data and ranking logic are unchanged. All of it is one block at the end of `app/globals.css` ("v1.1.0 — obsidian glass"), so it can be read or reverted in one place.
+
+- Canvas: `--bg`/`--bg2` with a fixed vignette and faint curve lines (`--canvas`, `--arch`, drawn by `body::before`).
+- Surfaces: `.card`, `.wire`, `.ng`, `.tw`, `.hero`, `.pc` and page headers (`.ph`) share one glass recipe (`--surface`, `--edge`, `--spec`, `--surf`). The all-player card grid skips the per-card blur for speed. Browsers without backdrop-filter get solid fills.
+- Accents: monochrome pills (`--pill`, `--pill-line`), white primary buttons (`--pri`), chart lines mapped to `--chartA`/`--chartB`.
+- Motion (`app/board/ui.mjs`): a sliding sidebar pill (`navPill()`), sections and cards rise in with a 20 ms stagger capped at 12 steps, trend and sparkline lines draw in once, the chart crosshair glides between games, dropdowns close with a short reverse pop, the drawer slides and fades both ways. Hover and keyboard focus lift tiles 2 px with a brighter border and a soft inner glow.
+
+### Board overview (v1.1.0)
+
+The Board now opens with a "Build. Manage. Win." overview (`overview()` in `app/board/ui.mjs`, styles in the last block of `app/globals.css`); the earlier Board (trend chart, news wire, nuggets, player cards) follows below it unchanged.
+
+- Hero: headline, My Team and Player Rankings pills, and the top three ranked players' NBA headshots (hot-linked, same rules as everywhere else; they disappear with `HEADSHOTS = false`).
+- Summary strip: My Team, Total Points and Points / Game come from the visitor's starred players (season, their scoring). League Rank, Projected Finish and Win % show "—".
+- Top Performers: FP per game this week (Monday–Sunday, Eastern) from each player's game log, top four. League News: the newest three items of the injury and news wire.
+- Team Performance, This Week's Matchup, League Standings and Recent Activity need league data the site does not have; they show a "No league connected" empty state, and their View links are inactive. Nothing is invented. Aarnav's call (Dec 6): empty states until a league source is chosen (a Sleeper league ID read from Sleeper's public API in the visitor's browser is the likely option; it would need `api.sleeper.app` allowed in `proxy.js` and a Privacy Policy line).
+
+### Portraits and Compare (v1.1.0)
+
+- Headshots: avatars list both NBA sizes (260x190 and 1040x760) so the browser fetches the big one only where a photo is shown large. The hero line-up and Compare show the small photo at once and swap in the 1040px one when it has loaded (`sharpen()` in `app/board/ui.mjs`). Still hot-linked from cdn.nba.com, never copied.
+- Hero line-up: #1 in front, #2 and #3 set back, standing on the card's bottom edge, with outlined rank numerals and name plates (last name, rank, season FP/G). Each is a button that opens the player drawer.
+- Compare: a framed panel per side (portrait or, for all-time seasons, initials with the short year), name, star, meta and picker; between them the rows grow out from a centre line, the leader of each row in white with the gap on its side, and a "leads X of Y" tally. A missing number shows "–" with no bar and no leader.
+
+### Header search results (v1.1.0)
+
+The header box still filters the lists in place. While it has text, a glass panel attached under it (`setupSearchDD()` in `app/board/ui.mjs`, `#gsr` in `app/globals.css`) lists up to 7 matching players (headshot, name with the match underlined, team · position, one badge: injury status, else the newest Rumor or Box-score signal item, then rank and FP/G in the current window) and up to 3 teams, with a link to all matches in Rankings. Up and Down move, Enter opens the player drawer (a team filters Rankings), Esc or a click outside closes. Same matching as the quick-search palette (/ or Ctrl+K), which is unchanged.
