@@ -1,6 +1,6 @@
 # SportsData Live: Claude Code context
 
-The site is called **SportsData Live** (renamed from "Fantasy Hoops Live", then "StatLine Live", both on Dec 6, 2026; the folder and internal ids such as `sl-` storage keys keep old names). The name lives in `lib/brand.mjs`. This folder continues a claude.ai chat (Dec 5–6, 2026) in which Aarnav and Claude specced and prototyped a fantasy basketball rankings website. Read this file and `SPEC.md` before changing anything.
+The site is called **SportsData Live** (renamed from "Fantasy Hoops Live", then "StatLine Live", both on Dec 6, 2026; the folder was renamed to `sportsdata-live` on Dec 6, 2026; internal ids such as `sl-` storage keys keep old names). The name lives in `lib/brand.mjs`. This folder continues a claude.ai chat (Dec 5–6, 2026) in which Aarnav and Claude specced and prototyped a fantasy basketball rankings website. Read this file and `SPEC.md` before changing anything.
 
 ## What exists now
 - The site: a Next.js app in `app/` on real data (run locally with `npm run dev:db` + `npm run dev`, then http://localhost:3000). Not deployed yet: needs Aarnav's Supabase + Vercel accounts.
@@ -26,7 +26,7 @@ The site is called **SportsData Live** (renamed from "Fantasy Hoops Live", then 
 - Vault: `C:\Users\Aarnav Puli\Desktop\aarnav's vault`, project folder `01-Projects/Fantasy-Basketball/`.
 - Never touch `.obsidian/`. Never rename files or break `[[wikilinks]]` without asking.
 - New notes: concise bullets with YAML frontmatter.
-- App code lives here in `Projects/fantasy-hoops-live`, never in the vault.
+- App code lives here in `Projects/sportsdata-live`, never in the vault.
 
 ## Next build steps (from SPEC.md, build phases 2–9)
 1. ~~Supabase schema + ESPN/NBA CDN ingest + one-time laptop career backfill.~~ Built Dec 6 (see README "Data layer"); not yet pointed at a real Supabase project. ESPN mapping moved to step 5.
