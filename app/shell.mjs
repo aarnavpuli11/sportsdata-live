@@ -23,7 +23,7 @@ const I = {
 const link = (r, ic, label, extra = '') => `<a href="#${r}" data-r="${r}">${icon(I[ic])}<span class="lbl">${label}</span>${extra}</a>`;
 
 export const SHELL = `<header class="top">
-  <button type="button" class="burger" id="burger" aria-label="Hide navigation" aria-controls="side" aria-expanded="true">${icon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>').replace('width="16" height="16"', 'width="18" height="18"')}</button>
+  <button type="button" class="burger" id="burger" aria-label="Hide navigation" aria-controls="side" aria-expanded="true">${icon('<path class="bpn" d="M5 4h4v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="currentColor" stroke="none"/><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>').replace('width="16" height="16"', 'width="18" height="18"')}</button>
   <a class="logo" href="#dashboard">${BRAND_HTML}</a>
   <label class="srch">${icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input type="search" id="gsearch" placeholder="Filter players or teams" aria-label="Filter players or teams"><button type="button" class="qsk" id="qsk" aria-label="Quick search (slash or Ctrl K)"><kbd>/</kbd></button></label>
   <span class="sync" id="sync" tabindex="0" role="status"></span>

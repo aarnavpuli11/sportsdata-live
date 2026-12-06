@@ -66,7 +66,7 @@ a{color:var(--blue-ink);text-underline-offset:2px}
 .burger{display:grid;place-items:center;flex:none;background:none;border:1px solid transparent;width:36px;height:36px;margin-left:-8px;cursor:pointer;color:var(--sec);border-radius:6px;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .burger:hover{background:var(--card);border-color:var(--line);color:var(--ink)}
 /* collapsed navigation (wide screens): the content takes the full width */
-@media(min-width:1001px){.navc .shell{grid-template-columns:minmax(0,1fr)}.navc .side{display:none}.navc main{max-width:1840px}}
+@media(min-width:1001px){.navc main{max-width:1840px}}  /* the rest of the collapsed state: v1.1.1 block at the end */
 .shell{display:grid;grid-template-columns:240px minmax(0,1fr)}
 /* sidebar HUD: labelled groups on top, utility rail pinned to the bottom */
 .side{background:var(--bg);border-right:1px solid var(--line);padding:12px;position:sticky;top:56px;height:calc(100vh - 56px);height:calc(100dvh - 56px);overflow:hidden;display:flex;flex-direction:column}
@@ -506,8 +506,8 @@ svg text[style*="stroke:#09090b"]{stroke:var(--card)!important}
 .cval:hover{color:var(--blue-ink);text-decoration:underline}
 .ctd .mute{margin:12px 0 0}
 .cpy svg{color:var(--mute)}.cpy.ok{color:var(--up);border-color:color-mix(in srgb,var(--up) 40%,transparent)}.cpy.ok svg{color:var(--up)}
-.cf{display:grid;gap:12px}
-.cf h3{margin:0}
+.cform{display:grid;gap:12px}
+.cform h3{margin:0}
 .cfr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 @media(max-width:560px){.cfr{grid-template-columns:minmax(0,1fr)}}
 .cfl{display:grid;gap:6px;font-size:12px;color:var(--mute);font-weight:500}
@@ -520,7 +520,7 @@ textarea.inp{height:auto;min-height:140px;padding:8px 10px;resize:vertical;font:
 .cff{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cff .mute{font-size:12px}.cff .err{font-size:12px}
 .cfn{margin:0;font-size:12px}
-.cf .xmsg{color:var(--up)}.cf .xmsg:empty{display:none}
+.cform .xmsg{color:var(--up)}.cform .xmsg:empty{display:none}
 
 /* ---------- Board cap + Rankings list/cards switch ---------- */
 .sh>.row{gap:8px}
@@ -1129,3 +1129,26 @@ button.pfr:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
 .ddg{padding:10px 12px 4px}
 :root[data-theme=light] .ddp{box-shadow:inset 0 1px 0 var(--spec),0 2px 6px rgba(15,18,24,.06),var(--shadow-lg)}
 :root[data-theme=light] .ddp li[aria-selected=true]{background:var(--tile-hov);border-color:var(--edge-hov)}
+
+/* ---------- v1.1.1 — page, sidebar and drawer motion ----------
+   Sidebar (wide screens): the column narrows to 0 while the sidebar slides out
+   by its own width, so the two stay in step (200 ms); it is hidden from focus
+   once closed. The toggle's left panel fills when the sidebar is open.
+   Page change: the old page fades out (110 ms, leaveThen() in ui.mjs) before
+   the new one rises in. All of it is off under prefers-reduced-motion (rule
+   near the top). Tables and sorting stay instant. */
+@media(min-width:1001px){
+  .shell{transition:grid-template-columns .2s var(--ease)}
+  .navc .shell{grid-template-columns:0px minmax(0,1fr)}
+  .side{width:240px;transition:transform .2s var(--ease),opacity .18s var(--ease),visibility 0s linear 0s}
+  .navc .side{transform:translateX(-100%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .2s var(--ease),opacity .14s var(--ease),visibility 0s linear .2s}
+  main{transition:max-width .2s var(--ease)}
+}
+.burger{transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease),box-shadow .15s var(--ease),transform .12s var(--ease)}
+.burger:active{transform:scale(.92)}
+.burger:focus-visible{outline:none;border-color:var(--pill-line);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 14%,transparent)}
+.burger .bpn{opacity:.3;transform-box:view-box;transform-origin:3px 12px;transition:transform .2s var(--ease),opacity .2s var(--ease)}
+.burger[aria-expanded=false] .bpn{transform:scaleX(0);opacity:0}
+.burger[aria-expanded=false]{color:var(--ink)}
+#view.leave{opacity:0;transform:translateY(4px);transition:opacity .11s var(--ease),transform .11s var(--ease);pointer-events:none}
+.drawer{transition:transform .22s var(--ease),opacity .18s var(--ease),box-shadow .22s var(--ease)}
