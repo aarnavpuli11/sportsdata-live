@@ -45,4 +45,6 @@ Batch 4 (layout, navigation & profiles) built Dec 6: sidebar toggle, one custom 
 
 Batch 5 (visual polish, sidebar HUD groups + utility rail, light/dark themes, glass, motion, Contact page; times of day show in the visitor's own zone with a label while slates and the lock-in week stay on the Eastern calendar, Aarnav's call Dec 6) built Dec 6; see README. The Contact page shows Aarnav's real email and phone (`lib/contact.mjs`), at his request.
 
+Batch 6 (Dec 6): light-mode section outlines, a motion pass, and news items (trade talk, early injury signals, box-score signals) labelled Official / Reported / Rumor / Box-score signal with source links; see README. Aarnav's calls: items are display only (never move the ranking), and the link allowlist (`lib/links.mjs`) is x.com posts, NBA report PDFs, ESPN, nba.com, The Athletic and HoopsHype.
+
 All build steps are done. Going live needs Aarnav's Supabase, Vercel and GitHub accounts (see README).
