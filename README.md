@@ -4,6 +4,8 @@
 
 Fantasy basketball rankings site: a Next.js app on real NBA data (`app/`). `index.html` is the original single-file prototype with sample players, kept for reference.
 
+The full plan and build record, from the first prototype to v1.1.0, is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
+
 ## Run the site on this computer
 Two terminals in this folder:
 ```
