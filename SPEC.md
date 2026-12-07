@@ -14,7 +14,7 @@ A free, public, dark-mode web app that ranks NBA players by rest-of-season fanta
 | News / X | Manual paste inbox (no paid X API); sets status + role tags |
 | Eligibility | 5+ games and 15+ MPG (toggle shows everyone) |
 | Stats data | ESPN public endpoints + NBA CDN box scores; one-time nba_api career backfill from the laptop |
-| Refresh | Injuries every 30 min (10 AM–midnight ET), game-night hourly, nightly 4 AM ET full re-rank, manual refresh |
+| Refresh | 10 AM–3 AM ET, every 15 min 7 PM–1 AM and every 30 min otherwise: injuries, plus finished games' box scores from noon; nightly 4 AM ET full re-rank, manual refresh |
 | Rank delta | vs 24 hours ago (toggle 7 days) |
 | Badges | Hot/Cold: L5 vs season ±15% FP/G; Role-shift: ±4 MPG |
 | Matchup context | Display only (home/away, rest, back-to-backs) |
@@ -66,7 +66,7 @@ Because FP is linear, the server stores per-window stat sums plus double/triple-
 
 ## Data, refresh, hosting
 - Sources: ESPN public endpoints (primary), NBA CDN box scores, NBA injury report, nba_api for one-time backfill (about 48 LeagueGameLog calls back to 2003-04, run from laptop).
-- Jobs (GitHub Actions): injury poll every 30 min 10 AM–midnight ET; game-night ingest hourly to 2 AM; nightly 4 AM full recompute + vault snapshot; manual refresh (admin, once per 5 min).
+- Jobs (GitHub Actions): live job 10 AM–3 AM ET, every 15 min 7 PM–1 AM, every 30 min otherwise (injury poll; finished games' box scores from noon); nightly 4 AM full recompute + vault snapshot; manual refresh (admin, once per 5 min).
 - Storage: under 200,000 game rows, inside Supabase's free 500 MB.
 
 ## Frontend

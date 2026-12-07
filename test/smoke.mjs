@@ -215,6 +215,11 @@ try {
   assert.ok(!nightly.news_feed?.error && !nightly.signals?.error, 'news feed and signals ran: ' + JSON.stringify([nightly.news_feed, nightly.signals]));
   console.log('nightly ok', { news_feed: nightly.news_feed, signals: nightly.signals, new_games: nightly.ingest.new_games, official: nightly.injuries.official, espn: nightly.injuries.espn?.rows, statuses: nightly.injuries.apply });
 
+  // The 30-minute live job (box scores forced on regardless of the hour).
+  const live = await track(sql, 'live', () => JOBS.live(sql, { force: true }));
+  assert.ok(live.ingest && live.injuries.apply && !live.news_feed?.error, 'live job ran: ' + JSON.stringify(live).slice(0, 300));
+  console.log('live ok', { new_games: live.ingest.new_games, statuses: live.injuries.apply, ranked: Boolean(live.rank) });
+
   const asAnonBio = (q) => sql.begin(async (tx) => { await tx`set local role anon`; return q(tx); });
   // Player bios (ESPN rosters + drafts) reach the drawer through the anon view.
   assert.ok(nightly.bios.matched > 400 && nightly.bios.drafts > 400, 'bios loaded: ' + JSON.stringify(nightly.bios));

@@ -81,14 +81,13 @@ How statuses are decided (`resolveStatus`):
 
 | Job | When (Eastern) | What |
 | --- | --- | --- |
-| `injuries` | every 30 min, 10 AM – midnight | Official report + ESPN; re-rank if a status changed |
-| `gamenight` | hourly, 7 PM – 2 AM | New box scores; re-rank if any game finished |
+| `live` | 10 AM – 3 AM: every 15 min 7 PM – 1 AM, every 30 min otherwise | Official injury report + ESPN news; from noon, box scores of every game that has finished (afternoon games included); one re-rank if a status changed or a game finished |
 | `nightly` | 4 AM | Re-check 3 days of box scores, injuries, full re-rank, headshot check, trim old logs |
 
 - GitHub cron is UTC and ignores daylight saving, so each job fires in both possible UTC hours and the script skips runs outside its Eastern window (tested in `test/scheduled.test.mjs`).
 - Setup: push the repo to GitHub, then Settings → Secrets and variables → Actions → New repository secret `DATABASE_URL` (Supabase session pooler string).
-- Run any job by hand: Actions → jobs → Run workflow, or locally `npm run jobs -- --job nightly --force`.
-- Cost: about 35 short runs a day, roughly 1,100 of the 2,000 free Actions minutes a month for a private repo (each run is billed as at least a minute). Scheduled runs can start a few minutes late.
+- Run any job by hand: Actions → jobs → Run workflow, or locally `npm run jobs -- --job nightly --force`. `injuries` and `gamenight` (the two halves of `live`) can still be run by hand.
+- Cost: 52 short runs a day (50 `live`, a few skipped outside the window), about 1,750 of the 2,000 free Actions minutes a month for a private repo (each run is billed as at least a minute). This is the most the free minutes allow: every 15 min all day would be about 2,300. `test/scheduled.test.mjs` fails if the schedule would go over 1,800. Scheduled runs can start a few minutes late.
 
 ## Obsidian vault sync (build step 7)
 `scripts/vault-sync.mjs` runs hourly on the laptop (Windows Task Scheduler) and writes only inside `01-Projects/Fantasy-Basketball/`, never `.obsidian/`:
