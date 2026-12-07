@@ -2,6 +2,11 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.5 (2026-12-07)
+
+### Fixed
+- **Hero rank numerals no longer overlap.** The "1" moved from the left of Wembanyama's head (where it ran into the "2") to the gap on his right, toward Dončić, so 2 · 1 · 3 each have their own space at every width from 375 px to 1920 px. On wide screens the "1" also sits lower so its top is no longer cut off by the card's edge.
+
 ## v1.3.4 (2026-12-07)
 
 ### Changed
