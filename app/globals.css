@@ -1014,7 +1014,7 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
 }
 
 /* =====================================================================
-   hero card polish (v1.3.6): a brighter glass rim and a light sweep.
+   hero card polish (v1.3.6): a brighter glass rim.
    Overrides the block above.
    ===================================================================== */
 
@@ -1023,17 +1023,17 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
 :root[data-theme=light] .bmw{border-color:rgba(10,11,13,.11);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(10,11,13,.04),0 20px 50px -26px rgba(15,18,24,.28)}
 
 /* rim + sheen: a crisp light hairline with a soft ambient glow above the
-   card, and a curved light sweep across the right side behind the art */
+   card; no light arcs, curves or beams behind the art (v1.3.8) */
 .bmw{border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.03),inset 0 -1px 0 rgba(255,255,255,.05),0 -10px 40px -18px rgba(220,228,255,.16),0 0 0 1px rgba(255,255,255,.02),0 24px 60px -24px rgba(0,0,0,.7)}
-.bmw::before{background:radial-gradient(130% 150% at 100% 100%,transparent 60%,rgba(255,255,255,.07) 63%,rgba(255,255,255,.015) 66%,transparent 70%),linear-gradient(118deg,transparent 52%,rgba(255,255,255,.035) 64%,transparent 80%),radial-gradient(70% 120% at 78% 100%,rgba(255,255,255,.07),transparent 70%),var(--arch) center/cover no-repeat}
+.bmw::before{background:radial-gradient(70% 120% at 78% 100%,rgba(255,255,255,.07),transparent 70%)}
 :root[data-theme=light] .bmw{border-color:rgba(10,11,13,.12);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(10,11,13,.04),0 -8px 30px -18px rgba(255,255,255,.9),0 20px 50px -26px rgba(15,18,24,.28)}
-:root[data-theme=light] .bmw::before{background:radial-gradient(130% 150% at 100% 100%,transparent 60%,rgba(255,255,255,.75) 63%,rgba(255,255,255,.2) 66%,transparent 70%),linear-gradient(118deg,transparent 52%,rgba(255,255,255,.4) 64%,transparent 80%),radial-gradient(70% 120% at 78% 100%,rgba(10,11,13,.05),transparent 70%),var(--arch) center/cover no-repeat}
+:root[data-theme=light] .bmw::before{background:radial-gradient(70% 120% at 78% 100%,rgba(10,11,13,.05),transparent 70%)}
 /* no bottom wash: the cut-outs end flush with the card's bottom edge */
 .bmw::after,:root[data-theme=light] .bmw::after{content:none}
 
 /* =====================================================================
    hero artwork: the top three as chest-up cut-outs over a dark spotlight.
-   .hx holds .hxfx (spotlight, beams and specks behind), three .hxp player
+   .hx holds .hxfx (spotlight, side glows and specks behind), three .hxp player
    buttons (hxp0 = #1 centre, hxp1 = #2 left, hxp2 = #3 right), each only a
    transparent NBA cut-out, and .hxlt (a soft lens glow over the top).
    data-open on each button opens that player's profile.
@@ -1049,31 +1049,26 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
 .hxp0{left:53%;height:100%;z-index:3}
 .hxp1{left:25%;height:86%;z-index:2}
 .hxp2{left:81%;height:86%;z-index:1}
-/* rim light from the beams, a soft cool edge glow and a grounding shadow */
+/* a soft cool rim light and edge glow and a grounding shadow */
 .hxi{filter:contrast(1.06) saturate(1.06) drop-shadow(0 0 1px rgba(220,230,255,.55)) drop-shadow(-10px -4px 22px rgba(110,140,255,.28)) drop-shadow(0 18px 30px rgba(0,0,0,.6))}
 .hxp1 .hxi,.hxp2 .hxi{filter:brightness(.82) contrast(1.06) saturate(1) drop-shadow(0 0 1px rgba(220,230,255,.4)) drop-shadow(0 16px 26px rgba(0,0,0,.6))}
 .hxp:hover .hxi{transform:scale(1.02);filter:brightness(1.04) contrast(1.06) saturate(1.06) drop-shadow(0 0 1px rgba(230,238,255,.7)) drop-shadow(-10px -4px 24px rgba(120,150,255,.34)) drop-shadow(0 18px 30px rgba(0,0,0,.6))}
 .hxp:focus-visible{outline:none}
 .hxp:focus-visible .hxi{outline:2px solid var(--ring);outline-offset:-6px;border-radius:18px}
-/* the backdrop: deep spotlight behind #1, cool side glows, diagonal light
-   beams and a few specks, fading out toward the copy */
+/* the backdrop: deep spotlight behind #1, cool side glows and a few specks,
+   fading out toward the copy (no light beams, v1.3.8) */
 .hxfx{background:
   radial-gradient(1.5px 1.5px at 16% 20%,rgba(255,255,255,.75),transparent 60%),
   radial-gradient(1px 1px at 33% 9%,rgba(255,255,255,.55),transparent 60%),
   radial-gradient(1.5px 1.5px at 70% 12%,rgba(220,228,255,.75),transparent 60%),
   radial-gradient(1px 1px at 91% 30%,rgba(255,255,255,.5),transparent 60%),
   radial-gradient(1px 1px at 61% 6%,rgba(255,255,255,.45),transparent 60%),
-  linear-gradient(112deg,transparent 16%,rgba(170,195,255,.08) 22%,rgba(220,230,255,.17) 25.5%,rgba(170,190,255,.05) 30%,transparent 37%),
-  linear-gradient(112deg,transparent 62%,rgba(160,180,255,.08) 66.5%,rgba(215,225,255,.15) 69%,transparent 75%),
-  linear-gradient(68deg,transparent 76%,rgba(150,125,255,.12) 84%,transparent 92%),
   radial-gradient(38% 62% at 53% 34%,rgba(110,140,255,.42),transparent 72%),
   radial-gradient(34% 48% at 88% 6%,rgba(150,120,255,.34),transparent 72%),
   radial-gradient(34% 48% at 14% 8%,rgba(90,150,255,.26),transparent 72%);
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}
 .hxlt{background:radial-gradient(22% 30% at 60% 0%,rgba(220,230,255,.16),transparent 70%),radial-gradient(14% 18% at 92% 4%,rgba(200,190,255,.14),transparent 70%)}
 :root[data-theme=light] .hxfx{background:
-  linear-gradient(112deg,transparent 16%,rgba(120,140,220,.06) 22%,rgba(120,140,220,.11) 25.5%,transparent 35%),
-  linear-gradient(112deg,transparent 62%,rgba(120,140,220,.07) 68.5%,transparent 75%),
   radial-gradient(38% 62% at 53% 34%,rgba(130,150,230,.22),transparent 72%),
   radial-gradient(34% 48% at 88% 6%,rgba(150,130,230,.16),transparent 72%);
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}

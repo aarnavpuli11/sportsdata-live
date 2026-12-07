@@ -2,6 +2,12 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.8 (2026-12-07)
+
+### Changed
+- **No light beams in the hero.** The diagonal beams behind the players, the card's diagonal sweep, the light arc and the faint curved lines inside the hero card are gone; only the soft spotlight glow behind the players remains (dark and light themes, all widths). The rest of the site keeps its background curves.
+- **Deploys:** the GitHub repo is now connected to Vercel, so every push to `main` deploys to production. This is the first release deployed that way.
+
 ## v1.3.7 (2026-12-07)
 
 ### Added
