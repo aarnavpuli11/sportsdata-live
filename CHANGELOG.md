@@ -2,6 +2,12 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.2 (2026-12-07)
+
+### Changed
+- **New icon:** the browser tab icon, home-screen icon and Apple touch icon are now the header logo's three rising bars, light on the site's dark card colour (replacing the old basketball-and-chart icon). Each size is drawn on whole pixels so it stays sharp: `favicon.ico` (16, 32, 48), `icon.svg`, `icon.png` (512), `apple-icon.png` (180).
+- **Address back to https://sportsdata-live.vercel.app** (free; no custom domain). `SITE_URL` in `lib/brand.mjs` and the docs point there; livesportsdata.app was never registered.
+
 ## v1.3.1 (2026-12-07): Official Release
 
 ### Changed
