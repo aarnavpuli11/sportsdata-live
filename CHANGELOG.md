@@ -2,6 +2,11 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.1.3 (2026-12-06)
+
+### Added
+- **Next update time in the header badge.** The badge in the top right now reads "Updated 4:43 PM · Next 5:22 PM MST" (in the visitor's own time zone; narrower screens show only the next time). Hovering explains what the next run does and the full schedule. The times come from `lib/schedule.mjs`, which the scheduled jobs also use, and a test checks every time the badge can show against the workflow's cron lines.
+
 ## v1.1.2 (2026-12-06)
 
 ### Changed

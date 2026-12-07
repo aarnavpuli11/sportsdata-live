@@ -21,17 +21,12 @@ import { checkPhotos } from './photos.mjs';
 import { loadBios } from './bios.mjs';
 import { pollNewsFeed } from './news-feed.mjs';
 import { boxSignals } from './signals.mjs';
+import { WINDOWS, GAME_HOURS, PEAK_HOURS } from '../lib/schedule.mjs';
 
 const soft = (p) => p.catch((e) => ({ error: String(e.message).slice(0, 200) }));
 
-export const WINDOWS = {
-  live: (h) => h >= 10 || h < 3,          // 10:00–02:59
-  nightly: (h) => h === 4,                // 04:00–04:59
-};
-// Box scores from noon (weekend and holiday tip-offs) until 3 AM.
-export const GAME_HOURS = (h) => h >= 12 || h < 3;
-// When most games end; the workflow runs live every 15 min in these hours.
-export const PEAK_HOURS = (h) => h >= 19 || h < 1;
+// Job hours live in lib/schedule.mjs (the site's "Next update" badge reads them too).
+export { WINDOWS, GAME_HOURS, PEAK_HOURS };
 
 export function etHour(d = new Date()) {
   return Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(d));

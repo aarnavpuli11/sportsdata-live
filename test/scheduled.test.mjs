@@ -48,3 +48,22 @@ test('box scores load every 30 min from noon to 3 AM ET, inside the live window'
   for (const h of [12, 13, 15, 19, 23, 0, 2]) assert.ok(GAME_HOURS(h), `games at ${h}:00 ET`);
   assert.ok(!GAME_HOURS(3) && !GAME_HOURS(10));
 });
+
+test('next update follows the live and nightly schedule in Eastern time', async () => {
+  const { nextUpdate, scheduledAt } = await import('../lib/schedule.mjs');
+  const at = (iso) => nextUpdate(Date.parse(iso)).at.toISOString();
+  // Winter (EST, UTC-5)
+  assert.equal(at('2026-12-06T23:50:00Z'), '2026-12-07T00:07:00.000Z');  // 6:50 PM -> 7:07 PM
+  assert.equal(at('2026-12-07T00:08:00Z'), '2026-12-07T00:22:00.000Z');  // peak: :22
+  assert.equal(at('2026-12-07T06:40:00Z'), '2026-12-07T07:07:00.000Z');  // 1:40 AM -> 2:07 AM
+  assert.equal(at('2026-12-07T07:40:00Z'), '2026-12-07T09:05:00.000Z');  // 2:40 AM -> nightly 4:05 AM
+  const n = nextUpdate(Date.parse('2026-12-07T09:06:00Z'));             // 4:06 AM -> 10:07 AM live
+  assert.equal(n.at.toISOString(), '2026-12-07T15:07:00.000Z'); assert.equal(n.job, 'live');
+  // Summer (EDT, UTC-4)
+  assert.equal(at('2026-07-01T14:00:00Z'), '2026-07-01T14:07:00.000Z');  // 10:00 AM -> 10:07 AM
+  // Every Eastern minute the badge can name is a minute the cron fires in UTC.
+  for (const off of [4, 5]) for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m++) {
+    const job = scheduledAt(h, m); if (!job) continue;
+    assert.ok(crons[job][(h + off) % 24]?.has(m), `${job} ${h}:${m} ET not in cron at UTC-${off}`);
+  }
+});
