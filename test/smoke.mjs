@@ -215,6 +215,12 @@ try {
   assert.ok(!nightly.news_feed?.error && !nightly.signals?.error, 'news feed and signals ran: ' + JSON.stringify([nightly.news_feed, nightly.signals]));
   console.log('nightly ok', { news_feed: nightly.news_feed, signals: nightly.signals, new_games: nightly.ingest.new_games, official: nightly.injuries.official, espn: nightly.injuries.espn?.rows, statuses: nightly.injuries.apply });
 
+  // Sleeper player ids (connected leagues): real list, matched by name.
+  assert.ok(nightly.sleeper_ids?.matched > 400, 'Sleeper ids matched: ' + JSON.stringify(nightly.sleeper_ids));
+  const [{ n: extRows }] = await sql.begin(async (tx) => { await tx`set local role anon`; return tx`select count(*)::int n from public.player_ext_ids where player_id is not null`; });
+  assert.ok(extRows > 800, 'public ext ids (Sleeper + ESPN): ' + extRows);
+  console.log('sleeper ids ok', nightly.sleeper_ids, { public_rows: extRows });
+
   // The 30-minute live job (box scores forced on regardless of the hour).
   const live = await track(sql, 'live', () => JOBS.live(sql, { force: true }));
   assert.ok(live.ingest && live.injuries.apply && !live.news_feed?.error, 'live job ran: ' + JSON.stringify(live).slice(0, 300));

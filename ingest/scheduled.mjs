@@ -7,7 +7,8 @@
 //              otherwise (the free Actions minutes allow no more): injury report + ESPN news feed;
 //              from noon, also box scores of games that just finished
 //              (afternoon games included), one re-rank if anything changed
-//   nightly    4 AM ET: full re-check of 3 days, injuries, re-rank, news feed, signals, cleanup
+//   nightly    4 AM ET: full re-check of 3 days, injuries, re-rank, news feed, signals,
+//              Sleeper player ids (connected leagues), cleanup
 // injuries and gamenight are the two halves of live, for running by hand.
 // News items (feed, signals) are display only; a failure there is logged in
 // the job's detail and never stops the status and ranking work.
@@ -21,6 +22,7 @@ import { checkPhotos } from './photos.mjs';
 import { loadBios } from './bios.mjs';
 import { pollNewsFeed } from './news-feed.mjs';
 import { boxSignals } from './signals.mjs';
+import { loadSleeperIds } from './sleeper-ids.mjs';
 import { WINDOWS, GAME_HOURS, PEAK_HOURS } from '../lib/schedule.mjs';
 
 const soft = (p) => p.catch((e) => ({ error: String(e.message).slice(0, 200) }));
@@ -60,6 +62,7 @@ export const JOBS = {
     r.rank = await rankRun(sql, { kind: 'nightly' });
     r.photos = await checkPhotos(sql).catch((e) => ({ error: String(e.message) }));
     r.bios = await loadBios(sql).catch((e) => ({ error: String(e.message) }));
+    r.sleeper_ids = await soft(loadSleeperIds(sql));
     r.news_feed = await soft(pollNewsFeed(sql));
     r.signals = await soft(boxSignals(sql, { days: 3 }));
     // Keep the job log and old reports small.

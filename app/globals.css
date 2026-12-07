@@ -1155,3 +1155,69 @@ button.pfr:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
 .burger[aria-expanded=false]{color:var(--ink)}
 #view.leave{opacity:0;transform:translateY(4px);transition:opacity .11s var(--ease),transform .11s var(--ease);pointer-events:none}
 .drawer{transition:transform .22s var(--ease),opacity .18s var(--ease),box-shadow .22s var(--ease)}
+/* ---------- connected leagues (Board, My Team, Leagues panel) ---------- */
+.lgbar{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:-4px 0 -6px;font-size:12px}
+.lgdd .ddb,.lgc{gap:6px}
+.lgsrc{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;border:1px solid var(--edge);background:var(--tile);font:500 10px var(--mono);letter-spacing:.02em;color:var(--sec);flex:none}
+.btn svg{flex:none}
+.nol .btn{margin-top:6px;display:inline-flex;align-items:center;gap:6px}
+.lnk{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;text-decoration-color:var(--edge-hov);text-underline-offset:3px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.lnk:hover{text-decoration-color:currentColor}
+.lnk svg{display:none}
+.mu strong.lgon{color:var(--ink)}
+.stt tr.me td{color:var(--ink);font-weight:600}
+.stt tr.me td:first-child{box-shadow:inset 2px 0 0 var(--ink)}
+.stt td{padding:6px 8px}
+.lgtn{display:inline-block;max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.lgst .lgtn{max-width:24ch}
+.lgperf{width:100%;height:150px;flex:1;overflow:visible}
+.lgperf polyline{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.lgperf polyline.me{stroke:var(--chartA)}.lgperf polyline.avg{stroke:var(--chartB);stroke-dasharray:4 4}
+.lgperf circle.me{fill:var(--chartA)}.lgperf circle.avg{fill:var(--chartB)}
+.lga{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.lga li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0}
+.lga li+li{border-top:1px solid var(--line)}
+.lga i{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;font:600 13px var(--mono);font-style:normal;border:1px solid var(--edge);background:var(--tile);color:var(--sec)}
+.lga i.add{color:var(--up)}.lga i.drop{color:var(--q)}
+.lga div{display:grid;min-width:0}
+.lga b,.lga .lnk{font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;justify-self:start;max-width:100%}
+.lga span{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lga small{font:11px var(--mono);color:var(--faint);white-space:nowrap}
+/* Leagues panel: the player drawer's glass sheet and motion, narrower */
+.lgp{width:min(480px,100%)}
+.lgbody{padding:16px 20px 28px;display:grid;gap:18px}
+.lgsec{display:grid;gap:10px;outline:none}
+.lgsec h3{font-size:14px;font-weight:600;letter-spacing:-.005em}
+.lgsec h3 .mute{font-weight:400;margin-left:4px}
+.lgsec p{margin:0;font-size:13px}
+.lgl,.lgpick{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lgl li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--edge);background:var(--tile);box-shadow:inset 0 1px 0 var(--spec);transition:border-color var(--fast) var(--ease),background-color var(--fast) var(--ease)}
+.lgl li.on{border-color:var(--pill-line)}
+.lgl li>div{display:grid;min-width:0;flex:1}
+.lgl b{font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lgl small{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lgl .btn[aria-pressed=true]{background:var(--pill);color:var(--ink);border-color:var(--pill-line)}
+.x.sm{width:30px;height:30px;margin-left:0}
+.lgscore{display:grid;gap:8px;justify-items:start;font-size:13px;color:var(--sec)}
+.lgform{display:grid;gap:6px}
+.lgform label{font-size:13px;color:var(--sec)}
+.lgform .row{flex-wrap:nowrap}
+.lgform .inp{flex:1;min-width:0}
+.lgform small{font-size:12px;line-height:1.45}
+.lgpick button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:inherit;cursor:pointer;transition:border-color var(--fast) var(--ease),background-color var(--fast) var(--ease),transform var(--fast) var(--ease)}
+.lgpick button:hover,.lgpick button:focus-visible{border-color:var(--edge-hov);background:var(--tile-hov)}
+.lgpick button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.lgpick small{font:12px var(--mono);color:var(--mute)}
+.lgteams{display:grid;gap:6px;max-height:340px;overflow:auto;padding:2px}
+.lgteams label{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;border:1px solid var(--edge);background:var(--tile);cursor:pointer;transition:border-color var(--fast) var(--ease),background-color var(--fast) var(--ease)}
+.lgteams label:hover{background:var(--tile-hov)}
+.lgteams label:has(input:checked){border-color:var(--pill-line)}
+.lgteams input{accent-color:var(--ink)}
+.lgteams span{display:grid;min-width:0}
+.lgteams b{font-weight:500;font-size:14px}.lgteams small{font-size:12px;color:var(--mute)}
+.lgerr{color:var(--q);font-size:13px}
+.lgpriv{font-size:12px;line-height:1.5;border-top:1px solid var(--line);padding-top:14px}
+@media(prefers-reduced-motion:reduce){.lgl li,.lgpick button,.lgteams label{transition:none}}
+/* Sleeper | ESPN switch in the Leagues panel: two equal halves across the full width */
+#lgsrcseg{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+#lgsrcseg button{width:100%;height:34px;justify-content:center;text-align:center}
