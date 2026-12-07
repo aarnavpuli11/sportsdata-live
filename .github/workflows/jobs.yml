@@ -7,6 +7,8 @@
 # most games end (7 PM – 1 AM) and every 30 min otherwise: 50 live runs a day,
 # about 1,700 minutes a month with nightly. test/scheduled.test.mjs checks it.
 # Needs one repository secret: DATABASE_URL (Supabase session pooler string).
+# If scheduled runs ever stop appearing (only manual runs in the Actions tab),
+# GitHub has dropped the schedule: any commit that edits this file re-registers it.
 name: jobs
 
 on:
