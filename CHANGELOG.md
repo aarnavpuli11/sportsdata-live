@@ -2,6 +2,14 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.13 (2026-12-07)
+
+### Added
+- **Backup trigger for live updates.** GitHub's own schedule has never fired, so a Vercel schedule (`jobs-backup`, every 15 minutes) now checks whether the GitHub `live` job ran recently and starts it when it didn't: within about 15 minutes from 7 PM to 1 AM ET and about 30 minutes the rest of 10 AM – 3 AM, plus the 4 AM nightly re-rank. When GitHub's schedule works, the backup skips, so nothing runs twice. Each start shows under Recent jobs as `backup_trigger`. Needs `GITHUB_DISPATCH_TOKEN` in Vercel (the same token as "Refresh now"); only Vercel's scheduler can call it (`CRON_SECRET`).
+
+### Changed
+- The GitHub job start code is shared by "Refresh now" and the backup (`lib/server/github.mjs`).
+
 ## v1.3.12 (2026-12-07)
 
 ### Added
