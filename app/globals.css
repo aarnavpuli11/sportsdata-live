@@ -1110,10 +1110,12 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
 .bmtag small{display:inline}
 /* rank numerals: big outlined figures behind each head */
 .bmn{top:-6%;font-size:26cqi;line-height:.9}
-.bmp0 .bmn{left:-8%;font-size:30cqi}
-/* side numerals sit outside the side players; the right portrait runs past
-   the card's edge, so "3" is pulled in further on narrower cards */
-.bmp1 .bmn{left:8%;right:auto}.bmp2 .bmn{left:auto;right:16%}
+/* Each numeral has its own space: "2" left of Jokić, "1" in the gap right of
+   Wembanyama's head (toward Dončić), "3" right of Dončić. The right portrait
+   runs past the card's edge, so "3" is pulled in further on narrower cards. */
+.bmp0 .bmn{left:auto;right:18%;font-size:30cqi}
+@media(min-width:1101px){.bmp0 .bmn{top:6%}}
+.bmp1 .bmn{left:14%;right:auto}.bmp2 .bmn{left:auto;right:16%}
 @media(max-width:1100px){.bmp2 .bmn{right:26%}}
 @media(max-width:767px){.bmp1 .bmn{left:20%}.bmp2 .bmn{right:24%}}
 
