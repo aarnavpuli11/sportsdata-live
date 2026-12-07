@@ -12,12 +12,14 @@
     "build": "next build",
     "start": "next start",
     "dev:db": "node scripts/dev-db.mjs",
-    "injuries": "node ingest/injuries.mjs",
+    "injuries": "node --env-file-if-exists=.env ingest/injuries.mjs",
     "vault-sync": "node scripts/vault-sync.mjs",
-    "jobs": "node ingest/scheduled.mjs",
+    "jobs": "node --env-file-if-exists=.env ingest/scheduled.mjs",
     "verify-espn": "node scripts/verify-espn.mjs",
-    "photos": "node ingest/photos.mjs",
-    "bios": "node --env-file-if-exists=.env ingest/bios.mjs"
+    "photos": "node --env-file-if-exists=.env ingest/photos.mjs",
+    "bios": "node --env-file-if-exists=.env ingest/bios.mjs",
+    "sleeper-ids": "node --env-file-if-exists=.env ingest/sleeper-ids.mjs",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.mjs"
   },
   "type": "module",
   "private": true,

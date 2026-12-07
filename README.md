@@ -168,16 +168,18 @@ Existing dev databases pick up the migration on the next `npm run dev:db`; until
 4. Go to `/admin`, sign in, and scan the QR code with your authenticator app the first time.
 
 ### First-time setup
-1. Create a free Supabase project, then paste each file in `supabase/migrations/` into its SQL Editor, oldest first, and run it.
+1. Create a free Supabase project.
 2. Copy `.env.example` to `.env` and paste in the database connection string (Project Settings → Database → Connect → Session pooler).
-3. Run the following:
+3. Run the following. `npm run migrate` applies every file in `supabase/migrations/`, oldest first, and records each in `public.schema_migrations`; run it again after pulling a new migration.
    ```
    npm install
+   npm run migrate
    npm run ingest
    npm run backfill
    npm run load-backfill
    npm run injuries
    npm run rank
+   npm run sleeper-ids
    ```
    `npm run backfill` needs the Python venv: `python -m venv .venv`, then `.venv\Scripts\pip install -r backfill\requirements.txt`.
 
@@ -195,6 +197,18 @@ npm test
 
 ## Keep building with Claude Code
 Open a terminal in this folder and run `claude`. It reads `CLAUDE.md` (decisions + build steps) and `SPEC.md` (the full plan).
+
+## Connected leagues (Dec 6)
+
+Sleeper and public ESPN leagues, with no visitor accounts. Approved by Aarnav on Dec 6: a Leagues side panel (no new page), a league picker on the Board and My Team, a Starred | League roster toggle on My Team, and projected finish for points leagues only.
+
+- **Saved in the browser** like scoring: `sl-leagues` (`[{ src, id, team, name, teamName }]`), `sl-league` (active `src:id`), `sl-myteam` (`stars`/`league`). Nothing about the visitor is stored on the server.
+- **`GET /api/league`** (`app/api/league/route.js`, `lib/server/league.mjs`): `?src=sleeper&user=NAME` lists a Sleeper user's NBA leagues; `?src=sleeper&id=…` and `?src=espn&id=…` return one normalised league (`lib/league.mjs`). Cached at the CDN for 5 minutes, 30 requests a minute per IP. ESPN is called without cookies; a private league answers "ask the league manager to make it public".
+- **Player ids:** ESPN ids are already on `core.players`. Sleeper's NBA list has no ESPN or NBA ids, so `ingest/sleeper-ids.mjs` (nightly, and `npm run sleeper-ids`) matches it by name, with team only to break ties, into `core.player_ext_ids` (migration `20261215000000_player_ext_ids.sql`). No single match means `player_id` null, and the site lists the name as "not on the board". In the first full test 538 Sleeper players matched.
+- **Board:** League Rank, Win %, Projected Finish, Team Performance (weekly points vs league average), This Week's Matchup, Standings (full table in the panel) and Recent Activity come from the league. Without a league each keeps its empty state with a Connect button.
+- **Projection** (`projectLeague` in `lib/league.mjs`): each player's rest-of-season projection under the league's own scoring (the ranking engine, not the visitor's scoring) × his expected games left spread over the NBA weeks left (to the last regular-season day, `end` on the board payload); best `slots` players per team each week. Week variance = game-to-game spread from his last 14 games plus ±10% projection error. Each matchup becomes a win chance; current record + chances = projected record and finish. Weeks with no pairings on file are played against the league-average team. Category leagues: standings and activity only.
+- **"Use this league's scoring"** in the panel copies the league's points into the visitor's scoring settings (only on that click). Stats the site does not track are listed, never dropped silently.
+- Tested with fixtures in `test/league.test.mjs` and the real Sleeper player list in `test/smoke.mjs`; a real public ESPN league and a real Sleeper username still need a check.
 
 ## Contact fix and open/close motion (v1.1.1, Dec 6)
 
