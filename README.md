@@ -102,7 +102,7 @@ How statuses are decided (`resolveStatus`):
 
 ## Security and legal (build step 8)
 - **Audit, Dec 7, 2026:** penetration test plus a responsive/zoom audit at 7 screen sizes and 6 zoom levels; results and fixes in [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md). Re-run: `npm test`, then `scripts/audit/` (fuzz, XSS, layout) against `npx next start -p 3100`.
-- Headers on every page (`lib/security.mjs`, `next.config.mjs`): HSTS, nosniff, `X-Frame-Options: DENY`, strict referrer, Permissions-Policy, COOP, and a Content-Security-Policy that only allows this site plus `cdn.nba.com` images.
+- Headers on every page (`lib/security.mjs`, `next.config.mjs`): HSTS, nosniff, framing only by this site on public pages (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`, for the admin site preview) and never on admin pages (`DENY`, `frame-ancestors 'none'`), strict referrer, Permissions-Policy, COOP, and a Content-Security-Policy that only allows this site plus `cdn.nba.com` images.
   - Public pages are static and CDN-cached, so their script policy needs `'unsafe-inline'` for Next's inline bootstrap. Everything the page writes is escaped, and links are limited to x.com posts and NBA report PDFs.
   - Admin pages get a stricter per-request nonce policy from `proxy.js`.
 - Fonts are self-hosted (`next/font`), so visitors' browsers contact only this site and NBA.com (photos).

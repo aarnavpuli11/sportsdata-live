@@ -337,6 +337,15 @@ textarea{width:100%;min-height:64px;background:var(--bg);border:1px solid var(--
 .af label{display:grid;gap:4px;color:var(--mute);font-size:13px}
 .af input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 12px;height:40px;font-size:15px;color:var(--ink)}
 .err{color:var(--dn)}
+/* admin site preview (v1.3.12): the public site framed as a laptop or a phone */
+.spv-bar{flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}
+.spv-bar .seg button .mute{font-size:11px;margin-left:4px}
+.spv-page{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.spv-page select{background:var(--bg);border:1px solid var(--line);border-radius:8px;height:36px;padding:0 10px;color:var(--ink);font:inherit}
+.spv-stage{display:flex;justify-content:center;width:100%}
+.spv-dev{box-sizing:content-box;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.spv-mobile{border-radius:28px;border-width:6px;border-color:var(--card2)}
+.spv-dev iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:var(--bg)}
 .inbox textarea{width:100%;min-height:112px}
 .inbox .row{flex-wrap:wrap;gap:8px;align-items:flex-end;margin:8px 0}
 .inbox label{display:flex;flex-direction:column;gap:4px;font-size:13px}

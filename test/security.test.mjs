@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { espnLeagueId, SLEEPER_USER, SLEEPER_LEAGUE } from '../lib/league.mjs';
-import { COMMON, PUBLIC_CSP, adminCsp } from '../lib/security.mjs';
+import { COMMON, PUBLIC_CSP, PUBLIC_FRAME, ADMIN_FRAME, adminCsp } from '../lib/security.mjs';
 import { safeUrl } from '../lib/links.mjs';
 import { syncAuthorized } from '../lib/server/sync.mjs';
 
@@ -35,12 +35,15 @@ test('links from data: only http(s) on the allowlist survive', () => {
 
 test('security headers on every page', () => {
   const h = Object.fromEntries(COMMON);
-  assert.equal(h['X-Frame-Options'], 'DENY');
+  // Framing: public pages only by this site (admin preview), admin never.
+  assert.equal(h['X-Frame-Options'], undefined);
+  assert.deepEqual(PUBLIC_FRAME, ['X-Frame-Options', 'SAMEORIGIN']);
+  assert.deepEqual(ADMIN_FRAME, ['X-Frame-Options', 'DENY']);
   assert.equal(h['X-Content-Type-Options'], 'nosniff');
   assert.equal(h['Referrer-Policy'], 'strict-origin-when-cross-origin');
   assert.match(h['Permissions-Policy'], /camera=\(\).*microphone=\(\).*geolocation=\(\)/);
   assert.match(h['Strict-Transport-Security'], /max-age=\d{8}/);
-  for (const d of ["default-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'", "img-src 'self' https://cdn.nba.com data:"]) {
+  for (const d of ["default-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'self'", "form-action 'self'", "img-src 'self' https://cdn.nba.com data:"]) {
     assert.ok(PUBLIC_CSP.includes(d), `public CSP has ${d}`);
   }
   // Public pages never talk to Supabase or any other origin from the browser.
@@ -52,6 +55,8 @@ test('admin CSP: nonce scripts only, Supabase the only extra origin', () => {
   const c = adminCsp('abc123');
   assert.match(c, /script-src 'self' 'nonce-abc123' 'strict-dynamic'/);
   assert.ok(!/script-src[^;]*'unsafe-inline'/.test(c), 'no unsafe-inline scripts on admin pages');
+  assert.ok(c.includes("frame-ancestors 'none'"), 'admin pages are never framed');
+  assert.ok(c.includes("frame-src 'self'"), 'admin may frame only this site');
   assert.match(c, /connect-src 'self' https:\/\/abcdefghijklmnopqrst\.supabase\.co/);
 });
 

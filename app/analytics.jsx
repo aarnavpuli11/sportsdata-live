@@ -17,7 +17,7 @@ const page = () => {
 
 export default function Analytics() {
   useEffect(() => {
-    if (process.env.NODE_ENV !== 'production' || location.pathname.startsWith('/admin')) return;
+    if (process.env.NODE_ENV !== 'production' || location.pathname.startsWith('/admin') || window.top !== window) return;   // not inside the admin preview
     inject({ framework: 'next', disableAutoTrack: true });
     let last = '';
     const send = () => { const p = page(); if (p.path !== last) { last = p.path; pageview(p); } };
