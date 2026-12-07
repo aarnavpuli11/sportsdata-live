@@ -67,3 +67,33 @@ test('next update follows the live and nightly schedule in Eastern time', async 
     assert.ok(crons[job][(h + off) % 24]?.has(m), `${job} ${h}:${m} ET not in cron at UTC-${off}`);
   }
 });
+
+test('backup trigger starts a job only when GitHub missed one', async () => {
+  const { backupJob } = await import('../lib/schedule.mjs');
+  const { cronAuthorized } = await import('../lib/server/cron.mjs');
+  const t = (iso) => Date.parse(iso);
+  // 8:00 PM EST (peak): live if the last live run is 13+ min old
+  assert.equal(backupJob(t('2026-12-08T01:00:00Z'), { liveAgo: 5 }), null);
+  assert.equal(backupJob(t('2026-12-08T01:00:00Z'), { liveAgo: 14 }), 'live');
+  assert.equal(backupJob(t('2026-12-08T01:00:00Z'), { liveAgo: null }), 'live');
+  // 3:00 PM EST (off-peak): every 30 min, so 27+ min
+  assert.equal(backupJob(t('2026-12-07T20:00:00Z'), { liveAgo: 20 }), null);
+  assert.equal(backupJob(t('2026-12-07T20:00:00Z'), { liveAgo: 28 }), 'live');
+  // 3:30 AM and 8:00 AM EST: outside every window
+  assert.equal(backupJob(t('2026-12-07T08:30:00Z'), { liveAgo: null, nightlyAgo: null }), null);
+  assert.equal(backupJob(t('2026-12-07T13:00:00Z'), { liveAgo: null, nightlyAgo: null }), null);
+  // 4 AM EST: nightly from 4:30 if none in 20 h; never live
+  assert.equal(backupJob(t('2026-12-07T09:10:00Z'), { nightlyAgo: null }), null);
+  assert.equal(backupJob(t('2026-12-07T09:35:00Z'), { nightlyAgo: null }), 'nightly');
+  assert.equal(backupJob(t('2026-12-07T09:35:00Z'), { nightlyAgo: 25 }), null);
+  assert.equal(backupJob(t('2026-12-07T09:35:00Z'), { nightlyAgo: 24 * 60 }), 'nightly');
+  // Summer (EDT): 10:15 AM is inside the live window
+  assert.equal(backupJob(t('2026-07-01T14:15:00Z'), { liveAgo: null }), 'live');
+
+  const req = (auth) => ({ headers: new Headers(auth ? { authorization: auth } : {}) });
+  const good = 's'.repeat(32);
+  assert.equal(cronAuthorized(req(`Bearer ${good}`), good), true);
+  for (const bad of [null, '', good, `Bearer ${good}x`, `bearer ${good}`]) assert.equal(cronAuthorized(req(bad), good), false, String(bad));
+  assert.equal(cronAuthorized(req('Bearer short'), 'short'), false, 'secrets under 16 characters never work');
+  assert.equal(cronAuthorized(req('Bearer '), undefined), false, 'no secret configured = closed');
+});
