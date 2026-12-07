@@ -48,7 +48,9 @@ export async function ingest(sql, { days = 3, all = false } = {}) {
     if (!box.final) return;
     await sql.begin(async (tx) => {
       await upsert(tx, 'core.teams', box.teams, 'team_id');
-      await upsert(tx, 'core.players', box.players, 'player_id', { keep: ['position'] });
+      // Position and jersey come from the rosters (ingest/bios.mjs); a box
+      // score only fills them for a player seen for the first time.
+      await upsert(tx, 'core.players', box.players, 'player_id', { keep: ['position', 'jersey'] });
       await upsert(tx, 'core.player_games', box.lines, ['game_id', 'player_id']);
       await tx`update core.games set boxscore_at = now(), home_score = ${box.home_score}, away_score = ${box.away_score}
                where game_id = ${g.game_id}`;

@@ -514,8 +514,11 @@ function bindDD(id, onPick) {
   let shut = 0;
   const open = () => {
     clearTimeout(shut); pop.classList.remove('out'); document.body.append(pop); pop.hidden = false; w.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
-    if (q) { q.value = ''; filter(); }
+    // Fix it under the button before anything highlights (and scrolls to) an
+    // option: until then the menu sits at the end of <body>, so scrolling an
+    // option into view would scroll the page and close the menu again.
     place();
+    if (q) { q.value = ''; filter(); }
     i = Math.max(0, vis.findIndex((li) => li.getAttribute('aria-selected') === 'true')); mark(); holder.focus();
     setTimeout(() => document.addEventListener('pointerdown', away), 0);
     addEventListener('scroll', place, true); addEventListener('resize', place);
@@ -843,7 +846,7 @@ const nol = (msg) => `<div class="nol">${dic('link', 20)}<b>No league connected<
 function bmwHero() {
   // Collage: the top three ranked players' NBA headshots, hot-linked like everywhere else.
   const top = R.filter((x) => x.n.eligible).sort((a, b) => a.nRank - b.nRank).slice(0, 3);
-  const shots = HEADSHOTS ? top.filter((x) => x.p.photo !== false).map((x, i) => `<button type="button" class="bmp bmp${i}" data-open="${x.p.id}" aria-label="${esc(x.p.name)}, ranked ${x.nRank}: open profile"><span class="bmn" aria-hidden="true">${x.nRank}</span><img src="${shot(x.p)}" data-hi="${shot(x.p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><span class="bmtag" aria-hidden="true"><b>${esc(x.p.name.split(' ').slice(-1)[0])}</b><small>#${x.nRank} · ${f1(x.W.Season)}</small></span></button>`).join('') : '';
+  const shots = HEADSHOTS ? top.filter((x) => x.p.photo !== false).map((x, i) => `<button type="button" class="bmp bmp${i}" data-open="${x.p.id}" aria-label="${esc(x.p.name)}, ranked ${x.nRank}: open profile"><span class="bmn" aria-hidden="true">${x.nRank}</span><img src="${shot(x.p)}" data-hi="${shot(x.p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><img class="bmk" src="${shot(x.p)}" data-hi="${shot(x.p, true)}" alt="" aria-hidden="true" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><span class="bmtag" aria-hidden="true"><b>${esc(x.p.name.split(' ').slice(-1)[0])}</b><small>#${x.nRank} · ${f1(x.W.Season)}</small></span></button>`).join('') : '';
   return `<section class="bmw" aria-labelledby="bmw-h"><div class="bmt"><p class="bml">Fantasy basketball</p><h1 id="bmw-h">Build. Manage. Win.</h1><p class="bms">Rest-of-season rankings under your own points rules, moved by injury reports and beat writers. Star players to build your team.</p><div class="row"><a class="btn pri" href="#favorites">My Team ${dic('arrow', 16)}</a><a class="btn" href="#rankings">Player Rankings</a></div></div><div class="bmc" aria-label="Top ranked players">${shots}</div></section>`;
 }
 // ---------- connected leagues (lib/league.mjs, /api/league) ----------
@@ -1063,7 +1066,10 @@ function kpis() {
   const ppg = mine.reduce((t, x) => t + (x.wins.Season?.gp ? x.W.Season : 0), 0);
   const tile = (ic, label, val, sub, t, cls = '') => `<div class="kpi ${cls}"${t ? tipText(t) : ''}><span class="kic">${dic(ic)}</span><div><small>${label}</small><b class="num">${val}</b>${sub ? `<em>${sub}</em>` : ''}</div></div>`;
   const V = leagueView(), st = lgState(V), ok = st === 'ok' && V.me;
-  const lgTile = (ic, label, val, sub, t) => (st === 'none' ? tile(ic, label, '—', 'No league', NOLEAGUE, 'emp')
+  // No league connected: the tile is a button that opens the Leagues panel,
+  // through the same [data-lgopen] handler as the "Connect a league" button.
+  const connect = (ic, label) => `<button type="button" class="kpi emp kcon" data-lgopen aria-label="${esc(label)}: no league connected. Connect a league"${tipText(NOLEAGUE)}><span class="kic">${dic(ic)}</span><div><small>${label}</small><b class="num">—</b><em>${dic('link', 12)}Connect a league</em></div></button>`;
+  const lgTile = (ic, label, val, sub, t) => (st === 'none' ? connect(ic, label)
     : st === 'loading' ? tile(ic, label, '…', 'Loading league', 'Loading your league from ' + SRC_NAME[V.l.src] + '.', 'emp')
     : st === 'err' ? tile(ic, label, '—', 'League did not load', V.d.err, 'emp')
     : !V.me ? tile(ic, label, '—', 'Pick your team', 'Your team is not in this league any more. Open Leagues to pick it again.', 'emp')
@@ -1511,14 +1517,15 @@ function profileHTML(x, d) {
     ['Born', b?.born ? longDate(b.born) : '–', age != null ? `age ${age}` : ''],
     ['Height · weight', [b?.height, b?.weight].filter(Boolean).join(' · ') || '–', ''],
     ['From', b?.from || '–', ''],
-    ['College', b?.college || '–', b && !b.college ? 'none listed' : ''],
+    // No college: the team he came from (a club abroad, G League Ignite, a high school…).
+    b?.college ? ['College', b.college, ''] : b?.pre ? ['Before the NBA', b.pre, ''] : ['College', '–', b ? 'none listed' : ''],
     ['Draft', draft, b?.draft?.t ? `by ${b.draft.t}` : ''],
     ['NBA since', b?.since || '–', nth ? `${ord(nth)} season` : ''],
   ];
   // The story: plain sentences from the facts above and his box scores.
-  const S = [];
-  if (b?.draft) S.push(`${first} was drafted in ${b.draft.y}, round ${b.draft.r}, pick ${b.draft.p}${b.draft.t ? ` by ${b.draft.t}` : ''}${b.college ? `, out of ${b.college}` : ''}.`);
-  else if (b?.undrafted) S.push(`${first} went undrafted${b.college ? ` out of ${b.college}` : ''} and earned his NBA roster spot anyway.`);
+  const S = [], src = b?.college || b?.pre;
+  if (b?.draft) S.push(`${first} was drafted in ${b.draft.y}, round ${b.draft.r}, pick ${b.draft.p}${b.draft.t ? ` by ${b.draft.t}` : ''}${src ? `, out of ${src}` : ''}.`);
+  else if (b?.undrafted) S.push(`${first} went undrafted${src ? ` out of ${src}` : ''} and earned his NBA roster spot anyway.`);
   if (b?.born) S.push(`Born ${longDate(b.born)}${b.from ? ` in ${b.from}` : ''}, he is ${age}.`);
   if (nth) S.push(nth === 1 ? `${B.season} is his rookie season.` : `${B.season} is his ${ord(nth)} NBA season.`);
   const past = d?.past ?? [], car = past.length ? careerSums(past) : null, has = x.wins.Season?.gp > 0;
@@ -1708,8 +1715,10 @@ function route(keep) {
   const h = location.hash.slice(1) || 'dashboard', y = window.scrollY;
   markNav(h);
   document.querySelectorAll('body > .ddp').forEach((p) => p.remove());
-  $('#side').classList.remove('on'); paintNav();
-  if (!keep) closeDrawer();
+  // A page change closes the overlay sidebar; a re-draw in place (keep, e.g. a
+  // league arriving in the background) leaves it as the visitor left it.
+  if (!keep) { $('#side').classList.remove('on'); closeDrawer(); }
+  paintNav();
   view.classList.remove('enter'); void view.offsetWidth; if (!keep) view.classList.add('enter');
   if (h === 'contact') contact(); else if (h === 'rankings') rankings(); else if (h === 'lockin') lockin(); else if (h === 'compare') compare(); else if (h === 'favorites') favorites(); else if (h === 'news') news(); else if (h === 'scoring') scoring();
   else if (h === 'legends') legends(); else if (h === 'durability') durability();
@@ -1739,6 +1748,27 @@ function sharpen(root) {
     big.onload = () => { if (img.isConnected) img.src = hi; };
     big.src = hi;
   });
+}
+// Hero line-up tilt: the portrait under a mouse leans toward it (--rx/--ry,
+// read by the "hero staging" CSS). Mouse only, so touch never gets stuck
+// mid-tilt, and nothing at all under prefers-reduced-motion.
+function heroTilt() {
+  let cur = null, raf = 0, ev = null;
+  const reset = () => { if (cur) { cur.style.removeProperty('--rx'); cur.style.removeProperty('--ry'); cur.style.removeProperty('--lx'); cur.style.removeProperty('--ly'); } cur = null; };
+  const frame = () => {
+    raf = 0; const e = ev, b = e.target.closest?.('.bmp');
+    if (b !== cur) reset();
+    if (!b) return;
+    cur = b;
+    const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    b.style.setProperty('--ry', `${(x * 14).toFixed(2)}deg`); b.style.setProperty('--rx', `${(-y * 10).toFixed(2)}deg`);
+    b.style.setProperty('--lx', `${Math.round((x + 0.5) * 100)}%`); b.style.setProperty('--ly', `${Math.round((y + 0.5) * 100)}%`);
+  };
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || calm()) { reset(); return; }
+    ev = e; if (!raf) raf = requestAnimationFrame(frame);
+  }, { passive: true });
+  document.addEventListener('pointerleave', reset);
 }
 // ---------- motion helpers (CSS in the "motion pass" block of globals.css) ----------
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1901,7 +1931,10 @@ function tooltips() {
   };
   const hide = () => { if (cur) cur.removeAttribute('aria-describedby'); cur = null; box.classList.remove('on'); };
   document.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; const el = e.target.closest('[data-tip]'); if (el !== cur) (el ? show(el) : hide()); });
-  document.addEventListener('focusin', (e) => { const el = e.target.closest?.('[data-tip]'); el ? show(el) : hide(); });
+  // Focus shows a tip only from the keyboard: a tap or click also focuses the
+  // button, and on a phone there is no hover-out to clear it again.
+  document.addEventListener('focusin', (e) => { const el = e.target.closest?.('[data-tip]'); el && e.target.matches(':focus-visible') ? show(el) : hide(); });
+  document.addEventListener('pointerdown', hide);
   document.addEventListener('focusout', hide);
   addEventListener('scroll', hide, { passive: true, capture: true });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
@@ -2053,6 +2086,10 @@ function gsGo(i) {
 }
 function setupSearchDD() {
   const inp = $('#gsearch'); if (!inp) return;
+  // Phones: the full hint doesn't fit beside the header buttons.
+  const narrow = matchMedia('(max-width: 480px)');
+  const hint = () => { inp.placeholder = narrow.matches ? 'Players or teams' :'Filter players or teams'; };
+  hint(); narrow.addEventListener('change', hint);
   document.body.insertAdjacentHTML('beforeend', '<div class="gsr glass" id="gsr" hidden></div>');
   inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-controls', 'gsr'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-expanded', 'false'); inp.autocomplete = 'off';
   inp.addEventListener('input', () => { gsI = 0; gsPaint(); });
@@ -2122,7 +2159,7 @@ function setupKeys() {
       if (!$('#qs').hidden) { closeQS(); return; }
       if (!$('#keys').hidden) { keysHelp(); return; }
       if (openId) { const back = openId; closeDrawer(); view.querySelector(`[data-pid="${back}"][tabindex]`)?.focus(); return; }
-      $('#side').classList.remove('on'); paintNav();
+      if (navOpen()) { closeNav(true); return; }
       if (e.target.id === 'gsearch') e.target.blur();
       return;
     }
@@ -2150,18 +2187,41 @@ function setupKeys() {
 // Wide screens: the sidebar collapses away so tables get the full width; the
 // choice is saved ('sl-nav'). Narrow screens: the same button opens the
 // sidebar over the page, as before.
+// Narrow, the open sidebar is a panel over the page with its own backdrop
+// (#nscrim): a click anywhere outside it, Escape, or any link inside it
+// closes it, and the page underneath keeps its place.
 const narrow = () => matchMedia('(max-width:1000px)').matches;
+const navOpen = () => narrow() && $('#side').classList.contains('on');
 function paintNav() {
   const b = $('#burger'); if (!b) return;
   const shut = narrow() ? !$('#side').classList.contains('on') : document.documentElement.classList.contains('navc');
   b.setAttribute('aria-expanded', String(!shut));
   b.setAttribute('aria-label', shut ? 'Show navigation' : 'Hide navigation');
   b.dataset.tip = `${shut ? 'Show' : 'Hide'} navigation ( [ )`;
+  // Off-screen (narrow and closed), its links leave the tab order.
+  $('#side').inert = narrow() && shut;
+  $('#nscrim')?.classList.toggle('on', narrow() && !shut);
+}
+function openNav() {
+  $('#side').classList.add('on'); paintNav();
+  ($('#side a.on') ?? $('#side a'))?.focus({ preventScroll: true });
+}
+// focus: put focus back on the menu button (Escape, outside click), not after a link.
+function closeNav(focus) {
+  if (!$('#side').classList.contains('on')) return;
+  $('#side').classList.remove('on'); paintNav();
+  if (focus) $('#burger')?.focus({ preventScroll: true });
 }
 function toggleNav() {
-  if (narrow()) $('#side').classList.toggle('on');
-  else { const c = document.documentElement.classList.toggle('navc'); store.set('sl-nav', c ? 'c' : 'o'); }
-  paintNav();
+  if (narrow()) navOpen() ? closeNav(true) : openNav();
+  else { const c = document.documentElement.classList.toggle('navc'); store.set('sl-nav', c ? 'c' : 'o'); paintNav(); }
+}
+function setupNav() {
+  $('#nscrim').onclick = () => closeNav(true);
+  // A link closes it, also one to the page already showing (no hashchange then).
+  $('#side').addEventListener('click', (e) => { if (navOpen() && e.target.closest('a[href^="#"]')) closeNav(false); });
+  // Crossing 1000px switches between the docked column and the overlay.
+  matchMedia('(max-width:1000px)').addEventListener('change', () => { $('#side').classList.remove('on'); paintNav(); });
 }
 
 // ---------- start ----------
@@ -2213,7 +2273,7 @@ export async function start() {
   freshness(); setInterval(freshness, 60e3);
   paintStars();
 
-  tooltips();
+  tooltips(); heroTilt();
   setupKeys(); setupSearchDD();
   setInterval(tick, 30e3);
   $('#scrim').onclick = () => { closeDrawer(); closeLeagues(); };
@@ -2241,7 +2301,7 @@ export async function start() {
     if (e.target.closest('#drawer')) return;
     const r = e.target.closest('[data-pid]'); if (r && !e.target.closest('select,button,a')) openDrawer(+r.dataset.pid);
   });
-  $('#burger').onclick = toggleNav;
+  $('#burger').onclick = toggleNav; setupNav();
   let st; $('#gsearch').oninput = () => { clearTimeout(st); st = setTimeout(() => { const h = location.hash.slice(1); if (!['dashboard', 'rankings', 'legends', 'durability', ''].includes(h)) location.hash = 'rankings'; else route(true); }, 150); };
   window.addEventListener('hashchange', () => leaveThen(() => route(false)));
   route(false);

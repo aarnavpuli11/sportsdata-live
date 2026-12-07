@@ -59,9 +59,10 @@ export const JOBS = {
   async nightly(sql) {
     const r = { ingest: await ingest(sql, { days: 3 }) };
     r.injuries = await pollInjuries(sql, { rank: false });
+    // Bios first: ESPN rosters decide trades and who is still on a team.
+    r.bios = await loadBios(sql).catch((e) => ({ error: String(e.message) }));
     r.rank = await rankRun(sql, { kind: 'nightly' });
     r.photos = await checkPhotos(sql).catch((e) => ({ error: String(e.message) }));
-    r.bios = await loadBios(sql).catch((e) => ({ error: String(e.message) }));
     r.sleeper_ids = await soft(loadSleeperIds(sql));
     r.news_feed = await soft(pollNewsFeed(sql));
     r.signals = await soft(boxSignals(sql, { days: 3 }));

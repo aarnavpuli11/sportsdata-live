@@ -49,17 +49,22 @@ export async function track(sql, job, fn) {
 
 // After loading lines: each player's current team = team in their latest
 // current-season game; active = appeared in a current-season box score.
+// Roster moves (ingest/bios.mjs) win over older games: a trade (team_since)
+// holds until he plays a game on or after that day, and a waived player
+// (inactive_since) comes back only with a game after he was dropped.
 export async function refreshPlayerTeams(sql, season) {
   await sql`
     update core.players p
-    set team_id = l.team_id, is_active = true, updated_at = now()
+    set team_id = l.team_id, is_active = true, inactive_since = null, updated_at = now()
     from (
-      select distinct on (player_id) player_id, team_id
+      select distinct on (player_id) player_id, team_id, game_date
       from core.player_games
       where season = ${season}
       order by player_id, game_date desc
     ) l
-    where p.player_id = l.player_id and (p.team_id is distinct from l.team_id or not p.is_active)`;
+    where p.player_id = l.player_id and (p.team_id is distinct from l.team_id or not p.is_active)
+      and l.game_date >= coalesce(p.team_since, l.game_date)
+      and (p.is_active or l.game_date > coalesce(p.inactive_since, l.game_date - 1))`;
 }
 
 // Rebuild derived tables (form-window sums). Run after any load.

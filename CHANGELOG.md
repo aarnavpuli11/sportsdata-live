@@ -2,7 +2,18 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
-## Unreleased
+## v1.3.0 (2026-12-07)
+
+### Added
+- **Fuller player profiles.** `npm run nba-index` (laptop only; stats.nba.com refuses cloud servers) reads the NBA's player index for official height and weight, country, and the team a player came from when he had no college ("Before the NBA" on the profile and in the Player story). Migration `20261218000000_player_profile_fill.sql`, applied to Supabase.
+- **Roster moves follow ESPN rosters.** The nightly bios job records when a player joined his current team (a trade is not undone by his last box score for the old team) and when he left every roster (waived players stay inactive until they play again). It now runs before the nightly re-rank. Position and jersey come from rosters, not box scores.
+- No-league tiles on the Board are buttons that open the Leagues panel.
+- Hero portraits lean toward the mouse (mouse only, off under reduced motion).
+
+### Changed
+- On narrow screens the open sidebar is an overlay with its own backdrop: a click outside, Escape or any link closes it; off-screen links leave the tab order.
+- Tooltips open on keyboard focus only, so a tap on a phone no longer leaves one stuck open. Shorter search hint on phones.
+- Custom dropdowns position themselves before highlighting an option, so opening one no longer scrolls the page and closes it.
 
 ### Security
 - **Audit (Dec 7):** penetration test of the database, API, admin and browser code; no exploitable issue found. Full record in [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md).

@@ -57,6 +57,7 @@ export const SHELL = `<header class="top">
 </main>
 </div>
 
+<div class="nscrim" id="nscrim"></div>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Player details" aria-hidden="true" inert></aside>
 <aside class="drawer lgp" id="lgpanel" aria-label="Leagues" aria-hidden="true" inert></aside>`;

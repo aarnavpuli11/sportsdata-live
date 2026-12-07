@@ -56,11 +56,14 @@ if (!ready || opt.update) {
   if (!ready && hasBackfill) console.log('  backfill', JSON.stringify(await loadBackfill(sql)));
   const { pollInjuries } = await import('../ingest/injuries.mjs');
   console.log('  injuries', JSON.stringify(await pollInjuries(sql, { rank: false }).catch((e) => ({ error: String(e.message) }))));
-  console.log('  rank', JSON.stringify(await rankRun(sql, { kind: 'manual' })));
   const { checkPhotos } = await import('../ingest/photos.mjs');
   console.log('  photos', JSON.stringify(await checkPhotos(sql, { concurrency: 4 })));
+  // Bios and the NBA player index before ranking: rosters decide who is active.
   const { loadBios } = await import('../ingest/bios.mjs');
   console.log('  bios', JSON.stringify(await loadBios(sql, { concurrency: 4 }).catch((e) => ({ error: String(e.message) }))));
+  const { loadNbaIndex } = await import('../ingest/nba-index.mjs');
+  console.log('  nba-index', JSON.stringify(await loadNbaIndex(sql).catch((e) => ({ error: String(e.message) }))));
+  console.log('  rank', JSON.stringify(await rankRun(sql, { kind: 'manual' })));
   await sql.end();
 }
 
