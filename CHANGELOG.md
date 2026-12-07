@@ -2,6 +2,25 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.4.0 (2026-12-07)
+
+### Changed
+- **Player page redesign.** The full player page is now a dashboard: a hero banner (headshot over a faint team logo, name with a blue rank pill, team, number · position · age · height, a season picker, a My team button and six per-game figures), section tabs (Overview, Game Log, Advanced, Shooting, Splits) and two-column cards in place of the long stack. The older sections (why it moved, FP windows, benchmarks, availability, profile, story, nuggets, news, past seasons) are folded into cards. Navigation and colours are unchanged.
+
+### Added
+- **Shot chart** from the NBA play-by-play (made and missed on a half court, last 10 games or the season) with FG% by area: restricted area, in the paint, mid-range, above the break 3, corner 3.
+- **Performance trend** (PTS, REB, AST, FP or MIN per game, with the season average), **percentile rankings** (all ranked players or the same position), **season summary**, **recent games** with result and TS%, **advanced metrics** (TS%, eFG%, USG%, AST%, AST/TOV, TOV%, 3PA rate, FT rate, FP per minute, each with a percentile) and **season splits** by situation, month and home / away.
+- **Earlier seasons** on the player page: pick any regular season he has on file.
+- **The player drawer** (click a player in any table) shows the same new view in one column, with its own season picker and tabs, in light and dark, on phones and desktops; "Open full page" and the full page's "← Dashboard" are buttons. The headshot keeps its shape at every width (cropped at the sides in narrow cards, never squeezed). The drawer is narrower (560px) with a compact hero: small photo beside the name, season picker in the corner, the six figures in one row.
+- The rank shows once, as a blue "Rank #N" pill beside the name; the jersey number moved into the info line ("No. 1"). The favourite star is now a labelled "Add to My team" / "On My team" button beside the season picker, on the page and in the drawer. The faint team logo stays inside the top of the hero and no longer shows under the stats.
+- The performance trend fills its card, and at mid widths the shot chart keeps its court and area table side by side (FG% only; made-attempted on hover), so the two cards line up without an empty band under the chart.
+- Shot locations are stored per field-goal attempt (`core.player_shots`, migration `20261219000000`), read once per finished game by every scheduled run (live, nightly, backup trigger); a failed feed is retried on the next run. Production was filled with the season so far on release (336 games, 58,934 shots).
+
+### Checked (Dec 7)
+- Per-game averages match NBA.com (Gilgeous-Alexander, Wembanyama, Jokić, Dončić, James, Edwards); 2024-25 Gilgeous-Alexander 32.7 / 5.0 / 6.4, 51.9% FG.
+- Shot zones use NBA.com's own zone edges (paint up to 13.8 ft from the baseline line, corner 3 below 8.8 ft) and agree with stats.nba.com on 2,611 of 2,612 shots tested. Made / attempted shots match every box score.
+- AST% matches the box-score formula on NBA.com's totals; USG% is the same box-score estimate (Basketball-Reference method), about 1 point above NBA.com's tracking-based figure, as the card's note says.
+
 ## v1.3.14 (2026-12-07)
 
 ### Fixed

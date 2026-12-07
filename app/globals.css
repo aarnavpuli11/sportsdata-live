@@ -277,7 +277,7 @@ td .area{height:24px}
 @media(min-width:1001px){.nscrim{display:none}}
 .scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .18s var(--ease);z-index:40}
 .scrim.on{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(680px,100%);background:var(--glass-solid);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-left:1px solid var(--glass-line);box-shadow:inset 1px 0 0 var(--spec);transform:translateX(100%);transition:transform var(--mid) var(--ease),box-shadow var(--mid) var(--ease);z-index:41;overflow-y:auto;overscroll-behavior:contain;will-change:transform}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--glass-solid);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-left:1px solid var(--glass-line);box-shadow:inset 1px 0 0 var(--spec);transform:translateX(100%);transition:transform var(--mid) var(--ease),box-shadow var(--mid) var(--ease);z-index:41;overflow-y:auto;overscroll-behavior:contain;will-change:transform}
 .drawer.on{transform:none;box-shadow:inset 1px 0 0 var(--spec),var(--shadow-lg)}
 .dh{position:sticky;top:0;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--line);padding:16px 20px;display:flex;gap:16px;align-items:center;z-index:2}
 .dh h2{font-size:20px}.dh small{color:var(--mute);font:12px var(--mono)}
@@ -1334,3 +1334,242 @@ button.pfr:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
    needs a keyboard, gives its room to the search field on touch screens. */
 @media(max-width:420px){.logo{font-size:0;gap:0;min-width:44px;justify-content:center}.top{gap:10px}}
 @media(max-width:420px) and (pointer:coarse){.qsk{display:none}.srch{padding-right:14px}}
+
+/* ---------- player page (v1.4.0): hero banner, section tabs, dashboard cards ----------
+   Only the full player page (#player-ID); the drawer keeps its own layout.
+   Same surfaces, hairlines and monochrome accents as the rest of the site. */
+.ppback{margin:0 0 12px}
+.pdh .btn,.ppback{gap:6px}
+.pp{display:grid;gap:16px;container:pp/inline-size}
+/* hero */
+.pph{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(200px,28%) minmax(0,1fr) auto;grid-template-areas:'img tx tx' 'img in st';grid-template-rows:1fr auto;column-gap:20px;min-height:272px;border-radius:16px;border:1px solid var(--edge);background:var(--surface);background-image:var(--sheen);box-shadow:inset 0 1px 0 var(--spec),var(--edge-lo),var(--surf)}
+.pphbg{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70% 120% at 12% 100%,rgba(255,255,255,.07),transparent 60%),radial-gradient(50% 80% at 100% 0%,rgba(255,255,255,.035),transparent 70%)}
+.pphbg .tlogo{position:absolute;left:-40px;top:50%;transform:translateY(-50%) rotate(-8deg);opacity:.07;filter:grayscale(1) contrast(1.2)}
+:root[data-theme=light] .pphbg{background:radial-gradient(70% 120% at 12% 100%,rgba(10,11,13,.05),transparent 60%)}
+:root[data-theme=light] .pphbg .tlogo{opacity:.06}
+.pphimg{grid-area:img;align-self:end;display:flex;justify-content:center;height:100%;min-height:0;position:relative}
+.pphi{display:block;flex:none;height:256px;width:100%;max-width:350px;object-fit:cover;object-position:50% 0;margin-top:16px;filter:contrast(1.05) saturate(1.04) drop-shadow(0 0 1px rgba(220,230,255,.45)) drop-shadow(0 18px 30px rgba(0,0,0,.55))}
+:root[data-theme=light] .pphi{filter:drop-shadow(0 12px 22px rgba(15,18,24,.2))}
+.pphn{display:grid;place-items:center;width:160px;height:160px;margin:24px auto;border-radius:999px;background:var(--tile-hov);border:1px solid var(--edge);font:600 56px var(--font-text),sans-serif;color:var(--mute)}
+.pphtx{grid-area:tx;padding:28px 260px 0 0;align-self:end}
+.pphpk{position:absolute;top:20px;right:20px;z-index:1}
+.pphin{grid-area:in;padding:0 0 24px;align-self:end}
+.ppl{margin:0 0 6px;font:500 11px/16px var(--font-text),sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.pph h1{font:600 clamp(28px,3.4vw,44px)/1.04 var(--font-text),sans-serif;letter-spacing:-.025em;text-wrap:balance}
+.ppno{color:var(--faint);font-weight:500}
+/* rest-of-season rank, once, beside the name */
+.pph h1{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;row-gap:10px}
+.pprk{display:inline-flex;align-items:center;flex:none;height:28px;padding:0 12px;border-radius:999px;font:600 14px/1 var(--mono);letter-spacing:0;white-space:nowrap;color:var(--blue-ink);background:color-mix(in srgb,var(--blue) 15%,transparent);border:1px solid var(--blue-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.pprk.no{color:var(--mute);background:var(--tile);border-color:var(--line2)}
+/* favourite: a labelled button beside the season picker */
+.pphpk{display:flex;align-items:center;gap:8px}
+.pfav{flex:none;height:36px;padding:0 14px;gap:8px;font-size:13px;white-space:nowrap}
+.pfav span{white-space:nowrap}
+.pfav .pfs{font-size:18px;line-height:1;color:var(--faint);transition:color var(--fast) var(--ease),transform var(--fast) var(--ease)}
+.pfav:hover .pfs{color:var(--sec)}
+.pfav.on .pfs{color:var(--q)}
+.pfav .pfo,.pfav.on .pfa{display:none}
+.pfav.on .pfo{display:inline}
+@media(prefers-reduced-motion:no-preference){.pfav:active .pfs{transform:scale(1.2)}}
+.ppteam{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:15px;color:var(--ink)}
+.ppteam span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppmeta{display:flex;flex-wrap:wrap;margin:8px 0 0;color:var(--sec);font-size:14px}
+.ppmeta span+span::before{content:"";display:inline-block;width:1px;height:14px;background:var(--line2);margin:0 12px;vertical-align:-2px}
+.pprow{margin-top:14px;gap:8px;align-items:center}
+.pprow .bd{margin:0}
+.pphpk .dd .ddb{min-width:220px}
+.ppstat{grid-area:st;display:flex;margin:0;padding:0 20px 28px 0;align-self:end}
+.ppstat div{padding:0 16px;text-align:center;border-left:1px solid var(--line2)}
+.ppstat div:first-child{border-left:0}
+.ppstat dd{margin:0;font:600 24px/1.1 var(--mono);letter-spacing:-.02em;color:var(--ink);text-align:center}
+.ppstat dt{margin-top:4px;font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* section tabs */
+.ppt{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);position:sticky;top:56px;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.ppts{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto}
+.ppts button{position:relative;background:none;border:0;height:44px;padding:0 14px;color:var(--mute);font-weight:500;font-size:14px;cursor:pointer;white-space:nowrap;transition:color var(--fast) var(--ease)}
+.ppts button:hover{color:var(--ink)}
+.ppts button.on{color:var(--ink)}
+.ppts button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--ink)}
+.ppt .xbar{flex:none}
+/* dashboard rows */
+.ppbody{display:grid;gap:16px}
+.pprow2{display:grid;gap:16px;grid-template-columns:var(--cols)}
+.pprow2>*{min-width:0}
+.ppc{display:flex;flex-direction:column;padding:18px 20px}
+.ppch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.ppch h3{font-size:16px;font-weight:600;letter-spacing:-.01em;margin:0}
+.ppch p{margin:3px 0 0;color:var(--mute);font-size:12px}
+.ppch .seg{flex:none}
+.ppch .seg button{height:26px;font-size:12px;padding:0 10px}
+.pph4{margin:14px 0 8px;font-size:13px;font-weight:500;color:var(--sec)}
+.pph4:first-child{margin-top:0}
+.ppc .win{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+.ppc .mute{margin:0}
+.pptw{overflow-x:auto;margin:0 -4px}
+.pptw table{min-width:100%}
+.ppc td,.ppc th{font-variant-numeric:tabular-nums}
+.ppc th{background:transparent;position:static}
+/* trend */
+/* the chart fills its card: when the card next to it (shot chart) is taller, the
+   chart grows instead of leaving empty space under it */
+.ppfig{position:relative;flex:1 1 auto;min-height:240px;height:auto;color:var(--ink)}
+.ppfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ppgrid{stroke:var(--line);stroke-width:1}
+.ppax{fill:var(--mute);font-size:11px}
+.ppline{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ppdot{fill:var(--surface);stroke:currentColor;stroke-width:1.5}
+.ppdot.hl{fill:currentColor}
+.ppavg{stroke:var(--mute);stroke-width:1;stroke-dasharray:4 4}
+.ppbadge rect{fill:var(--card2);stroke:var(--line2)}
+.ppbadge text{fill:var(--ink);font-size:11px}
+/* shot chart */
+.ppshot{container:shot/inline-size}
+.ppsc{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+/* mid widths: court and a slim table (zone, FG%) stay side by side, so the
+   card is about as tall as the trend chart next to it; stacked on phones */
+@container shot (max-width:600px){
+  .ppsc{grid-template-columns:minmax(0,1fr) auto!important;gap:12px}
+  .ppzone{padding:2px 10px}
+  .ppzone td{height:28px;font-size:12px}
+  .ppzone td:nth-child(2),.ppzone .ppzb{display:none}
+}
+@container shot (max-width:400px){
+  .ppsc{grid-template-columns:minmax(0,1fr)!important}
+  .ppzone td{height:32px;font-size:13px}
+  .ppzone td:nth-child(2),.ppzone .ppzb{display:table-cell}
+}
+.ppcourt{width:100%;max-width:520px;justify-self:center}
+.ppcourt svg{display:block;width:100%;height:auto;border-radius:10px;background:var(--tile)}
+.ppcourt .crt *{fill:none;stroke:var(--mute);stroke-opacity:.55;stroke-width:2.5}
+.ppcourt .mk{fill:var(--up);fill-opacity:.8;stroke:var(--bg);stroke-width:1}
+.ppcourt .ms{stroke:var(--dn);stroke-width:2;stroke-linecap:round;opacity:.75}
+.pplgs{display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--sec)}
+.pplg{display:inline-flex;align-items:center;gap:6px}
+.pplg i.mk{width:8px;height:8px;border-radius:99px;background:var(--up)}
+.pplg i.ms{font-style:normal;color:var(--dn);font-weight:600}
+.ppzone{border:1px solid var(--line);border-radius:12px;padding:4px 12px;background:var(--tile)}
+.ppzone caption{text-align:left;font-size:13px;font-weight:600;padding:8px 0 4px}
+.ppzone td{height:32px;padding:0 4px;font-size:13px}
+.ppzone tr.tot td{font-weight:600;border-bottom:0}
+.ppzb{width:56px}
+.ppzb span{display:block;height:4px;border-radius:4px;background:var(--sec)}
+.ppshot.big .ppsc{grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr)}
+.ppmini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.ppmini div{background:var(--tile);border:1px solid var(--edge);border-radius:12px;padding:10px 12px}
+.ppmini.six{grid-template-columns:repeat(6,minmax(0,1fr));margin:0 0 4px}
+.ppbsub{margin:-6px 0 2px!important;font-size:11px}
+.ppmini small{display:block;color:var(--mute);font-size:12px}.ppmini b{display:block;font-size:20px;font-weight:600;text-align:left}
+/* percentile bars */
+.ppbars{display:grid;gap:10px}
+.ppbar{display:grid;grid-template-columns:minmax(120px,38%) minmax(0,1fr) 48px;align-items:center;gap:12px;font-size:14px}
+.ppbar b{font-size:13px;font-weight:600}
+.ppbt{display:block;height:10px;border-radius:999px;background:var(--tile-hov);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.ppbt span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--faint),var(--ink));transition:width var(--mid) var(--ease)}
+.ppbt.sm{height:6px;width:96px;display:inline-block;vertical-align:middle;margin-right:10px}
+/* season summary */
+.ppsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ppsum div{padding:12px 8px;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ppsum div:nth-child(4n){border-right:0}
+.ppsum div:nth-last-child(-n+4){border-bottom:0}
+.ppsum b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em;text-align:center}
+.ppsum small{display:block;margin-top:2px;font-size:11px;color:var(--mute)}
+.ppfoot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 0;font-size:13px;color:var(--sec)}
+.ppfoot b{color:var(--ink);font-weight:500;text-align:left}
+.ppfoot .bd{margin:0}
+/* tables */
+.res{font:600 12px var(--mono)}.res.w{color:var(--up)}.res.l{color:var(--dn)}
+.ppopp{display:inline-flex;align-items:center;gap:6px}
+.ppadv td{height:34px;font-size:13px}
+.ppadv td:last-child b{font-size:12px;font-weight:600}
+.ppsp tr.ovr td{background:var(--tile-hov);font-weight:600}
+.ppsp tr.ovr td:first-child{border-radius:8px 0 0 8px}.ppsp tr.ovr td:last-child{border-radius:0 8px 8px 0}
+.ppc .tw{border-radius:12px}
+.pprof>section+section{margin-top:16px}
+.pprof>section:first-child>h3:first-child{display:none}
+.pprof h3{font-size:13px;font-weight:500;color:var(--sec);margin-bottom:8px}
+.ppnews{display:grid;gap:8px}
+/* narrower content: one column; the hero stacks */
+@container pp (max-width:1080px){
+  .pph{grid-template-columns:minmax(160px,32%) minmax(0,1fr);grid-template-areas:'img tx' 'img in' 'st st';grid-template-rows:1fr auto auto}
+  .pphtx{padding:64px 20px 0 0}
+  .ppstat{justify-content:space-between;padding:16px 20px 20px;border-top:1px solid var(--line)}
+}
+@container pp (max-width:760px){
+  .ppt{flex-wrap:wrap;column-gap:0}
+  .ppts{width:100%}
+  .ppt .xbar{width:100%;padding:8px 0}
+}
+@container pp (max-width:880px){
+  .pprow2{grid-template-columns:minmax(0,1fr)!important}
+  .ppshot.big .ppsc,.ppsc{grid-template-columns:minmax(0,1fr)}
+  .ppmini.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container pp (max-width:620px){
+  .pph{grid-template-columns:minmax(0,1fr);grid-template-areas:'tx' 'in' 'pk' 'st';grid-template-rows:auto;min-height:0}
+  .pphimg{position:absolute;right:-8px;top:0;height:140px;z-index:-1;opacity:.9;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+  .pphi{height:140px;width:auto;max-width:none;aspect-ratio:1040/760;margin:0}
+  .pphbg{grid-area:1/1/4/-1;overflow:hidden}
+  .pphpk .dd{flex:1 1 auto}
+  .pphn{display:none}
+  .pphtx{padding:20px 38% 0 20px}
+  .pphin{padding:0 20px 16px}
+  .pphpk{position:static;grid-area:pk;padding:0 20px 16px}
+  .pphpk .dd .ddb{min-width:0;width:100%}
+  .ppstat{padding:16px 20px 20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}
+  .ppstat div:nth-child(4){border-left:0}
+  .ppstat dd{font-size:20px}
+  .ppt{flex-wrap:wrap;gap:0;position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .ppteam{padding-right:34%}
+  .ppt .xbar{width:100%;padding:6px 0 8px}
+  .ppsum{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ppsum div:nth-child(4n){border-right:1px solid var(--line)}.ppsum div:nth-child(3n){border-right:0}
+  .ppsum div:nth-last-child(-n+4){border-bottom:1px solid var(--line)}.ppsum div:nth-last-child(-n+3){border-bottom:0}
+  .ppbar{grid-template-columns:minmax(0,1fr) 90px 40px;font-size:13px}
+  .ppmini.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ppch{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){.ppbt span{transition:none}}
+/* the drawer shows the same player view in one column (v1.4.0) */
+.pdh{justify-content:space-between;height:56px;padding:0 12px 0 16px;gap:12px}
+.pdh .btn{text-decoration:none}
+.pdw{padding:16px 16px 32px}
+.drawer .ppt{top:56px;background:var(--glass-solid)}
+.drawer .ppback{display:none}
+/* compact hero in the drawer: small photo beside the name, season picker in
+   the corner, the six figures in one slim row (v1.4.0) */
+.drawer .pph{grid-template-columns:128px minmax(0,1fr);grid-template-areas:'img pk' 'img tx' 'img in' 'st st';grid-template-rows:auto auto 1fr auto;column-gap:16px;min-height:0}
+.drawer .pphimg{position:relative;right:auto;top:auto;height:auto;z-index:auto;opacity:1;-webkit-mask-image:none;mask-image:none;align-self:end}
+.drawer .pphi{height:150px;width:128px;max-width:none;aspect-ratio:auto;margin:14px 0 0;object-fit:cover;object-position:50% 0}
+.drawer .pphn{display:grid;width:88px;height:88px;margin:18px auto;font-size:30px}
+.drawer .pphpk{position:static;grid-area:pk;justify-self:end;padding:12px 12px 0 0}
+.drawer .pphpk .dd .ddb{min-width:0;width:auto;height:30px;font-size:12px}
+.drawer .pphbg{grid-area:1/1/4/-1;overflow:hidden}
+.drawer .pphpk .dd{flex:none}
+.drawer .pfav{height:30px;padding:0 12px;font-size:12px}
+.drawer .pprk{height:24px;font-size:12px;padding:0 10px}
+.drawer .ppl{display:none}
+.drawer .pphtx{padding:2px 12px 0 0;align-self:start}
+.drawer .pph h1{font-size:24px}
+.drawer .pphin{padding:0 12px 14px 0;align-self:start}
+.drawer .ppteam{margin-top:8px;font-size:14px;padding-right:0}
+.drawer .ppmeta{margin-top:4px;font-size:13px}
+.drawer .ppmeta span+span::before{margin:0 8px}
+.drawer .pprow{margin-top:8px}
+.drawer .ppstat{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));row-gap:10px;padding:12px 6px 14px;border-top:1px solid var(--line)}
+.drawer .ppstat div{padding:0 4px;border-left:1px solid var(--line2)}
+.drawer .ppstat div:first-child{border-left:0}
+.drawer .ppstat dd{font-size:17px}
+.drawer .ppstat dt{font-size:10px}
+@container pp (max-width:520px){
+  .drawer .pph{grid-template-columns:104px minmax(0,1fr)}
+  .drawer .pphi{width:104px;height:124px}
+  .drawer .pph h1{font-size:21px}
+  .drawer .ppstat{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .drawer .pph{grid-template-areas:'pk pk' 'img tx' 'img in' 'st st'}
+  .drawer .pphpk{justify-self:stretch;padding:12px 12px 4px}
+  .drawer .pphpk .dd{flex:1 1 auto;min-width:0}
+  .drawer .pphpk .dd .ddb{width:100%}
+  .drawer .pphtx{padding-top:12px}
+  .pfav .pfadd{display:none}
+  .drawer .ppstat div:nth-child(4){border-left:0}
+}

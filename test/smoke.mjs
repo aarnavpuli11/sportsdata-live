@@ -59,8 +59,25 @@ try {
         or sum(l.pts) filter (where l.team_id <> g.home_team_id) <> g.away_score`;
   assert.equal(bad.length, 0, 'player points add up to the final score');
 
+  // Shot locations (play-by-play): every finished game read, and each
+  // player's made / attempted shots match his box score (a stray stat fix
+  // between the two feeds is allowed, at most 1% of lines).
+  assert.equal(d.shots.failed, 0, 'play-by-play feeds read');
+  const [sh] = await sql`
+    select (select count(*) from core.games where status = 3 and shots_at is null)::int unread,
+           (select count(*) from core.player_shots)::int shots,
+           (select count(*) from core.player_games where played)::int played,
+           (select count(*) from core.player_games l
+              left join (select game_id, player_id, count(*) fga, count(*) filter (where made) fgm from core.player_shots group by 1, 2) s using (game_id, player_id)
+              where l.played and (coalesce(s.fga, 0) <> l.fga or coalesce(s.fgm, 0) <> l.fgm))::int off`;
+  console.log('shots', sh);
+  assert.equal(sh.unread, 0, 'every finished game has its shots read');
+  assert.ok(sh.shots > c.finals * 120, 'about 170 shots a game');
+  assert.ok(sh.off <= sh.played * 0.01, `shots match box scores (${sh.off} of ${sh.played} lines off)`);
+
   // Re-running is idempotent.
   const again = await ingest(sql, { days: 1 });
+  assert.equal(again.shots.games, 0, 'play-by-play is read once per game');
   const [{ n }] = await sql`select count(*)::int n from core.player_games`;
   assert.equal(n, c.lines, 'rerun adds no duplicate rows');
   console.log('rerun ok', again.boxscores, 'box scores re-checked');
@@ -234,6 +251,20 @@ try {
   const lebron = await buildPlayer(2544);
   assert.equal(lebron.bio.born, '1984-12-30', 'LeBron birth date');
   assert.deepEqual(lebron.bio.draft, { y: 2003, r: 1, p: 1, t: 'CLE' }, 'LeBron draft');
+  // Player page: seasons on file, scores on the log, shots and usage.
+  assert.equal(lebron.seasons[0], lebron.cur, 'season list, current first');
+  const lp = lebron.log.find((a) => a[4]);
+  if (lp) assert.ok(Number.isInteger(lp[24]) && Number.isInteger(lp[25]) && lp[26] > 0, 'log rows carry the score and opponent id');
+  const lshots = Object.values(lebron.shots ?? {}).flat();
+  const lfga = lebron.log.filter((a) => a[4] && a[6] === 'regular').reduce((t, a) => t + a[10], 0);
+  assert.ok(Math.abs(lshots.length - lfga) <= 2, `LeBron's shots on the chart (${lshots.length}) match his FGA (${lfga})`);
+  if (lebron.adv) assert.ok(lebron.adv.usg > 5 && lebron.adv.usg < 50 && lebron.adv.pool > 100, 'usage rate: ' + JSON.stringify(lebron.adv));
+  if (lebron.seasons.length > 3) {  // with the career backfill loaded
+    const old = await buildPlayer(2544, lebron.seasons[3]);
+    assert.equal(old.season, lebron.seasons[3], 'an earlier season is served');
+    assert.equal(old.adv, null, 'no usage for past seasons');
+  }
+  assert.equal((await buildPlayer(2544, '1999-00')).season, lebron.cur, 'a season he has no games in falls back to the current one');
   const [{ n: undrafted }] = await asAnonBio((tx) => tx`select count(*)::int n from public.players where is_active and draft_checked and draft_year is null`);
   console.log('bios ok', { ...nightly.bios, unmatched: nightly.bios.unmatched.length, undrafted }, lebron.bio);
 
@@ -246,6 +277,9 @@ try {
   await assert.rejects(asAnon((tx) => tx`select 1 from core.player_windows limit 1`), /permission denied/, 'anon cannot read core windows');
   await assert.rejects(asAnon((tx) => tx`select core.refresh_derived()`), /permission denied/, 'anon cannot trigger refresh');
   await assert.rejects(asAnon((tx) => tx`select 1 from core.player_games limit 1`), /permission denied/, 'anon cannot read core');
+  const [ps] = await asAnon((tx) => tx`select count(*)::int n from public.player_shots`);
+  assert.ok(ps.n > 0, 'anon reads the shot view');
+  await assert.rejects(asAnon((tx) => tx`select 1 from core.player_shots limit 1`), /permission denied/, 'anon cannot read core shots');
   await assert.rejects(asAnon((tx) => tx`insert into public.teams values (1,'X','X','X')`), /permission denied|cannot insert/, 'anon cannot write');
   await assert.rejects(asAnon((tx) => tx`select 1 from core.ingest_runs limit 1`), /permission denied/, 'anon cannot read job log');
   await assert.rejects(asAnon((tx) => tx`select 1 from core.ranking_inputs limit 1`), /permission denied/, 'anon cannot read raw ranking tables');

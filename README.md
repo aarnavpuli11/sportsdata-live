@@ -1,4 +1,4 @@
-# SportsData Live
+﻿# SportsData Live
 
 (Renamed from StatLine Live on Dec 6, 2026. Code identifiers such as the `sl-` browser storage keys keep the old prefix so visitors' saved settings survive.)
 
@@ -199,6 +199,25 @@ npm test
 - Preseason and All-Star games are not stored. The NBA Cup final is stored as `cup_final` and will be left out of projections. Cup group and knockout games count as regular season.
 - Backfill rows have no technical fouls (stats.nba.com game logs don't include them) and no DNP rows.
 - The official injury report PDFs are read with `unpdf`; column positions come from the header row on page 1.
+
+## Player page redesign (v1.4.0, Dec 7)
+
+The full player page (`#player-ID`) is a dashboard; the player drawer renders the same view in one column (`fillPage` / `loadView` in `app/board/ui.mjs`, one state for the page and one for the drawer). Navigation, sidebar and site colours are unchanged.
+
+| Where | What |
+|---|---|
+| `app/board/ui.mjs` (`pageHead`, `pageTabs`, `pageBody`, `fillPage`, `loadPage`) | Hero banner: NBA headshot cut-out over a faint grayscale team logo, "NBA player profile" label, name + jersey number, team, Position · Age · Height, status / rank / Δ / star, a season picker (current season first, then every regular season he has on file) and six per-game figures (PPG, RPG, APG, FG%, TS%, FP/G). Section tabs: **Overview**, **Game Log**, **Advanced**, **Shooting**, **Splits** (← → move between them); copy / CSV / snapshot sit at the right of the tab bar. |
+| same | Overview cards, two per row: Performance trend (per game PTS / REB / AST / FP / MIN with the season average) · Shot chart · Percentile rankings (all ranked players or the same position group) · Season summary · Recent games (last 6, result and TS%) · Advanced metrics · Season splits (by situation, by month, home / away) · then the older sections folded into cards: Fantasy outlook (why it moved, FP windows), Availability & benchmarks, Profile (bio, story, nuggets), News. Game Log: the full log with Result and TS%, plus the last-15 bars. Advanced: metrics, percentiles, outlook, availability. Shooting: the chart large plus a shooting profile (shot mix by zone). Splits: splits plus past seasons. |
+| `lib/shots.mjs`, `ingest/run.mjs` (`loadShots`), migration `20261219000000_player_shots.sql` | Shot locations from the NBA CDN play-by-play (`playbyplay_{gameId}.json`), read once per finished game after its box score (`core.games.shots_at`), into `core.player_shots` (published as `public.player_shots`). Zones (restricted area, paint, mid-range, corner 3, above the break 3) come from the coordinates by the court's lines, since the feed no longer labels them. From 2026-27 on only: the career backfill has no shot spots. |
+| `lib/server/board.mjs` (`buildPlayer`), `/api/player/[id]?season=` | Adds the season list, any earlier season's log, each game's score and opponent id, whether he started, the season's shots, and usage / assist rate (USG%, AST%) with their percentile among ranked players. |
+
+What each number is, and what is not available:
+- Percentiles compare the players the rankings count (5+ games, 15+ MPG) this season; for an earlier season the card says so instead. TOV% is ranked the other way round (fewer turnovers = higher).
+- Shot zones (`lib/shots.mjs`) follow stats.nba.com's SHOT_ZONE_BASIC edges, fitted on 2,612 shots (2,611 agree).
+- USG% is the box-score estimate (Basketball-Reference method); NBA.com's tracking-based USG% reads about 1 point lower.
+- USG% and AST% use team totals from the box scores, so they are current-season only (earlier seasons hold only players still active, so their team totals are incomplete).
+- BPM and VORP are not computed (they need league-wide play-by-play models); the "impact" slots use FP/G, rest-of-season value and FP per minute instead.
+- Season figures on the page come from the picked season's regular-season box scores; rank, value, news and the rolling windows are always the current season.
 
 ## Keep building with Claude Code
 Open a terminal in this folder and run `claude`. It reads `CLAUDE.md` (decisions + build steps) and `SPEC.md` (the full plan).
