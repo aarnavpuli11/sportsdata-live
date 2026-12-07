@@ -844,10 +844,13 @@ const ago = (at) => { const ms = Date.now() - Date.parse(at); if (!Number.isFini
 const more = (href, label) => href ? `<a class="vall" href="${href}">${label} ${dic('arrow', 14)}</a>` : `<span class="vall off" aria-disabled="true"${tipText(NOLEAGUE)}>${label} ${dic('arrow', 14)}</span>`;
 const nol = (msg) => `<div class="nol">${dic('link', 20)}<b>No league connected</b><span>${msg}</span>${lgOpenBtn()}</div>`;
 function bmwHero() {
-  // Collage: the top three ranked players' NBA headshots, hot-linked like everywhere else.
+  // Hero art: the top three ranked players' NBA headshot cut-outs (hot-linked
+  // like everywhere else), chest-up over a dark spotlight. One clickable
+  // container per player (.hxp, slot hxp0 = #1 centre, hxp1 = #2 left,
+  // hxp2 = #3 right) holding only the cut-out; data-open opens the profile.
   const top = R.filter((x) => x.n.eligible).sort((a, b) => a.nRank - b.nRank).slice(0, 3);
-  const shots = HEADSHOTS ? top.filter((x) => x.p.photo !== false).map((x, i) => `<button type="button" class="bmp bmp${i}" data-open="${x.p.id}" aria-label="${esc(x.p.name)}, ranked ${x.nRank}: open profile"><span class="bmn" aria-hidden="true">${x.nRank}</span><img src="${shot(x.p)}" data-hi="${shot(x.p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><img class="bmk" src="${shot(x.p)}" data-hi="${shot(x.p, true)}" alt="" aria-hidden="true" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><span class="bmtag" aria-hidden="true"><b>${esc(x.p.name.split(' ').slice(-1)[0])}</b><small>#${x.nRank} · ${f1(x.W.Season)}</small></span></button>`).join('') : '';
-  return `<section class="bmw" aria-labelledby="bmw-h"><div class="bmt"><p class="bml">Fantasy basketball</p><h1 id="bmw-h">Build. Manage. Win.</h1><p class="bms">Rest-of-season rankings under your own points rules, moved by injury reports and beat writers. Star players to build your team.</p><div class="row"><a class="btn pri" href="#favorites">My Team ${dic('arrow', 16)}</a><a class="btn" href="#rankings">Player Rankings</a></div></div><div class="bmc" aria-label="Top ranked players">${shots}</div></section>`;
+  const shots = HEADSHOTS ? top.map((x, i) => x.p.photo === false ? '' : `<button type="button" class="hxp hxp${i}" data-open="${x.p.id}" data-rank="${x.nRank}" aria-label="${esc(x.p.name)}, ranked ${x.nRank}: open profile"><img class="hxi" src="${shot(x.p)}" data-hi="${shot(x.p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></button>`).join('') : '';
+  return `<section class="bmw" aria-labelledby="bmw-h"><div class="bmt"><p class="bml">Fantasy basketball</p><h1 id="bmw-h">Build. Manage. Win.</h1><p class="bms">Rest-of-season rankings under your own points rules, moved by injury reports and beat writers. Star players to build your team.</p><div class="row"><a class="btn pri" href="#favorites">My Team ${dic('arrow', 16)}</a><a class="btn" href="#rankings">Player Rankings</a></div></div><div class="hx" aria-label="Top ranked players"><div class="hxfx" aria-hidden="true"></div>${shots}<div class="hxlt" aria-hidden="true"></div></div></section>`;
 }
 // ---------- connected leagues (lib/league.mjs, /api/league) ----------
 // Sleeper (by username) and public ESPN leagues, saved in this browser only

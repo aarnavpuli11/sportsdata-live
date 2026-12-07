@@ -1161,6 +1161,170 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
   .bmp.bmp0{width:64cqi}
 }
 
+/* =====================================================================
+   hero polish (v1.3.6): crisper rank numerals, a bigger podium that fills
+   the card's height, a brighter glass rim. Overrides the block above.
+   ===================================================================== */
+/* rank numerals: a crisp light outline, a faint top-lit fill and a soft
+   glow, so 2 / 1 / 3 read clearly against the dark glass */
+.bmn{color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.5);background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 70%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 12px rgba(214,224,255,.2)) drop-shadow(0 0 2px rgba(255,255,255,.12))}
+.bmp:hover .bmn,.bmp:focus-visible .bmn{-webkit-text-stroke-color:rgba(255,255,255,.72)}
+:root[data-theme=light] .bmn{-webkit-text-stroke:1.5px rgba(10,11,13,.42);background:linear-gradient(180deg,rgba(10,11,13,.1),rgba(10,11,13,.02) 70%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 1px 0 rgba(255,255,255,.9))}
+:root[data-theme=light] .bmp:hover .bmn,:root[data-theme=light] .bmp:focus-visible .bmn{-webkit-text-stroke-color:rgba(10,11,13,.6)}
+
+/* glass rim: a brighter hairline, a lit top edge and a faint lower edge */
+.bmw{border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.03),inset 0 -1px 0 rgba(255,255,255,.05),0 24px 60px -24px rgba(0,0,0,.7)}
+:root[data-theme=light] .bmw{border-color:rgba(10,11,13,.11);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(10,11,13,.04),0 20px 50px -26px rgba(15,18,24,.28)}
+/* name pills: a touch more solid so they stay sharp over the fade */
+.bmtag{background:rgba(16,17,21,.78);border-color:rgba(255,255,255,.16)}
+:root[data-theme=light] .bmtag{background:rgba(255,255,255,.88);border-color:rgba(10,11,13,.12)}
+
+/* a bigger, tighter podium: portraits fill the card's height, sides tuck
+   in further behind #1 */
+@media(min-width:1101px){
+  .bmc{padding-top:6px}
+  .bmp{width:min(450px,62cqi);margin:0 max(-17cqi,-120px)}
+  .bmp.bmp0{width:min(540px,76cqi)}
+  .bmp0 .bmn{top:9%}
+  .bmp2 .bmn{right:24%}
+}
+@media(min-width:768px) and (max-width:1100px){
+  .bmc{padding-top:6px}
+  .bmp{width:64cqi;margin:0 -19cqi}
+  .bmp.bmp0{width:80cqi}
+  .bmp0 .bmn{top:4%}
+}
+@media(max-width:767px){
+  .bmc{padding-top:4px}
+  .bmp{width:58cqi;margin:0 -15cqi}
+  .bmp.bmp0{width:70cqi}
+  .bmn{-webkit-text-stroke-width:1.2px}
+}
+
+/* rim + sheen: a crisp light hairline with a soft ambient glow above the
+   card, and a curved light sweep across the right side behind the podium */
+.bmw{border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.03),inset 0 -1px 0 rgba(255,255,255,.05),0 -10px 40px -18px rgba(220,228,255,.16),0 0 0 1px rgba(255,255,255,.02),0 24px 60px -24px rgba(0,0,0,.7)}
+.bmw::before{background:radial-gradient(130% 150% at 100% 100%,transparent 60%,rgba(255,255,255,.07) 63%,rgba(255,255,255,.015) 66%,transparent 70%),linear-gradient(118deg,transparent 52%,rgba(255,255,255,.035) 64%,transparent 80%),radial-gradient(70% 120% at 78% 100%,rgba(255,255,255,.07),transparent 70%),var(--arch) center/cover no-repeat}
+:root[data-theme=light] .bmw{border-color:rgba(10,11,13,.12);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(10,11,13,.04),0 -8px 30px -18px rgba(255,255,255,.9),0 20px 50px -26px rgba(15,18,24,.28)}
+:root[data-theme=light] .bmw::before{background:radial-gradient(130% 150% at 100% 100%,transparent 60%,rgba(255,255,255,.75) 63%,rgba(255,255,255,.2) 66%,transparent 70%),linear-gradient(118deg,transparent 52%,rgba(255,255,255,.4) 64%,transparent 80%),radial-gradient(70% 120% at 78% 100%,rgba(10,11,13,.05),transparent 70%),var(--arch) center/cover no-repeat}
+/* higher-contrast portraits (dark theme; light keeps its own shadows) */
+:root:not([data-theme=light]) .bmc .bmp img:not(.bmk){filter:contrast(1.07) saturate(1.06) brightness(1.03)}
+/* slightly larger portraits on desktop */
+@media(min-width:1101px){
+  .bmp{width:min(470px,64cqi);margin:0 max(-18cqi,-128px)}
+  .bmp.bmp0{width:min(560px,78cqi)}
+}
+/* name pills stay on one line at every size; on a narrow podium the #1
+   pill rides higher, so the three never touch */
+@container (max-width:560px){
+  .bmtag{flex-direction:row;align-items:baseline;gap:5px;padding:4px 10px;border-radius:999px;line-height:1.2;bottom:8px}
+  .bmtag b{font-size:12px}.bmtag small{font-size:10.5px}
+  .bmp0 .bmtag{bottom:36px}
+}
+@media(max-width:767px){
+  .bmtag{gap:4px;padding:3px 8px}
+  .bmtag b{font-size:11.5px}.bmtag small{font-size:9.5px}
+  .bmp1 .bmtag{left:58%}.bmp2 .bmtag{left:42%}
+}
+/* no bottom wash: the cutouts and pills sit cleanly on the card's base
+   (portraits end flush with the card's bottom edge) */
+.bmp img,.bmc .bmp img{-webkit-mask-image:none;mask-image:none}
+.bmc .bmp img.bmk{-webkit-mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%);mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%)}
+.bmw::after,.bmc::after,.bmp::after,:root[data-theme=light] .bmw::after,:root[data-theme=light] .bmc::after,:root[data-theme=light] .bmp::after{content:none}
+/* stacking: one shared order for the whole podium. The tilt moves from the
+   buttons to the photos, so the buttons no longer form their own layers and
+   every part can be ordered across players: all rank numerals at the back,
+   #2 and #3 in the middle, #1 in front, all name pills on top. */
+.bmc .bmp,.bmc .bmp:is(.bmp0,.bmp1,.bmp2,:hover,:focus-visible,:active){z-index:auto;transform:none;filter:none}
+.bmc .bmp img{position:relative;transform:perspective(1000px) translate3d(0,var(--ty),var(--z)) scale(var(--s)) rotateX(var(--rx)) rotateY(var(--ry));transform-origin:50% 100%;transition:transform .2s cubic-bezier(.22,1,.36,1)}
+.bmc .bmp img.bmk{position:absolute}
+.bmc .bmn{z-index:1}
+.bmc .bmp1 img,.bmc .bmp2 img{z-index:2}
+.bmc .bmp0 img{z-index:3}
+.bmc .bmtag{z-index:5}
+/* side numerals no longer shrink with their (scaled) photo: pull "3" in */
+@media(min-width:1101px){.bmp2 .bmn{right:30%}}
+@media(min-width:768px) and (max-width:1100px){.bmp2 .bmn{right:30%}}
+.bmc .bmp::before{z-index:0}
+:root[data-theme=light] .bmc .bmp1 img:not(.bmk),:root[data-theme=light] .bmc .bmp2 img:not(.bmk){filter:saturate(.88) drop-shadow(0 10px 18px rgba(15,18,24,.2))}
+@media(prefers-reduced-motion:reduce){.bmc .bmp img{transition:none}}
+/* phones: side numerals sit just above and beside the side players'
+   shoulders, fully inside the card */
+@media(max-width:767px){
+  .bmp1 .bmn,.bmp2 .bmn{font-size:21cqi;top:-14%}
+  .bmp1 .bmn{left:28%}.bmp2 .bmn{right:30%}
+}
+
+/* =====================================================================
+   hero artwork: the top three as chest-up cut-outs over a dark spotlight.
+   .hx holds .hxfx (spotlight, beams and specks behind), three .hxp player
+   buttons (hxp0 = #1 centre, hxp1 = #2 left, hxp2 = #3 right), each only a
+   transparent NBA cut-out, and .hxlt (a soft lens glow over the top).
+   data-open on each button opens that player's profile.
+   Sizes are % of the art's height; a cut-out is 1040x760, so its width is
+   1.37 x its height. #1 is larger and in front; #2 and #3 tuck in behind
+   his shoulders and run off the card's edges.
+   ===================================================================== */
+.hx{position:relative;z-index:1;align-self:stretch;min-height:340px;isolation:isolate}
+.hxfx,.hxlt{position:absolute;inset:0;pointer-events:none}
+.hxfx{z-index:0}.hxlt{z-index:4}
+.hxp{position:absolute;bottom:0;padding:0;margin:0;border:0;background:none;cursor:pointer;transform:translateX(-50%);-webkit-tap-highlight-color:transparent}
+.hxi{display:block;height:100%;width:auto;max-width:none;transform-origin:50% 100%;transition:transform var(--mid) var(--ease),filter var(--mid) var(--ease)}
+.hxp0{left:53%;height:100%;z-index:3}
+.hxp1{left:25%;height:86%;z-index:2}
+.hxp2{left:81%;height:86%;z-index:1}
+/* rim light from the beams, a soft cool edge glow and a grounding shadow */
+.hxi{filter:contrast(1.06) saturate(1.06) drop-shadow(0 0 1px rgba(220,230,255,.55)) drop-shadow(-10px -4px 22px rgba(110,140,255,.28)) drop-shadow(0 18px 30px rgba(0,0,0,.6))}
+.hxp1 .hxi,.hxp2 .hxi{filter:brightness(.82) contrast(1.06) saturate(1) drop-shadow(0 0 1px rgba(220,230,255,.4)) drop-shadow(0 16px 26px rgba(0,0,0,.6))}
+.hxp:hover .hxi{transform:scale(1.02);filter:brightness(1.04) contrast(1.06) saturate(1.06) drop-shadow(0 0 1px rgba(230,238,255,.7)) drop-shadow(-10px -4px 24px rgba(120,150,255,.34)) drop-shadow(0 18px 30px rgba(0,0,0,.6))}
+.hxp:focus-visible{outline:none}
+.hxp:focus-visible .hxi{outline:2px solid var(--ring);outline-offset:-6px;border-radius:18px}
+/* the backdrop: deep spotlight behind #1, cool side glows, diagonal light
+   beams and a few specks, fading out toward the copy */
+.hxfx{background:
+  radial-gradient(1.5px 1.5px at 16% 20%,rgba(255,255,255,.75),transparent 60%),
+  radial-gradient(1px 1px at 33% 9%,rgba(255,255,255,.55),transparent 60%),
+  radial-gradient(1.5px 1.5px at 70% 12%,rgba(220,228,255,.75),transparent 60%),
+  radial-gradient(1px 1px at 91% 30%,rgba(255,255,255,.5),transparent 60%),
+  radial-gradient(1px 1px at 61% 6%,rgba(255,255,255,.45),transparent 60%),
+  linear-gradient(112deg,transparent 18%,rgba(170,195,255,.16) 24%,rgba(230,236,255,.34) 25.2%,rgba(170,190,255,.05) 30%,transparent 36%),
+  linear-gradient(112deg,transparent 64%,rgba(160,180,255,.18) 68%,rgba(220,228,255,.3) 68.8%,transparent 73%),
+  linear-gradient(68deg,transparent 78%,rgba(150,125,255,.2) 84%,transparent 90%),
+  radial-gradient(38% 62% at 53% 34%,rgba(110,140,255,.42),transparent 72%),
+  radial-gradient(34% 48% at 88% 6%,rgba(150,120,255,.34),transparent 72%),
+  radial-gradient(34% 48% at 14% 8%,rgba(90,150,255,.26),transparent 72%);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}
+.hxlt{background:radial-gradient(22% 30% at 60% 0%,rgba(220,230,255,.16),transparent 70%),radial-gradient(14% 18% at 92% 4%,rgba(200,190,255,.14),transparent 70%)}
+:root[data-theme=light] .hxfx{background:
+  linear-gradient(112deg,transparent 18%,rgba(120,140,220,.12) 24%,rgba(120,140,220,.2) 25.2%,transparent 34%),
+  linear-gradient(112deg,transparent 64%,rgba(120,140,220,.12) 68.5%,transparent 73%),
+  radial-gradient(38% 62% at 53% 34%,rgba(130,150,230,.22),transparent 72%),
+  radial-gradient(34% 48% at 88% 6%,rgba(150,130,230,.16),transparent 72%);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}
+:root[data-theme=light] .hxlt{background:none}
+:root[data-theme=light] .hxi{filter:contrast(1.03) saturate(1.04) drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 14px 24px rgba(15,18,24,.22))}
+:root[data-theme=light] .hxp1 .hxi,:root[data-theme=light] .hxp2 .hxi{filter:saturate(.92) drop-shadow(0 12px 20px rgba(15,18,24,.2))}
+@media(min-width:1500px){.hx{min-height:400px}}
+/* tablets and small laptops: a narrow art column, so a smaller trio */
+@media(min-width:768px) and (max-width:1100px){
+  .hx{min-height:300px}
+  .hxp0{left:50%;height:86%}
+  .hxp1{left:18%;height:70%}
+  .hxp2{left:82%;height:70%}
+}
+/* phones: the art sits under the copy, as wide as the card */
+@media(max-width:767px){
+  .hx{min-height:0;aspect-ratio:4/3;margin-top:2px}
+  /* the backdrop fades out on every edge so it melts into the card instead
+     of ending in a hard line under the buttons; no lens glow on that edge */
+  .hxfx,:root[data-theme=light] .hxfx{inset:-12% -6% 0;opacity:.85;-webkit-mask-image:radial-gradient(62% 68% at 50% 60%,#000 35%,transparent 100%);mask-image:radial-gradient(62% 68% at 50% 60%,#000 35%,transparent 100%)}
+  .hxlt{display:none}
+  .hxp0{left:50%;height:100%}
+  .hxp1{left:20%;height:82%}
+  .hxp2{left:80%;height:82%}
+}
+@media(prefers-reduced-motion:reduce){.hxi{transition:none}.hxp:hover .hxi{transform:none}}
+
 /* Compare: player panels either side, the comparison between them */
 .h2h{padding:22px 24px 24px}
 .hhd{margin-bottom:18px}
