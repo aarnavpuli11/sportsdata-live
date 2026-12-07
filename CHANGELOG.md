@@ -2,6 +2,11 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.3 (2026-12-07)
+
+### Fixed
+- **Hero portraits on phones and tablets** (820 px and narrower): the side players stand on the card's edge instead of 14 px below it and the fade runs to the bottom, so Jokić's and Dončić's faces are no longer faded out or covered by their name pills (a v1.3.1 regression at small sizes). Wider screens are unchanged.
+
 ## v1.3.2 (2026-12-07)
 
 ### Changed
