@@ -2,7 +2,7 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
-## Unreleased
+## v1.2.0 (2026-12-07)
 
 ### Added
 - **Connected leagues (Sleeper and public ESPN), no accounts.** A Leagues side panel (same glass sheet and motion as the player drawer) connects a Sleeper league by username or a public ESPN league by ID or web address; you pick your team and can switch or remove leagues. Saved only in your browser. The Board's League Rank, Win %, Projected Finish, Team Performance, This Week's Matchup, Standings and Recent Activity now fill in from the league; without one they keep their empty states. My Team gets a Starred | League roster toggle.
@@ -12,7 +12,14 @@ All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). 
 - `npm run migrate` applies the database migrations to Supabase in order and remembers which ran. `npm run injuries`, `photos` and `jobs` now read `.env` too.
 - Terms and Privacy explain what is sent to Sleeper and ESPN and what is not stored.
 
+### Fixed (checked against a real ESPN league and a real Sleeper account)
+- ESPN leagues that started mid-season no longer show 0 points for the weeks before they began.
+- This Week's Matchup shows your own opponent, not the last pairing of the week.
+- League Rank reads "No games yet" at 0–0 instead of a rank.
+- Sleeper points leagues are recognised as points leagues; before the draft, Projected Finish reads "After the draft".
+- ESPN Recent Activity comes from the league's transactions (ESPN's activity feed refuses even public leagues).
 
+## v1.1.3 (2026-12-06)
 
 ### Added
 - **Next update time in the header badge.** The badge in the top right now reads "Updated 4:43 PM · Next 5:22 PM MST" (in the visitor's own time zone; narrower screens show only the next time). Hovering explains what the next run does and the full schedule. The times come from `lib/schedule.mjs`, which the scheduled jobs also use, and a test checks every time the badge can show against the workflow's cron lines.
