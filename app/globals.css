@@ -1092,6 +1092,73 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
 :root[data-theme=light] .bmc::before{background:radial-gradient(62% 72% at 50% 100%,rgba(255,255,255,.7),rgba(255,255,255,.2) 55%,transparent 75%)}
 :root[data-theme=light] .bmc::after{border-top-color:rgba(10,11,13,.05);background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 70%)}
 
+/* =====================================================================
+   hero rebalance (v1.3.4): the top-3 podium is the star of the card.
+   Final word on the hero layout; overrides the layers above.
+   Sizes are in cqi of the podium (.bmc is a size container), capped in px
+   on very wide screens. Side players stand on the card's edge (set back by
+   size and dimming only), so one full-height fade works at every width and
+   nothing is clipped. Side figures sit at ~18% / 82% of the podium:
+   margin m solves (100 - (2s + c) - 6m)/2 + m + s/2 = 18.
+   ===================================================================== */
+.bmw{min-height:0}
+.bmc{container-type:inline-size;align-self:stretch;display:flex;justify-content:center;align-items:flex-end;min-height:0;margin-bottom:-1px}
+.bmp{--ty:0px}
+.bmp img{-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 100%);mask-image:linear-gradient(180deg,#000 72%,transparent 100%)}
+.bmc .bmp img.bmk{-webkit-mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%),linear-gradient(180deg,#000 72%,transparent 100%);mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%),linear-gradient(180deg,#000 72%,transparent 100%)}
+.bmp1 .bmtag,.bmp2 .bmtag{translate:none;left:50%}
+.bmtag small{display:inline}
+/* rank numerals: big outlined figures behind each head */
+.bmn{top:-6%;font-size:26cqi;line-height:.9}
+.bmp0 .bmn{left:-8%;font-size:30cqi}
+/* side numerals sit outside the side players; the right portrait runs past
+   the card's edge, so "3" is pulled in further on narrower cards */
+.bmp1 .bmn{left:8%;right:auto}.bmp2 .bmn{left:auto;right:16%}
+@media(max-width:1100px){.bmp2 .bmn{right:26%}}
+@media(max-width:767px){.bmp1 .bmn{left:20%}.bmp2 .bmn{right:24%}}
+
+/* Desktop and tablet: copy on the left (~44%), podium on the right (~56%),
+   portraits tall enough to reach near the top of the card. */
+@media(min-width:768px){
+  .bmw{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);align-items:stretch}
+  .bmt{align-self:center;padding:36px 12px 36px 36px}
+  .bmw h1{font-size:clamp(32px,3.7vw,54px)}
+  .bms{max-width:36ch;margin:12px 0 22px}
+  .bmc{padding:18px 0 0}
+  .bmp{width:min(400px,56cqi);margin:0 max(-15cqi,-108px)}
+  .bmp.bmp0{width:min(480px,68cqi)}
+  .bmtag{bottom:14px}
+}
+/* Tablets and small laptops (the sidebar still takes 240px at 1024): a
+   two-line headline keeps the card short, and a bigger, more overlapped
+   podium (sides at ~18% / 82%) gives the players the height. */
+@media(min-width:768px) and (max-width:1100px){
+  .bmt{padding:28px 8px 28px 28px}
+  .bmw h1{font-size:clamp(28px,3.3vw,34px)}
+  .bms{max-width:32ch;font-size:14px;margin:10px 0 18px}
+  .bmp{width:60cqi;margin:0 -17.5cqi}
+  .bmp.bmp0{width:74cqi}
+}
+/* A narrow podium (tablets, phones): two-line pills (name, then rank and
+   score) so the three fit side by side without touching. */
+@container (max-width:560px){
+  .bmtag{bottom:8px;flex-direction:column;align-items:center;gap:0;padding:4px 10px;border-radius:12px;line-height:1.2}
+  .bmtag b{font-size:12.5px}.bmtag small{font-size:10.5px}
+}
+/* Phones: compact copy, then a full-width podium showcase. */
+@media(max-width:767px){
+  .bmw{grid-template-columns:minmax(0,1fr)}
+  .bmt{padding:22px 20px 4px}
+  .bml{margin:0 0 6px;font-size:11px;letter-spacing:.28em}
+  .bmw h1{font-size:clamp(26px,8vw,32px);line-height:1.04}
+  .bms{margin:8px 0 14px;font-size:14px;line-height:1.45}
+  .bmt .row{display:flex;gap:8px;flex-wrap:nowrap}
+  .bmw .btn{flex:1 1 0;justify-content:center;height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
+  .bmc{padding:10px 0 0}
+  .bmp{width:54cqi;margin:0 -13.5cqi}
+  .bmp.bmp0{width:64cqi}
+}
+
 /* Compare: player panels either side, the comparison between them */
 .h2h{padding:22px 24px 24px}
 .hhd{margin-bottom:18px}
