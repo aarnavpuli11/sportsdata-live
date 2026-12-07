@@ -2,6 +2,11 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.14 (2026-12-07)
+
+### Fixed
+- **Board summary tiles no longer cut text off.** "Connect a league" and the line under each number (e.g. "Starred players, season") wrap inside the tile instead of ending in "…", at any window width or browser zoom. When a tile gets narrower than 200px, its round icon hides so the text gets the full width.
+
 ## v1.3.13 (2026-12-07)
 
 ### Added

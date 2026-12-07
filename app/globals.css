@@ -860,7 +860,10 @@ svg [fill="#71717a"]{fill:var(--chartB)}
 .kpi b{font:600 22px/1.15 var(--font-text),sans-serif;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi b.num{font:500 22px/1.15 var(--mono);text-align:left}
 .kme b{font-size:17px}
-.kpi em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi em{font-style:normal;font-size:12px;line-height:1.35;color:var(--mute);overflow-wrap:break-word;text-wrap:balance}
+/* Narrow tiles (any zoom or width) drop the icon so the label and line below it get the whole width; text wraps instead of being cut off. */
+.kpis>.kpi{container-type:inline-size}
+@container (max-width:200px){.kpi .kic{display:none}}
 .kpi.emp b{color:var(--faint)}
 .kic{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:999px;background:var(--tile-hov);border:1px solid var(--edge);color:var(--ink);box-shadow:inset 0 1px 0 var(--spec)}
 .kpi.emp .kic{color:var(--mute)}
@@ -980,7 +983,7 @@ svg [fill="#71717a"]{fill:var(--chartB)}
 /* no league connected: League Rank, Projected Finish and Win % are buttons
    that open the Leagues panel */
 button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
-.kcon em{display:inline-flex;align-items:center;gap:5px;color:var(--sec)}
+.kcon em{display:flex;align-items:center;gap:5px;color:var(--sec)}
 .kcon em svg{flex:none}
 .kcon:hover em,.kcon:focus-visible em{color:var(--ink)}
 
