@@ -2,7 +2,7 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
-## Unreleased
+## v1.1.2 (2026-12-06)
 
 ### Changed
 - **Game data every 15–30 minutes.** The injury poll and the game-night job are now one `live` job from 10 AM to 3 AM Eastern: every 15 min from 7 PM to 1 AM, when most games end, and every 30 min otherwise. From noon it also loads the box score of every game that has finished, so afternoon weekend and holiday games show within half an hour (before, nothing loaded until 7 PM, and only hourly). One re-rank per run, only if a status changed or a game finished. This is the most the 2,000 free GitHub Actions minutes a month allow (about 1,750 used); a test fails if the schedule would go over 1,800.
