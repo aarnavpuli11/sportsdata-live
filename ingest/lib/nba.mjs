@@ -11,6 +11,7 @@ const HEADERS = {
 
 export const SCHEDULE_URL = 'https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json';
 export const boxscoreUrl = (gameId) => `https://cdn.nba.com/static/json/liveData/boxscore/boxscore_${gameId}.json`;
+export const playbyplayUrl = (gameId) => `https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_${gameId}.json`;
 
 export async function fetchJson(url, { tries = 3 } = {}) {
   for (let i = 1; ; i++) {
