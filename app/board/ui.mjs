@@ -1752,27 +1752,6 @@ function sharpen(root) {
     big.src = hi;
   });
 }
-// Hero line-up tilt: the portrait under a mouse leans toward it (--rx/--ry,
-// read by the "hero staging" CSS). Mouse only, so touch never gets stuck
-// mid-tilt, and nothing at all under prefers-reduced-motion.
-function heroTilt() {
-  let cur = null, raf = 0, ev = null;
-  const reset = () => { if (cur) { cur.style.removeProperty('--rx'); cur.style.removeProperty('--ry'); cur.style.removeProperty('--lx'); cur.style.removeProperty('--ly'); } cur = null; };
-  const frame = () => {
-    raf = 0; const e = ev, b = e.target.closest?.('.bmp');
-    if (b !== cur) reset();
-    if (!b) return;
-    cur = b;
-    const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    b.style.setProperty('--ry', `${(x * 14).toFixed(2)}deg`); b.style.setProperty('--rx', `${(-y * 10).toFixed(2)}deg`);
-    b.style.setProperty('--lx', `${Math.round((x + 0.5) * 100)}%`); b.style.setProperty('--ly', `${Math.round((y + 0.5) * 100)}%`);
-  };
-  document.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || calm()) { reset(); return; }
-    ev = e; if (!raf) raf = requestAnimationFrame(frame);
-  }, { passive: true });
-  document.addEventListener('pointerleave', reset);
-}
 // ---------- motion helpers (CSS in the "motion pass" block of globals.css) ----------
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Entrance order: each group of cards / items counts from 0, capped at 12.
@@ -2276,7 +2255,7 @@ export async function start() {
   freshness(); setInterval(freshness, 60e3);
   paintStars();
 
-  tooltips(); heroTilt();
+  tooltips();
   setupKeys(); setupSearchDD();
   setInterval(tick, 30e3);
   $('#scrim').onclick = () => { closeDrawer(); closeLeagues(); };

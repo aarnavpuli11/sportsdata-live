@@ -921,42 +921,10 @@ svg [fill="#71717a"]{fill:var(--chartB)}
 :root[data-theme=light] .bmw::before{background:radial-gradient(70% 120% at 78% 100%,rgba(10,11,13,.05),transparent 70%),var(--arch) center/cover no-repeat}
 
 /* =====================================================================
-   v1.1.0 depth pass: the hero line-up and less flat surfaces
+   v1.1.0 depth pass: less flat surfaces
    ===================================================================== */
-/* hero line-up: #1 in front and centre, #2 and #3 set back; each stands in its
-   own pool of light with a big outlined rank behind it and a name plate that
-   stays visible, so it reads as clickable without hovering */
-.bmc{position:relative;z-index:1;align-self:stretch;display:flex;justify-content:center;align-items:flex-end;gap:0;padding:20px 12px 0 0;min-height:236px}
-.bmp{position:relative;flex:none;display:block;width:clamp(150px,14vw,212px);margin:0 -26px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;border-radius:16px 16px 0 0;transform:translateY(14px) scale(.9);transform-origin:50% 100%;filter:brightness(.72) saturate(.85);transition:transform var(--mid) var(--ease),filter var(--mid) var(--ease)}
-.bmp.bmp0{order:2;z-index:3;width:clamp(176px,16.5vw,250px);transform:none;filter:none}
-.bmp.bmp1{order:1;z-index:2}.bmp.bmp2{order:3;z-index:1}
-.bmp::before{content:"";position:absolute;left:-10%;right:-10%;top:6%;bottom:0;z-index:-1;background:radial-gradient(52% 58% at 50% 46%,rgba(255,255,255,.13),transparent 72%);transition:opacity var(--mid) var(--ease)}
-.bmp::after{content:"";position:absolute;left:12%;right:12%;bottom:-6px;height:22px;z-index:-1;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.55),transparent 75%)}
-.bmn{position:absolute;top:-8px;left:50%;transform:translateX(-50%);z-index:-1;font:600 clamp(96px,10vw,150px)/1 var(--font-text),sans-serif;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.16);pointer-events:none;transition:-webkit-text-stroke-color var(--mid) var(--ease)}
-.bmp img{display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent 98%);mask-image:linear-gradient(180deg,#000 70%,transparent 98%);filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
-.bmtag{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:baseline;gap:6px;white-space:nowrap;padding:5px 12px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--spec),0 6px 18px rgba(0,0,0,.35);transition:border-color var(--fast) var(--ease),transform var(--mid) var(--ease),background-color var(--fast) var(--ease)}
-.bmtag b{font:500 12.5px var(--font-text),sans-serif}
-.bmtag small{font:500 11px var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
-.bmp:hover,.bmp:focus-visible{z-index:4;filter:none;transform:translateY(-6px) scale(1)}
-.bmp.bmp0:hover,.bmp.bmp0:focus-visible{transform:translateY(-6px)}
-.bmp:hover .bmn,.bmp:focus-visible .bmn{-webkit-text-stroke-color:rgba(255,255,255,.3)}
-.bmp:hover .bmtag,.bmp:focus-visible .bmtag{border-color:var(--pill-line);background:var(--surface-hov)}
-.bmp:focus-visible{outline:none}.bmp:focus-visible .bmtag{outline:2px solid var(--ring);outline-offset:2px}
-.bmp:active{transform:translateY(-2px) scale(.99)}
-#view.enter .bmp{animation:bmin .36s var(--ease) backwards}
-#view.enter .bmp1{animation-delay:70ms}#view.enter .bmp2{animation-delay:130ms}
-@keyframes bmin{from{opacity:0;translate:0 12px}}
-@media(max-width:1100px){.bmp{margin:0 -34px}.bmtag{bottom:10px}.bmn{font-size:88px}}
-@media(max-width:820px){.bmw{grid-template-columns:minmax(0,1fr)}.bmc{min-height:0;padding:0 0 4px;justify-content:center}.bmp{width:min(30vw,150px);margin:0 -14px}.bmp.bmp0{width:min(36vw,180px)}.bmtag{bottom:6px;padding:4px 9px}.bmtag small{display:none}}
-:root[data-theme=light] .bmp{filter:brightness(.94) saturate(.9)}
-:root[data-theme=light] .bmp.bmp0,:root[data-theme=light] .bmp:hover,:root[data-theme=light] .bmp:focus-visible{filter:none}
-:root[data-theme=light] .bmp::before{background:radial-gradient(52% 58% at 50% 46%,rgba(255,255,255,.95),transparent 72%)}
-:root[data-theme=light] .bmp::after{background:radial-gradient(50% 50% at 50% 50%,rgba(15,18,24,.22),transparent 75%)}
-/* A thin dark outline on a near-white card needs far more opacity than the
-   white one on the dark card to read as strongly. */
-:root[data-theme=light] .bmn{-webkit-text-stroke:1.5px rgba(10,11,13,.3)}
-:root[data-theme=light] .bmp:hover .bmn,:root[data-theme=light] .bmp:focus-visible .bmn{-webkit-text-stroke-color:rgba(10,11,13,.45)}
-:root[data-theme=light] .bmp img{filter:drop-shadow(0 10px 16px rgba(15,18,24,.18))}
+/* hero: one column on narrow screens */
+@media(max-width:820px){.bmw{grid-template-columns:minmax(0,1fr)}}
 
 /* less flat: every surface gets a top sheen, a darker bottom edge and a
    three-layer shadow (contact, near, far); the canvas gets a stronger key light */
@@ -996,50 +964,9 @@ svg [fill="#71717a"]{fill:var(--chartB)}
 :root[data-theme=light] .btn.pri{background-image:linear-gradient(180deg,#2a2d33,#0a0b0d)}
 /* hover states set a new fill; keep the sheen on top of it */
 .pc:hover,.pc:focus-visible,.kpi:hover,.kpi:focus-visible,.mv li button:hover,.mv li button:focus-visible{background-image:var(--sheen)}
-/* line-up sizing: scales with its own column (container units), never tiny */
+/* hero: copy and art columns */
 .bmw{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
-.bmc{container-type:inline-size;min-height:250px;padding:24px 8px 0}
-.bmp{width:min(270px,36cqi);margin:0 min(-44px,-6cqi)}
-.bmp.bmp0{width:min(320px,44cqi)}
-.bmp1 .bmtag{left:44%}.bmp2 .bmtag{left:56%}
-.bmn{font-size:min(150px,19cqi);top:-4px;-webkit-text-stroke-color:rgba(255,255,255,.2)}
-@media(max-width:1280px){.bmw{grid-template-columns:minmax(0,1fr)}.bmt{padding-bottom:8px}.bmc{min-height:0;padding:0 8px}.bmp{width:min(230px,30cqi);margin:0 min(-30px,-4cqi)}.bmp.bmp0{width:min(280px,36cqi)}.bmn{font-size:min(130px,16cqi)}}
-@media(max-width:820px){.bmp{width:34cqi;margin:0 -5cqi}.bmp.bmp0{width:40cqi}.bmn{font-size:20cqi}}
-/* rank numerals sit beside the head, not behind it */
-.bmn{left:0;transform:none;top:-2%}.bmp2 .bmn{left:auto;right:0}.bmp0 .bmn{left:-4%}
-
-/* hero staging (Dec 7): three planes. Back: a cool ambient light rising from
-   the floor and a glass floor band. Middle: each player's pool of light and
-   contact shadow. Front: the portrait, lit from the top left (rim edge + key
-   light) and grounded by stacked drop shadows, fading into the floor.
-   A mouse tilts the portrait toward it (heroTilt in ui.mjs sets --rx/--ry,
-   --lx/--ly move the key light); touch and reduced motion get none of that. */
-.bmc::before,.bmc::after{content:"";position:absolute;left:0;right:0;bottom:0;pointer-events:none;z-index:0}
-.bmc::before{top:10%;background:radial-gradient(62% 72% at 50% 100%,rgba(196,210,240,.15),rgba(196,210,240,.04) 55%,transparent 75%)}
-.bmc::after{height:20%;border-top:1px solid rgba(255,255,255,.07);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 70%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
-.bmp{--ty:14px;--s:.9;--z:0px;--rx:0deg;--ry:0deg}
-.bmp.bmp0{--ty:0px;--s:1}
-.bmp:hover,.bmp:focus-visible{--ty:-6px;--s:1;--z:28px}
-.bmp:active{--ty:-2px;--s:.99;--z:10px}
-.bmc .bmp,.bmc .bmp:is(.bmp0,:hover,:focus-visible,:active){transform:perspective(1000px) translate3d(0,var(--ty),var(--z)) scale(var(--s)) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .2s cubic-bezier(.22,1,.36,1),filter var(--mid) var(--ease)}
-.bmp::before{background:radial-gradient(52% 58% at 50% 46%,rgba(214,224,246,.16),transparent 72%)}
-.bmp::after{background:radial-gradient(38% 46% at 50% 50%,rgba(0,0,0,.62),transparent 70%),radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.28),transparent 85%)}
-/* rim light (a 1px highlight offset up-left), contact shadow, ambient shadow, soft cool glow */
-.bmp img{filter:drop-shadow(-1px -1px 0 rgba(255,255,255,.24)) drop-shadow(0 2px 3px rgba(0,0,0,.45)) drop-shadow(0 16px 26px rgba(0,0,0,.5)) drop-shadow(0 0 26px rgba(176,196,236,.14))}
-/* key light: a brightened copy of the same cut-out photo, shown only inside a
-   soft spot at the top left (or where the mouse is), so the light lands on the
-   player and never on the backdrop. A blend-mode overlay can't do that here:
-   the tilted portrait is its own compositing group. */
-.bmc .bmp img.bmk{position:absolute;left:0;top:0;width:100%;pointer-events:none;opacity:.55;filter:brightness(1.45) contrast(1.06) saturate(1.05);
-  -webkit-mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%);mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%);transition:opacity var(--mid) var(--ease)}
-.bmp:hover img.bmk,.bmp:focus-visible img.bmk{opacity:.8}
-:root[data-theme=light] .bmc::before{background:radial-gradient(62% 72% at 50% 100%,rgba(96,112,146,.12),rgba(96,112,146,.03) 55%,transparent 75%)}
-:root[data-theme=light] .bmc::after{border-top-color:rgba(10,11,13,.07);background:linear-gradient(180deg,rgba(10,11,13,.035),rgba(10,11,13,0) 70%)}
-:root[data-theme=light] .bmp::before{background:radial-gradient(52% 58% at 50% 46%,#fff,transparent 72%)}
-:root[data-theme=light] .bmp::after{background:radial-gradient(38% 46% at 50% 50%,rgba(15,18,24,.26),transparent 70%),radial-gradient(50% 50% at 50% 50%,rgba(15,18,24,.1),transparent 85%)}
-:root[data-theme=light] .bmp img{filter:drop-shadow(-1px -1px 0 #fff) drop-shadow(0 2px 3px rgba(15,18,24,.2)) drop-shadow(0 14px 22px rgba(15,18,24,.16))}
-:root[data-theme=light] .bmc .bmp img.bmk{opacity:.35;filter:brightness(1.3) contrast(1.04)}
-:root[data-theme=light] .bmp:hover img.bmk,:root[data-theme=light] .bmp:focus-visible img.bmk{opacity:.55}
+@media(max-width:1280px){.bmw{grid-template-columns:minmax(0,1fr)}.bmt{padding-bottom:8px}}
 
 /* no league connected: League Rank, Projected Finish and Win % are buttons
    that open the Leagues panel */
@@ -1049,105 +976,33 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
 .kcon:hover em,.kcon:focus-visible em{color:var(--ink)}
 
 /* =====================================================================
-   v1.1.0 portraits + Compare head-to-head
+   v1.1.0 hero card + Compare head-to-head
    ===================================================================== */
-/* hero line-up: bigger, sharper (1040px source), standing on the card's bottom edge */
 .bmw{min-height:300px}
-.bmc{min-height:300px;padding-top:28px;margin-bottom:-1px}
-.bmp{width:min(300px,38cqi)}
-.bmp.bmp0{width:min(360px,46cqi)}
-.bmp img{-webkit-mask-image:linear-gradient(180deg,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,#000 86%,transparent 100%);filter:drop-shadow(0 0 1px rgba(255,255,255,.18)) drop-shadow(0 12px 24px rgba(0,0,0,.5))}
-.bmp::before{top:0;background:radial-gradient(48% 56% at 50% 42%,rgba(255,255,255,.16),transparent 72%)}
 .bmw::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;pointer-events:none;z-index:0;background:linear-gradient(180deg,transparent,rgba(0,0,0,.28))}
 :root[data-theme=light] .bmw::after{background:linear-gradient(180deg,transparent,rgba(10,11,13,.04))}
-:root[data-theme=light] .bmp img{filter:drop-shadow(0 10px 18px rgba(15,18,24,.2))}
-@media(max-width:1280px){.bmc{min-height:0;padding-top:4px}.bmp{width:min(250px,32cqi)}.bmp.bmp0{width:min(300px,38cqi)}}
-@media(max-width:820px){.bmp{width:34cqi}.bmp.bmp0{width:40cqi}}
-
-/* hero fade (Dec 7): every portrait fades to transparent with a mask, never a
-   colour, so it melts into whatever the card is in either theme. The fade ends
-   20px above the photo's own bottom: the side players sit 14px lower and the
-   card clips them, so a fade to 100% was cut off into a hard grey edge. The
-   key-light copy (img.bmk) gets the same fade. */
-.bmp img{-webkit-mask-image:linear-gradient(180deg,#000 62%,transparent calc(100% - 20px));mask-image:linear-gradient(180deg,#000 62%,transparent calc(100% - 20px))}
-.bmc .bmp img.bmk{-webkit-mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%),linear-gradient(180deg,#000 62%,transparent calc(100% - 20px));-webkit-mask-composite:source-in;mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%),linear-gradient(180deg,#000 62%,transparent calc(100% - 20px));mask-composite:intersect}
-/* The side players' name pills rise by that same 14px (plus room), so the
-   card's edge never cuts them. */
-.bmp1 .bmtag,.bmp2 .bmtag{translate:0 -20px}
-/* Phones and tablets: the portraits are small (side players ~70px tall), so a
-   20px fade and lift would eat their faces. Side players stand on the card's
-   edge instead of 14px below it (still set back by size), the fade runs to the
-   bottom, and the pills need no lift. */
-@media(max-width:820px){
-  .bmp{--ty:0px}
-  .bmp img{-webkit-mask-image:linear-gradient(180deg,#000 74%,transparent 100%);mask-image:linear-gradient(180deg,#000 74%,transparent 100%)}
-  .bmc .bmp img.bmk{-webkit-mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%),linear-gradient(180deg,#000 74%,transparent 100%);mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%),linear-gradient(180deg,#000 74%,transparent 100%)}
-  .bmp1 .bmtag,.bmp2 .bmtag{translate:none}
-}
-/* Light: no dark layers under the fade (contact shadow, floor tint, ambient
-   floor light), and the side players are set back with less colour instead of
-   less brightness, which also greyed their name pills. */
-:root[data-theme=light] .bmp{filter:saturate(.85)}
-:root[data-theme=light] .bmp::after,:root[data-theme=light] .bmw::after{background:none}
-:root[data-theme=light] .bmc::before{background:radial-gradient(62% 72% at 50% 100%,rgba(255,255,255,.7),rgba(255,255,255,.2) 55%,transparent 75%)}
-:root[data-theme=light] .bmc::after{border-top-color:rgba(10,11,13,.05);background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 70%)}
+:root[data-theme=light] .bmw::after{background:none}
 
 /* =====================================================================
-   hero rebalance (v1.3.4): the top-3 podium is the star of the card.
-   Final word on the hero layout; overrides the layers above.
-   Sizes are in cqi of the podium (.bmc is a size container), capped in px
-   on very wide screens. Side players stand on the card's edge (set back by
-   size and dimming only), so one full-height fade works at every width and
-   nothing is clipped. Side figures sit at ~18% / 82% of the podium:
-   margin m solves (100 - (2s + c) - 6m)/2 + m + s/2 = 18.
+   hero layout (v1.3.4): copy on the left, artwork on the right; on phones
+   the copy sits above the artwork. Overrides the layers above.
    ===================================================================== */
 .bmw{min-height:0}
-.bmc{container-type:inline-size;align-self:stretch;display:flex;justify-content:center;align-items:flex-end;min-height:0;margin-bottom:-1px}
-.bmp{--ty:0px}
-.bmp img{-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 100%);mask-image:linear-gradient(180deg,#000 72%,transparent 100%)}
-.bmc .bmp img.bmk{-webkit-mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%),linear-gradient(180deg,#000 72%,transparent 100%);mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%),linear-gradient(180deg,#000 72%,transparent 100%)}
-.bmp1 .bmtag,.bmp2 .bmtag{translate:none;left:50%}
-.bmtag small{display:inline}
-/* rank numerals: big outlined figures behind each head */
-.bmn{top:-6%;font-size:26cqi;line-height:.9}
-/* Each numeral has its own space: "2" left of Jokić, "1" in the gap right of
-   Wembanyama's head (toward Dončić), "3" right of Dončić. The right portrait
-   runs past the card's edge, so "3" is pulled in further on narrower cards. */
-.bmp0 .bmn{left:auto;right:18%;font-size:30cqi}
-@media(min-width:1101px){.bmp0 .bmn{top:6%}}
-.bmp1 .bmn{left:14%;right:auto}.bmp2 .bmn{left:auto;right:16%}
-@media(max-width:1100px){.bmp2 .bmn{right:26%}}
-@media(max-width:767px){.bmp1 .bmn{left:20%}.bmp2 .bmn{right:24%}}
-
-/* Desktop and tablet: copy on the left (~44%), podium on the right (~56%),
-   portraits tall enough to reach near the top of the card. */
+/* Desktop and tablet: copy on the left (~44%), artwork on the right (~56%). */
 @media(min-width:768px){
   .bmw{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);align-items:stretch}
   .bmt{align-self:center;padding:36px 12px 36px 36px}
   .bmw h1{font-size:clamp(32px,3.7vw,54px)}
   .bms{max-width:36ch;margin:12px 0 22px}
-  .bmc{padding:18px 0 0}
-  .bmp{width:min(400px,56cqi);margin:0 max(-15cqi,-108px)}
-  .bmp.bmp0{width:min(480px,68cqi)}
-  .bmtag{bottom:14px}
 }
 /* Tablets and small laptops (the sidebar still takes 240px at 1024): a
-   two-line headline keeps the card short, and a bigger, more overlapped
-   podium (sides at ~18% / 82%) gives the players the height. */
+   two-line headline keeps the card short. */
 @media(min-width:768px) and (max-width:1100px){
   .bmt{padding:28px 8px 28px 28px}
   .bmw h1{font-size:clamp(28px,3.3vw,34px)}
   .bms{max-width:32ch;font-size:14px;margin:10px 0 18px}
-  .bmp{width:60cqi;margin:0 -17.5cqi}
-  .bmp.bmp0{width:74cqi}
 }
-/* A narrow podium (tablets, phones): two-line pills (name, then rank and
-   score) so the three fit side by side without touching. */
-@container (max-width:560px){
-  .bmtag{bottom:8px;flex-direction:column;align-items:center;gap:0;padding:4px 10px;border-radius:12px;line-height:1.2}
-  .bmtag b{font-size:12.5px}.bmtag small{font-size:10.5px}
-}
-/* Phones: compact copy, then a full-width podium showcase. */
+/* Phones: compact copy, buttons side by side, then the artwork. */
 @media(max-width:767px){
   .bmw{grid-template-columns:minmax(0,1fr)}
   .bmt{padding:22px 20px 4px}
@@ -1156,104 +1011,25 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
   .bms{margin:8px 0 14px;font-size:14px;line-height:1.45}
   .bmt .row{display:flex;gap:8px;flex-wrap:nowrap}
   .bmw .btn{flex:1 1 0;justify-content:center;height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
-  .bmc{padding:10px 0 0}
-  .bmp{width:54cqi;margin:0 -13.5cqi}
-  .bmp.bmp0{width:64cqi}
 }
 
 /* =====================================================================
-   hero polish (v1.3.6): crisper rank numerals, a bigger podium that fills
-   the card's height, a brighter glass rim. Overrides the block above.
+   hero card polish (v1.3.6): a brighter glass rim and a light sweep.
+   Overrides the block above.
    ===================================================================== */
-/* rank numerals: a crisp light outline, a faint top-lit fill and a soft
-   glow, so 2 / 1 / 3 read clearly against the dark glass */
-.bmn{color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.5);background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 70%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 12px rgba(214,224,255,.2)) drop-shadow(0 0 2px rgba(255,255,255,.12))}
-.bmp:hover .bmn,.bmp:focus-visible .bmn{-webkit-text-stroke-color:rgba(255,255,255,.72)}
-:root[data-theme=light] .bmn{-webkit-text-stroke:1.5px rgba(10,11,13,.42);background:linear-gradient(180deg,rgba(10,11,13,.1),rgba(10,11,13,.02) 70%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 1px 0 rgba(255,255,255,.9))}
-:root[data-theme=light] .bmp:hover .bmn,:root[data-theme=light] .bmp:focus-visible .bmn{-webkit-text-stroke-color:rgba(10,11,13,.6)}
 
 /* glass rim: a brighter hairline, a lit top edge and a faint lower edge */
 .bmw{border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.03),inset 0 -1px 0 rgba(255,255,255,.05),0 24px 60px -24px rgba(0,0,0,.7)}
 :root[data-theme=light] .bmw{border-color:rgba(10,11,13,.11);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(10,11,13,.04),0 20px 50px -26px rgba(15,18,24,.28)}
-/* name pills: a touch more solid so they stay sharp over the fade */
-.bmtag{background:rgba(16,17,21,.78);border-color:rgba(255,255,255,.16)}
-:root[data-theme=light] .bmtag{background:rgba(255,255,255,.88);border-color:rgba(10,11,13,.12)}
-
-/* a bigger, tighter podium: portraits fill the card's height, sides tuck
-   in further behind #1 */
-@media(min-width:1101px){
-  .bmc{padding-top:6px}
-  .bmp{width:min(450px,62cqi);margin:0 max(-17cqi,-120px)}
-  .bmp.bmp0{width:min(540px,76cqi)}
-  .bmp0 .bmn{top:9%}
-  .bmp2 .bmn{right:24%}
-}
-@media(min-width:768px) and (max-width:1100px){
-  .bmc{padding-top:6px}
-  .bmp{width:64cqi;margin:0 -19cqi}
-  .bmp.bmp0{width:80cqi}
-  .bmp0 .bmn{top:4%}
-}
-@media(max-width:767px){
-  .bmc{padding-top:4px}
-  .bmp{width:58cqi;margin:0 -15cqi}
-  .bmp.bmp0{width:70cqi}
-  .bmn{-webkit-text-stroke-width:1.2px}
-}
 
 /* rim + sheen: a crisp light hairline with a soft ambient glow above the
-   card, and a curved light sweep across the right side behind the podium */
+   card, and a curved light sweep across the right side behind the art */
 .bmw{border-color:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.03),inset 0 -1px 0 rgba(255,255,255,.05),0 -10px 40px -18px rgba(220,228,255,.16),0 0 0 1px rgba(255,255,255,.02),0 24px 60px -24px rgba(0,0,0,.7)}
 .bmw::before{background:radial-gradient(130% 150% at 100% 100%,transparent 60%,rgba(255,255,255,.07) 63%,rgba(255,255,255,.015) 66%,transparent 70%),linear-gradient(118deg,transparent 52%,rgba(255,255,255,.035) 64%,transparent 80%),radial-gradient(70% 120% at 78% 100%,rgba(255,255,255,.07),transparent 70%),var(--arch) center/cover no-repeat}
 :root[data-theme=light] .bmw{border-color:rgba(10,11,13,.12);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(10,11,13,.04),0 -8px 30px -18px rgba(255,255,255,.9),0 20px 50px -26px rgba(15,18,24,.28)}
 :root[data-theme=light] .bmw::before{background:radial-gradient(130% 150% at 100% 100%,transparent 60%,rgba(255,255,255,.75) 63%,rgba(255,255,255,.2) 66%,transparent 70%),linear-gradient(118deg,transparent 52%,rgba(255,255,255,.4) 64%,transparent 80%),radial-gradient(70% 120% at 78% 100%,rgba(10,11,13,.05),transparent 70%),var(--arch) center/cover no-repeat}
-/* higher-contrast portraits (dark theme; light keeps its own shadows) */
-:root:not([data-theme=light]) .bmc .bmp img:not(.bmk){filter:contrast(1.07) saturate(1.06) brightness(1.03)}
-/* slightly larger portraits on desktop */
-@media(min-width:1101px){
-  .bmp{width:min(470px,64cqi);margin:0 max(-18cqi,-128px)}
-  .bmp.bmp0{width:min(560px,78cqi)}
-}
-/* name pills stay on one line at every size; on a narrow podium the #1
-   pill rides higher, so the three never touch */
-@container (max-width:560px){
-  .bmtag{flex-direction:row;align-items:baseline;gap:5px;padding:4px 10px;border-radius:999px;line-height:1.2;bottom:8px}
-  .bmtag b{font-size:12px}.bmtag small{font-size:10.5px}
-  .bmp0 .bmtag{bottom:36px}
-}
-@media(max-width:767px){
-  .bmtag{gap:4px;padding:3px 8px}
-  .bmtag b{font-size:11.5px}.bmtag small{font-size:9.5px}
-  .bmp1 .bmtag{left:58%}.bmp2 .bmtag{left:42%}
-}
-/* no bottom wash: the cutouts and pills sit cleanly on the card's base
-   (portraits end flush with the card's bottom edge) */
-.bmp img,.bmc .bmp img{-webkit-mask-image:none;mask-image:none}
-.bmc .bmp img.bmk{-webkit-mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%);mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%)}
-.bmw::after,.bmc::after,.bmp::after,:root[data-theme=light] .bmw::after,:root[data-theme=light] .bmc::after,:root[data-theme=light] .bmp::after{content:none}
-/* stacking: one shared order for the whole podium. The tilt moves from the
-   buttons to the photos, so the buttons no longer form their own layers and
-   every part can be ordered across players: all rank numerals at the back,
-   #2 and #3 in the middle, #1 in front, all name pills on top. */
-.bmc .bmp,.bmc .bmp:is(.bmp0,.bmp1,.bmp2,:hover,:focus-visible,:active){z-index:auto;transform:none;filter:none}
-.bmc .bmp img{position:relative;transform:perspective(1000px) translate3d(0,var(--ty),var(--z)) scale(var(--s)) rotateX(var(--rx)) rotateY(var(--ry));transform-origin:50% 100%;transition:transform .2s cubic-bezier(.22,1,.36,1)}
-.bmc .bmp img.bmk{position:absolute}
-.bmc .bmn{z-index:1}
-.bmc .bmp1 img,.bmc .bmp2 img{z-index:2}
-.bmc .bmp0 img{z-index:3}
-.bmc .bmtag{z-index:5}
-/* side numerals no longer shrink with their (scaled) photo: pull "3" in */
-@media(min-width:1101px){.bmp2 .bmn{right:30%}}
-@media(min-width:768px) and (max-width:1100px){.bmp2 .bmn{right:30%}}
-.bmc .bmp::before{z-index:0}
-:root[data-theme=light] .bmc .bmp1 img:not(.bmk),:root[data-theme=light] .bmc .bmp2 img:not(.bmk){filter:saturate(.88) drop-shadow(0 10px 18px rgba(15,18,24,.2))}
-@media(prefers-reduced-motion:reduce){.bmc .bmp img{transition:none}}
-/* phones: side numerals sit just above and beside the side players'
-   shoulders, fully inside the card */
-@media(max-width:767px){
-  .bmp1 .bmn,.bmp2 .bmn{font-size:21cqi;top:-14%}
-  .bmp1 .bmn{left:28%}.bmp2 .bmn{right:30%}
-}
+/* no bottom wash: the cut-outs end flush with the card's bottom edge */
+.bmw::after,:root[data-theme=light] .bmw::after{content:none}
 
 /* =====================================================================
    hero artwork: the top three as chest-up cut-outs over a dark spotlight.
@@ -1287,17 +1063,17 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
   radial-gradient(1.5px 1.5px at 70% 12%,rgba(220,228,255,.75),transparent 60%),
   radial-gradient(1px 1px at 91% 30%,rgba(255,255,255,.5),transparent 60%),
   radial-gradient(1px 1px at 61% 6%,rgba(255,255,255,.45),transparent 60%),
-  linear-gradient(112deg,transparent 18%,rgba(170,195,255,.16) 24%,rgba(230,236,255,.34) 25.2%,rgba(170,190,255,.05) 30%,transparent 36%),
-  linear-gradient(112deg,transparent 64%,rgba(160,180,255,.18) 68%,rgba(220,228,255,.3) 68.8%,transparent 73%),
-  linear-gradient(68deg,transparent 78%,rgba(150,125,255,.2) 84%,transparent 90%),
+  linear-gradient(112deg,transparent 16%,rgba(170,195,255,.08) 22%,rgba(220,230,255,.17) 25.5%,rgba(170,190,255,.05) 30%,transparent 37%),
+  linear-gradient(112deg,transparent 62%,rgba(160,180,255,.08) 66.5%,rgba(215,225,255,.15) 69%,transparent 75%),
+  linear-gradient(68deg,transparent 76%,rgba(150,125,255,.12) 84%,transparent 92%),
   radial-gradient(38% 62% at 53% 34%,rgba(110,140,255,.42),transparent 72%),
   radial-gradient(34% 48% at 88% 6%,rgba(150,120,255,.34),transparent 72%),
   radial-gradient(34% 48% at 14% 8%,rgba(90,150,255,.26),transparent 72%);
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}
 .hxlt{background:radial-gradient(22% 30% at 60% 0%,rgba(220,230,255,.16),transparent 70%),radial-gradient(14% 18% at 92% 4%,rgba(200,190,255,.14),transparent 70%)}
 :root[data-theme=light] .hxfx{background:
-  linear-gradient(112deg,transparent 18%,rgba(120,140,220,.12) 24%,rgba(120,140,220,.2) 25.2%,transparent 34%),
-  linear-gradient(112deg,transparent 64%,rgba(120,140,220,.12) 68.5%,transparent 73%),
+  linear-gradient(112deg,transparent 16%,rgba(120,140,220,.06) 22%,rgba(120,140,220,.11) 25.5%,transparent 35%),
+  linear-gradient(112deg,transparent 62%,rgba(120,140,220,.07) 68.5%,transparent 75%),
   radial-gradient(38% 62% at 53% 34%,rgba(130,150,230,.22),transparent 72%),
   radial-gradient(34% 48% at 88% 6%,rgba(150,130,230,.16),transparent 72%);
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}

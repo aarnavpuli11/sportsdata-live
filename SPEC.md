@@ -74,7 +74,7 @@ Because FP is linear, the server stores per-window stat sums plus double/triple-
 - Player drawer: why it moved, window strip, FP bars, game log with breakdowns, splits, past seasons, news notes.
 
 ## Public access, privacy, safety
-- Visitors: read-only; their settings live only in browser storage. No analytics, ads, third-party trackers or visitor cookies.
+- Visitors: read-only; their settings live only in browser storage. No ads, third-party trackers or visitor cookies. Page views are counted with cookieless Vercel Web Analytics (added Dec 7, v1.3.7, at Aarnav's request; see the Privacy Policy).
 - Admin: Supabase email + password + 2FA, one allowed email; server re-checks every write.
 - Database: Row Level Security everywhere; public key reads published views only; service key only in GitHub/Vercel secrets.
 - Pasted raw text stays admin-only. Public sees status, tags, handle, link.

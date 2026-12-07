@@ -120,7 +120,7 @@ GitHub's schedule runs on UTC and ignores daylight saving, so each job is set fo
 ## Security, privacy and legal (build step 8)
 
 - Headers on every page: HSTS, nosniff, `X-Frame-Options: DENY`, strict referrer policy, Permissions-Policy and a Content Security Policy that allows only this site plus `cdn.nba.com` images. Admin pages get a stricter per-request policy.
-- No analytics, ads, trackers or visitor cookies. Visitor settings stay in their browser. Fonts are self-hosted.
+- No ads, trackers or visitor cookies (cookieless Vercel Web Analytics page-view counts were added in v1.3.7). Visitor settings stay in their browser. Fonts are self-hosted.
 - Rate limits on uncached endpoints (admin 30 a minute, sync 10 a minute per address). All SQL is parameterised; no secrets in code; `npm audit` clean.
 - Terms of Use and Privacy Policy pages (templates, not legal advice). Before launch, `CONTACT` in `lib/legal.mjs` must be set to an alias address.
 
