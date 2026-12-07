@@ -2,6 +2,14 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.9 (2026-12-07)
+
+### Added
+- **Admin password reset.** "Forgot password?" on the admin sign-in page emails a reset link back to `/admin/login`, which then asks for a new password (12+ characters, typed twice) and signs you out to sign in with it and your authenticator app. Reset links sent from the Supabase dashboard work too. Expired or already-used links (each works once, for an hour) show a plain explanation and a form to send a new one, instead of landing on the home page.
+
+### Changed
+- Jobs workflow: re-registered the GitHub Actions schedule (no scheduled run had ever fired).
+
 ## v1.3.8 (2026-12-07)
 
 ### Changed
