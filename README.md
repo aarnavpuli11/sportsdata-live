@@ -167,6 +167,8 @@ Existing dev databases pick up the migration on the next `npm run dev:db`; until
 2. Under Authentication → Multi-Factor, make sure TOTP (authenticator app) is enabled.
 3. Set these environment variables, in `.env.local` and in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ADMIN_EMAIL`, `DATABASE_URL` and `SYNC_TOKEN` (step 7).
 4. Go to `/admin`, sign in, and scan the QR code with your authenticator app the first time.
+5. In Supabase, Authentication → URL Configuration: set Site URL to `https://sportsdata-live.vercel.app/admin/login` and add `https://sportsdata-live.vercel.app/admin/login` and `http://localhost:3000/admin/login` to Redirect URLs, so reset emails come back to the sign-in page.
+6. Forgot the password? Use "Forgot password?" on the sign-in page and open the emailed link in the same browser within an hour.
 
 ### First-time setup
 1. Create a free Supabase project.
