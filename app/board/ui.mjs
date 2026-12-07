@@ -4,7 +4,8 @@
 import { PRESETS, STATS, STAT_KEYS, DEFAULT_PRESET, fromPreset, normalizeProfile, syncPreset, lineFP, lineBreakdown, fpg, mpg, badges, encodeProfile, decodeProfile } from '../../lib/scoring.mjs';
 import { rankAll, explain, statusLabel, TAG_LABEL } from '../../lib/ranking.mjs';
 import { COLS, unpack, unpackInput, unpackLine } from '../../lib/board-format.mjs';
-import { etDay, localDay, addDays, weekOf, countdown, localStamp, localShort, localGameWhen, gameDayName } from '../../lib/et.mjs';
+import { etDay, localDay, addDays, weekOf, countdown, localStamp, localShort, localClock, localZone, localGameWhen, gameDayName } from '../../lib/et.mjs';
+import { nextUpdate } from '../../lib/schedule.mjs';
 import { playProbs, fpSamples, lockCall } from '../../lib/lockin.mjs';
 import { LEGENDS, LEGEND_BY_ID, legendSums, noBonus, untracked, perGameBreakdown } from '../../lib/history.mjs';
 import { BRAND, THEME_KEY } from '../../lib/brand.mjs';
@@ -1664,7 +1665,8 @@ function tooltips() {
 }
 
 // ---------- data freshness ----------
-// Header badge: when the rankings ran, the newest game in the stats and the
+// Header badge: when the rankings ran and when the next scheduled update is
+// (lib/schedule.mjs), plus, on hover, the newest game in the stats and the
 // newest injury/news change. Amber when the ranking run is over 26 hours old
 // (the nightly run plus slack), so a stuck schedule is visible.
 function freshness() {
@@ -1672,16 +1674,22 @@ function freshness() {
   const at = (t) => (t ? Date.parse(t) : NaN);
   const news = Math.max(...[...(B.news ?? []).map((n) => at(n[8])), ...Object.values(B.src ?? {}).map((s) => at(s[3])), at(B.fresh?.statuses)].filter(Number.isFinite), -Infinity);
   const run = at(B.runs?.now), age = Date.now() - run, stale = !Number.isFinite(run) || age > 26 * 3600e3;
+  const next = nextUpdate();
   const ago = (ms) => (ms < 90e3 ? 'just now' : ms < 3600e3 ? `${Math.round(ms / 60e3)} min ago` : ms < 48 * 3600e3 ? `${Math.round(ms / 3600e3)} h ago` : `${Math.round(ms / 864e5)} days ago`);
   const lines = [
     `Rankings: run ${Number.isFinite(run) ? etTime(B.runs.now) + ' (' + ago(age) + ')' : 'not yet'}`,
     `Stats: games through ${B.fresh?.games ? dlabel(B.fresh.games) : 'n/a'}`,
     `News and injuries: last change ${Number.isFinite(news) ? etTime(news) : 'none on file'}`,
     B.fresh?.built ? `This page's data: built ${etTime(B.fresh.built)}` : '',
+    next ? `Next update: ${etTime(next.at)}. ${next.job === 'nightly' ? 'Full nightly re-rank.' : 'Checks for finished games and injury news; rankings change only if something did.'} Every 15 min 7 PM – 1 AM ET, every 30 min 10 AM – 3 AM ET, full re-rank 4 AM ET; runs can start a few minutes late.` : '',
     stale ? 'Rankings are older than expected; the schedule may be behind.' : '',
   ].filter(Boolean);
+  // "Updated 6:47 PM · Next 7:07 PM MST": one zone label when both are today.
+  const upd = Number.isFinite(run) ? etShort(B.runs.now) : '–', zone = ' ' + localZone(next?.at ?? Date.now());
+  const nextTxt = next ? (localDay(next.at) === localDay() ? '' : new Date(next.at).toLocaleDateString('en-US', { weekday: 'short' }) + ' ') + localClock(next.at) : '';
+  const updTxt = next && upd.endsWith(zone) && nextTxt.endsWith(zone) ? upd.slice(0, -zone.length) : upd;
   el.className = 'sync' + (stale ? ' stale' : '');
-  el.innerHTML = `<i aria-hidden="true"></i><span>${stale ? 'Stale · ' : 'Updated '}${Number.isFinite(run) ? esc(etShort(B.runs.now)) : '–'}</span>`;
+  el.innerHTML = `<i aria-hidden="true"></i><span><em class="up">${stale ? 'Stale · ' : 'Updated '}${esc(updTxt)}</em>${next ? `<b class="nx"><s> · </s>Next ${esc(nextTxt)}</b>` : ''}</span>`;
   el.dataset.tip = lines.join('\n');
   el.setAttribute('aria-label', lines.join('. '));
 }

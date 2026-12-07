@@ -101,6 +101,9 @@ a{color:var(--blue-ink);text-underline-offset:2px}
 .sync:empty{display:none}
 .sync i{width:6px;height:6px;border-radius:50%;background:var(--up);flex:none}
 .sync.stale{color:var(--q)}.sync.stale i{background:var(--q)}
+.sync .up,.sync .nx,.sync .nx s{font:inherit;text-decoration:none;color:inherit}
+/* narrower headers: the next update only */
+@media(max-width:900px){.sync .up,.sync .nx s{display:none}}
 @media(max-width:620px){.sync span{display:none}.sync{padding:0 9px}}
 .sync{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-color:var(--glass-line);box-shadow:inset 0 1px 0 var(--spec)}
 #view.enter{animation:fade .16s var(--ease)}
