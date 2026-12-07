@@ -2,6 +2,17 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.7 (2026-12-07)
+
+### Added
+- **Page-view counts with Vercel Web Analytics.** Cookieless and anonymous: aggregate views per page (hash pages such as `#rankings` counted as their own pages, player profiles grouped as one route), never on the admin pages, nothing sent in development. The script is served from the site itself, so the security headers are unchanged. The Privacy Policy has a new "Page-view counts" section (effective December 7, 2026).
+
+### Changed
+- **Softer hero light beams:** about half as bright, with wider, gentler edges, in dark and light themes.
+
+### Removed
+- Leftover code from the old numbered podium hero (about 190 lines of unused CSS and the portrait tilt script).
+
 ## v1.3.6 (2026-12-07)
 
 ### Changed

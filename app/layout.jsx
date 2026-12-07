@@ -1,6 +1,7 @@
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { BRAND, TAGLINE, SITE_URL } from '../lib/brand.mjs';
+import Analytics from './analytics.jsx';
 
 // Fonts are downloaded at build time and served from this site, so visitors'
 // browsers never contact Google. Inter for text, JetBrains Mono for figures.
@@ -24,7 +25,7 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="preconnect" href="https://cdn.nba.com" />
       </head>
-      <body>{children}</body>
+      <body>{children}<Analytics /></body>
     </html>
   );
 }
