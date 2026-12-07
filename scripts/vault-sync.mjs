@@ -9,7 +9,7 @@
 //   * Players/<Name>.md: for every note you create there, the script keeps
 //     the part between <!-- fbb:start --> and <!-- fbb:end --> current.
 // Settings (Windows user environment variables):
-//   STATLINE_URL         the site, e.g. https://statline-live.vercel.app
+//   STATLINE_URL         the site, e.g. https://livesportsdata.app
 //   STATLINE_SYNC_TOKEN  same value as SYNC_TOKEN on Vercel (two-way notes)
 //   STATLINE_VAULT       vault folder (default: Desktop\aarnav's vault)
 //   node scripts/vault-sync.mjs [--dry-run] [--vault <dir>] [--now-notes]

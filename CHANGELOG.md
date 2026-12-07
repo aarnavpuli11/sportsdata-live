@@ -2,6 +2,15 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.1 (2026-12-07): Official Release
+
+### Changed
+- **Address: https://livesportsdata.app.** One `SITE_URL` in `lib/brand.mjs` sets the canonical URL, OpenGraph URL and robots host; docs and the vault-sync setup point at it. No `*.vercel.app` addresses remain in the code.
+
+### Fixed
+- **Hero portraits in light mode** fade cleanly into the card: a transparency mask in both themes, no dark shadow or floor tint under the fade, and the side players finish fading before the card's edge cuts them. Their name pills sit fully inside the card at every width.
+- **ESPN news feed fails gracefully.** A rate limit, outage, HTML page or changed response gives one clear "ESPN news feed: …" message in the job log and the rest of the scheduled job carries on; one malformed article is skipped instead of the whole batch, and a story listed twice no longer fails the database write. New `test/news-feed.test.mjs`.
+
 ## v1.3.0 (2026-12-07)
 
 ### Added

@@ -1064,6 +1064,24 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
 @media(max-width:1280px){.bmc{min-height:0;padding-top:4px}.bmp{width:min(250px,32cqi)}.bmp.bmp0{width:min(300px,38cqi)}}
 @media(max-width:820px){.bmp{width:34cqi}.bmp.bmp0{width:40cqi}}
 
+/* hero fade (Dec 7): every portrait fades to transparent with a mask, never a
+   colour, so it melts into whatever the card is in either theme. The fade ends
+   20px above the photo's own bottom: the side players sit 14px lower and the
+   card clips them, so a fade to 100% was cut off into a hard grey edge. The
+   key-light copy (img.bmk) gets the same fade. */
+.bmp img{-webkit-mask-image:linear-gradient(180deg,#000 62%,transparent calc(100% - 20px));mask-image:linear-gradient(180deg,#000 62%,transparent calc(100% - 20px))}
+.bmc .bmp img.bmk{-webkit-mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%),linear-gradient(180deg,#000 62%,transparent calc(100% - 20px));-webkit-mask-composite:source-in;mask-image:radial-gradient(60% 48% at var(--lx,28%) var(--ly,16%),#000,transparent 70%),linear-gradient(180deg,#000 62%,transparent calc(100% - 20px));mask-composite:intersect}
+/* The side players' name pills rise by that same 14px (plus room), so the
+   card's edge never cuts them. */
+.bmp1 .bmtag,.bmp2 .bmtag{translate:0 -20px}
+/* Light: no dark layers under the fade (contact shadow, floor tint, ambient
+   floor light), and the side players are set back with less colour instead of
+   less brightness, which also greyed their name pills. */
+:root[data-theme=light] .bmp{filter:saturate(.85)}
+:root[data-theme=light] .bmp::after,:root[data-theme=light] .bmw::after{background:none}
+:root[data-theme=light] .bmc::before{background:radial-gradient(62% 72% at 50% 100%,rgba(255,255,255,.7),rgba(255,255,255,.2) 55%,transparent 75%)}
+:root[data-theme=light] .bmc::after{border-top-color:rgba(10,11,13,.05);background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 70%)}
+
 /* Compare: player panels either side, the comparison between them */
 .h2h{padding:22px 24px 24px}
 .hhd{margin-bottom:18px}
