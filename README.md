@@ -51,7 +51,7 @@ The stored inputs don't depend on scoring, so a browser re-ranks the latest run 
 | `app/board/ui.mjs` | The browser app: dashboard, rankings, compare, My Team, news and injuries, scoring editor, player drawer and full page. It ranks under the visitor's own scoring with `lib/scoring.mjs` and `lib/ranking.mjs`. |
 | `app/api/board`, `app/api/player/[id]` | Public data, read as the `anon` role (published views only) and cached at the CDN for 5 and 10 minutes. |
 | `lib/server/board.mjs`, `lib/board-format.mjs` | Build and unpack those payloads (about 150 KB compressed for the whole board). |
-| `app/admin/*`, `proxy.js`, `lib/server/admin.mjs`, `app/api/admin/refresh` | Admin: Supabase email + password + authenticator-app 2FA, one allowed email (`ADMIN_EMAIL`). Every admin page and API call re-checks the session. The admin page shows job and ranking-run history and has a "Refresh now" button, limited to once per 5 minutes. |
+| `app/admin/*`, `proxy.js`, `lib/server/admin.mjs`, `app/api/admin/refresh` | Admin: Supabase email + password + authenticator-app 2FA, one allowed email (`ADMIN_EMAIL`). Every admin page and API call re-checks the session. The admin page shows job and ranking-run history and has a "Refresh now" button (once per 5 minutes) that starts the GitHub Actions live job, since cdn.nba.com refuses Vercel's servers (`GITHUB_DISPATCH_TOKEN`). |
 | `scripts/dev-db.mjs` | Local Postgres (PGlite) for development; no Supabase needed. |
 
 **Headshots** are real NBA photos, hot-linked from `cdn.nba.com/headshots/nba/latest/260x190/{playerId}.png` and never copied:
@@ -168,7 +168,8 @@ Existing dev databases pick up the migration on the next `npm run dev:db`; until
 3. Set these environment variables, in `.env.local` and in Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ADMIN_EMAIL`, `DATABASE_URL` and `SYNC_TOKEN` (step 7).
 4. Go to `/admin`, sign in, and scan the QR code with your authenticator app the first time.
 5. In Supabase, Authentication → URL Configuration: set Site URL to `https://sportsdata-live.vercel.app/admin/login` and add `https://sportsdata-live.vercel.app/admin/login` and `http://localhost:3000/admin/login` to Redirect URLs, so reset emails come back to the sign-in page.
-6. Forgot the password? Use "Forgot password?" on the sign-in page and open the emailed link in the same browser within an hour.
+6. "Refresh now" starts the GitHub Actions live job, because cdn.nba.com refuses Vercel's servers. On GitHub, create a fine-grained personal access token (Settings → Developer settings → Fine-grained tokens): repository access only `sportsdata-live`, permission Actions: Read and write. Add it in Vercel as `GITHUB_DISPATCH_TOKEN` (Production), then redeploy. Set a calendar reminder for its expiry date.
+7. Forgot the password? Use "Forgot password?" on the sign-in page and open the emailed link in the same browser within an hour.
 
 ### First-time setup
 1. Create a free Supabase project.

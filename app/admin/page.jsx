@@ -41,7 +41,7 @@ export default async function AdminPage() {
 
       <section className="card">
         <h2>Refresh now</h2>
-        <p className="mute">Pulls the latest box scores and re-ranks everyone. Allowed once every 5 minutes.</p>
+        <p className="mute">Starts the scheduled update on GitHub now: latest box scores, injury reports and a re-rank, done in about a minute (it shows up below as a “live” job). Allowed once every 5 minutes.</p>
         <RefreshButton />
       </section>
 
