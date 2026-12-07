@@ -3,7 +3,7 @@
 The site is called **SportsData Live** (renamed from "Fantasy Hoops Live", then "StatLine Live", both on Dec 6, 2026; the folder was renamed to `sportsdata-live` on Dec 6, 2026; internal ids such as `sl-` storage keys keep old names). The name lives in `lib/brand.mjs`. This folder continues a claude.ai chat (Dec 5–6, 2026) in which Aarnav and Claude specced and prototyped a fantasy basketball rankings website. Read this file and `SPEC.md` before changing anything.
 
 ## What exists now
-- The site: a Next.js app in `app/` on real data (run locally with `npm run dev:db` + `npm run dev`, then http://localhost:3000). Not deployed yet: needs Aarnav's Supabase + Vercel accounts.
+- The site: a Next.js app in `app/` on real data (run locally with `npm run dev:db` + `npm run dev`, then http://localhost:3000). Supabase project `zfwefpdinaslzbjonnko` (us-west-2) is live with data (Dec 7); GitHub Actions `jobs` workflow is on with the `DATABASE_URL` secret. Vercel project `sportsdata-live` (Hobby, region pdx1, 5 production env vars) is created but not deployed and not connected to GitHub: Aarnav chose to wait (Dec 7).
 - `index.html`: the original single-file prototype with 150 invented sample players, kept for reference; the live UI is ported from it into `app/board/ui.mjs`.
 - Data layer (step 1): `supabase/migrations/`, `ingest/`, `backfill/`, `test/smoke.mjs`. See README "Data layer". `npm test` runs it all against a temporary Postgres.
 - `SPEC.md`: the full agreed specification (scoring math, ranking engine, data sources, hosting, safety, Obsidian sync).
@@ -36,7 +36,7 @@ The site is called **SportsData Live** (renamed from "Fantasy Hoops Live", then 
 5. ~~News: injury report polling + paste inbox parser with confirm cards.~~ Built Dec 6: `ingest/injuries.mjs` (official NBA injury report PDF + ESPN), `lib/news.mjs` (resolver + paste parser), admin inbox (see README). Admin inbox untested in a browser until the Supabase login exists.
 6. ~~GitHub Actions schedules (one `live` job 10 AM–3 AM ET, every 15 min 7 PM–1 AM and every 30 min otherwise, the most the 2,000 free Actions minutes allow: injuries, plus box scores of finished games from noon; nightly 4 AM ET full re-rank).~~ Schedule changed Dec 6 at Aarnav's request (was injuries every 30 min + game-night hourly 7 PM–2 AM). Built Dec 6: `.github/workflows/jobs.yml` + `ingest/scheduled.mjs` (see README). Needs the repo on GitHub with a `DATABASE_URL` secret.
 7. ~~Windows Task Scheduler vault sync script (hourly).~~ Built Dec 6: `scripts/vault-sync.mjs`, `/api/sync`, `scripts/install-vault-sync.ps1` (see README). Tested on a copy of the vault; not scheduled yet (needs the deployed site URL). Player notes come from files Aarnav creates in `Players/` (site stars are browser-only).
-8. ~~Terms, Privacy, security headers, security review before going public.~~ Built Dec 6 (see README "Security and legal"). Before launch: set `CONTACT` in `lib/legal.mjs` to an alias.
+8. ~~Terms, Privacy, security headers, security review before going public.~~ Built Dec 6 (see README "Security and legal"). `CONTACT` in `lib/legal.mjs` is Aarnav's Contact page email (his call, Dec 7).
 9. ~~Verify 10 games' FP against ESPN by hand.~~ Done Dec 6: `npm run verify-espn` → `VERIFY-ESPN.md`, 212/212 lines identical.
 
 Batch 3 (historical & trend analytics) built Dec 6: All-time page (`#legends`, `lib/history.mjs`), benchmarks and Durability & rookies page (`#durability`, `lib/benchmarks.mjs`); see README "Historical and trend analytics". The historical box scores were typed in by hand: spot-check them before launch.
@@ -51,4 +51,4 @@ v1.1.1 (Dec 6): Contact form fix (class `.cform`; `.cf` belongs to the news labe
 
 Connected leagues (Dec 6, Aarnav approved the plan): Sleeper by username and public ESPN by league ID, no visitor accounts, saved in the browser (`sl-leagues`); `/api/league`, `lib/league.mjs`, `core.player_ext_ids` + nightly `ingest/sleeper-ids.mjs`; Leagues side panel (no new page), Starred | League roster toggle on My Team, projected finish for points leagues only; private ESPN leagues are never read with cookies. See README "Connected leagues". Not yet checked against a real public ESPN league or a real Sleeper username.
 
-All build steps are done. Going live needs Aarnav's Supabase, Vercel and GitHub accounts (see README).
+All build steps are done. Going live = commit, connect the GitHub repo to the Vercel project, `vercel deploy --prod`; then set `STATLINE_SYNC_TOKEN` for the vault sync (the token is `SYNC_TOKEN` in `.env`).

@@ -1221,3 +1221,32 @@ button.pfr:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
 /* Sleeper | ESPN switch in the Leagues panel: two equal halves across the full width */
 #lgsrcseg{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
 #lgsrcseg button{width:100%;height:34px;justify-content:center;text-align:center}
+/* Responsive audit (Dec 7, 2026) */
+/* Narrow screens: the closed off-canvas sidebar leaves the tab order and the
+   accessibility tree (it slid off-screen but its links could still be focused). */
+@media(max-width:1000px){.side{visibility:hidden;transition:transform var(--mid) var(--ease),box-shadow var(--mid) var(--ease),visibility 0s linear var(--mid)}.side.on{visibility:visible;transition-delay:0s}}
+@media(max-width:1000px) and (prefers-reduced-motion:reduce){.side{transition:none}}
+/* Leagues panel standings fit a 360 px phone: team names shrink first. */
+.lgsec{min-width:0}
+.lgst .lgtn{max-width:clamp(9ch,40vw,24ch)}
+@media(max-width:420px){.lgst th,.lgst td{padding-left:6px;padding-right:6px}}
+/* Touch screens: every control at least 44 × 44 px (mouse/trackpad layouts unchanged). */
+@media(pointer:coarse){
+  .btn,.btn.sm,.sel,.ddb,.seg button,.vall,.side a,.rbtn,.nvi,#lgsrcseg button{min-height:44px}
+  .btn,.btn.sm,.sel,.seg button{min-width:44px}
+  .x,.x.sm,.burger,.qsk,.star,.rk .star{min-width:44px;min-height:44px}
+  .rk .star{margin:-12px -10px -12px -12px}
+  .srch{min-height:46px}.srch input{min-height:44px}
+  .logo,footer a,.gsr footer a,.vall{display:inline-flex;align-items:center;min-height:44px}
+  .tog{min-height:44px}.tog input{width:20px;height:20px}
+  .inp,.num input,.mv button,[role=option]{min-height:44px}
+  [role=option]{display:flex;align-items:center}
+  .card header a,.card h3>a,.wire header>a,.cval,.row>a:not(.btn){display:inline-flex;align-items:center;min-height:44px}
+  .ddp li[role=option]{min-height:44px}
+  .mv button{min-width:44px}
+}
+/* Narrow phones: the header search was squeezed to ~40 px. The logo keeps its
+   bars (its text stays for screen readers) and the "/" shortcut hint, which
+   needs a keyboard, gives its room to the search field on touch screens. */
+@media(max-width:420px){.logo{font-size:0;gap:0;min-width:44px;justify-content:center}.top{gap:10px}}
+@media(max-width:420px) and (pointer:coarse){.qsk{display:none}.srch{padding-right:14px}}

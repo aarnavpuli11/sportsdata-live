@@ -31,3 +31,9 @@ supabase/.branches/
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
+
+# screenshots from scripts/audit/layout.mjs
+audit-shots/
+
+# Windows folder settings
+desktop.ini

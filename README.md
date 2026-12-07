@@ -101,13 +101,14 @@ How statuses are decided (`resolveStatus`):
   It saves the site address and a new sync token in your Windows user environment variables, schedules the task hourly, and prints the token: add it to Vercel as `SYNC_TOKEN`. Log: `data/vault-sync.log`. Try it first with `npm run vault-sync -- --dry-run`.
 
 ## Security and legal (build step 8)
+- **Audit, Dec 7, 2026:** penetration test plus a responsive/zoom audit at 7 screen sizes and 6 zoom levels; results and fixes in [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md). Re-run: `npm test`, then `scripts/audit/` (fuzz, XSS, layout) against `npx next start -p 3100`.
 - Headers on every page (`lib/security.mjs`, `next.config.mjs`): HSTS, nosniff, `X-Frame-Options: DENY`, strict referrer, Permissions-Policy, COOP, and a Content-Security-Policy that only allows this site plus `cdn.nba.com` images.
   - Public pages are static and CDN-cached, so their script policy needs `'unsafe-inline'` for Next's inline bootstrap. Everything the page writes is escaped, and links are limited to x.com posts and NBA report PDFs.
   - Admin pages get a stricter per-request nonce policy from `proxy.js`.
 - Fonts are self-hosted (`next/font`), so visitors' browsers contact only this site and NBA.com (photos).
 - Rate limits on the uncached endpoints (`lib/server/ratelimit.mjs`): admin APIs 30/min, sync 10/min per IP, per server instance. Public data is CDN-cached (unknown player ids too).
 - Sign-out is a same-origin POST. `robots.txt` keeps `/admin` and `/api/` out of search engines.
-- `/terms` and `/privacy` (`lib/legal.mjs`): templates, not legal advice. **Before launch:** replace `CONTACT` with an alias address.
+- `/terms` and `/privacy` (`lib/legal.mjs`): templates, not legal advice. The contact line is the Contact page email (`lib/contact.mjs`).
 - Review notes (Dec 6): RLS and grants are covered by `npm test`; all SQL is parameterised; no secrets in code; `npm audit` clean; pasted text, admin email and source notes are never in public views; the sync token is compared in constant time.
 - Supabase settings to check at setup: sign-ups off, TOTP on, keep the default 1,000-row API limit. Anyone with the public anon key can read the published views directly; they hold only public data.
 
