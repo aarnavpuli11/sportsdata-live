@@ -2,6 +2,15 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.4.1 (2026-12-07)
+
+### Added
+- **Rulers on every shot chart.** Down the left side, feet from the rim (0′ to 40′, a tick each foot, a label each 5 ft); across the top, feet out from the middle of the court (0′ to the 25′ sidelines). Hovering a shot shows made or missed, 2 or 3, and its distance in feet and inches (e.g. "23′ 9″ from the rim").
+
+### Fixed
+- **Most viewed no longer overlaps.** Each player chip keeps its full width (the rank number was hidden under the next chip's photo); the strip scrolls sideways with a fade at the edge, and the "Most viewed" label no longer gets cut.
+- **Board hero players hover and click where you see them.** Each headshot's see-through corners used to catch the pointer, so the front player (#1) took hovers and clicks meant for #2 and #3. Now only each player's head and shoulders respond.
+
 ## v1.4.0 (2026-12-07)
 
 ### Changed

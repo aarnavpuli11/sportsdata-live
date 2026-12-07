@@ -1796,6 +1796,17 @@ function drawPTrend(d, root) {
 // Shot chart: every field-goal attempt on a half court (NBA play-by-play,
 // lib/shots.mjs), made ● and missed ×, with FG% by zone beside it.
 const COURT = `<g class="crt"><rect x="-250" y="-47.5" width="500" height="470"/><rect x="-80" y="-47.5" width="160" height="190"/><circle cx="0" cy="142.5" r="60"/><path d="M-40 0 A40 40 0 0 0 40 0"/><line x1="-30" x2="30" y1="-7.5" y2="-7.5"/><circle cx="0" cy="0" r="7.5"/><path d="M-220 -47.5 V92.5 A237.5 237.5 0 0 0 220 92.5 V-47.5"/><path d="M-60 422.5 A60 60 0 0 1 60 422.5"/></g>`;
+// Rulers beside the court, in feet (court units are tenths of a foot): down
+// the left side, distance from the rim (0′ at the rim, a tick each foot, a
+// label each 5 ft); across the top, distance out from the middle (0′ to the
+// 25′ sidelines).
+const ftIn = (u) => { const inch = Math.round(u * 1.2); return `${Math.floor(inch / 12)}′ ${inch % 12}″`; };
+const RULER = (() => {
+  let g = '<g class="rul" aria-hidden="true"><line x1="-256" x2="-256" y1="0" y2="420"/><line x1="-250" x2="250" y1="-56" y2="-56"/>';
+  for (let f = 0; f <= 42; f++) { const y = f * 10, M = f % 5 === 0; g += `<line x1="-256" x2="${M ? -268 : -262}" y1="${y}" y2="${y}"${M ? ' class="mj"' : ''}/>`; if (M && f <= 40) g += `<text x="-274" y="${y + 7}" text-anchor="end">${f}′</text>`; }
+  for (let f = -25; f <= 25; f++) { const x = f * 10, M = f % 5 === 0; g += `<line x1="${x}" x2="${x}" y1="-56" y2="${M ? -68 : -62}"${M ? ' class="mj"' : ''}/>`; if (M) g += `<text x="${x}" y="-76" text-anchor="middle">${Math.abs(f)}′</text>`; }
+  return g + '</g>';
+})();
 function shotData(d) {
   if (!d?.shots) return null;
   let days = Object.keys(d.shots).sort();
@@ -1815,10 +1826,10 @@ function shotCard(d, big = false) {
     return pcard('Shot Chart', seasonLbl(d), `<p class="mute">${d.season === d.cur ? 'Shot locations fill in as games are read from the NBA play-by-play (on file from 2026-27).' : 'Shot locations are on file from the 2026-27 season only.'}</p><div class="ppmini">${[['FG%', shareOf(S.fgm, S.fga), `${S.fgm}-${S.fga}`], ['3P%', shareOf(S.tpm, S.tpa), `${S.tpm}-${S.tpa}`], ['FT%', shareOf(S.ftm, S.fta), `${S.ftm}-${S.fta}`]].map(([l, v, s]) => `<div><small>${l}</small><b class="num">${pp1(v)}</b><small class="num">${s}</small></div>`).join('')}</div>`, { cls: big ? 'ppshot big' : 'ppshot' });
   }
   const made = list.filter((s) => s[2]).length, z = zoneRows(list);
-  const dots = list.filter(([, y]) => y <= 422).map(([x, y, m]) => (m ? `<circle class="mk" cx="${x}" cy="${y}" r="5"/>` : `<path class="ms" d="M${x - 4} ${y - 4}l8 8m0-8l-8 8"/>`)).join('');
+  const dots = list.filter(([, y]) => y <= 422).map(([x, y, m, t]) => { const tt = `<title>${m ? 'Made' : 'Missed'} ${t ? '3' : '2'} · ${ftIn(Math.hypot(x, y))} from the rim</title>`; return m ? `<circle class="mk" cx="${x}" cy="${y}" r="5">${tt}</circle>` : `<path class="ms" d="M${x - 4} ${y - 4}l8 8m0-8l-8 8">${tt}</path>`; }).join('');
   const legend = `<span class="pplg"><i class="mk"></i>Made (${pp1(shareOf(made, list.length))})</span><span class="pplg"><i class="ms">×</i>Missed (${pp1(shareOf(list.length - made, list.length))})</span>`;
   const rows = ZONES.map(([k, l]) => { const [m, a] = z[k], v = shareOf(m, a); return `<tr><td>${l}</td><td class="num mute">${m}-${a}</td><td class="num" title="${m} of ${a} made">${pp1(v)}</td><td class="ppzb"><span style="width:${v == null ? 0 : Math.min(100, v)}%"></span></td></tr>`; }).join('');
-  return pcard('Shot Chart', `${seasonLbl(d)} · ${list.length} shots${PG.shots === 'l10' ? ', last 10 games' : ''}`, `<div class="ppsc"><div class="ppcourt"><svg viewBox="-252 -50 504 474" role="img" aria-label="Shot chart: ${made} made and ${list.length - made} missed field goals">${COURT}${dots}</svg><div class="pplgs">${legend}</div></div>
+  return pcard('Shot Chart', `${seasonLbl(d)} · ${list.length} shots${PG.shots === 'l10' ? ', last 10 games' : ''}`, `<div class="ppsc"><div class="ppcourt"><svg viewBox="-316 -100 590 524" role="img" aria-label="Shot chart: ${made} made and ${list.length - made} missed field goals">${COURT}${RULER}${dots}</svg><div class="pplgs">${legend}</div></div>
     <div class="ppzone"><table><caption>Shooting by area</caption><tbody>${rows}<tr class="tot"><td>Total FG%</td><td class="num mute">${made}-${list.length}</td><td class="num">${pp1(shareOf(made, list.length))}</td><td></td></tr></tbody></table></div></div>`, { cls: big ? 'ppshot big' : 'ppshot', ctl });
 }
 
