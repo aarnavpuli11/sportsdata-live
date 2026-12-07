@@ -2,6 +2,13 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.6 (2026-12-07)
+
+### Changed
+- **New Board hero art: a clean three-player cut-out.** The top three ranked players' NBA headshot cut-outs, chest-up, with #1 centred, larger and in front and #2 / #3 overlapping behind his shoulders, over a dark backdrop with soft diagonal light beams and a lens glow. No rank numerals, name pills, photo frames or credits over the artwork; each player is still a button that opens their profile.
+- **Tablets and small laptops (768–1100 px):** a smaller trio so faces never overlap in the narrower art column.
+- **Phones:** the backdrop fades out on every edge so it blends into the card instead of ending in a hard line under the buttons.
+
 ## v1.3.5 (2026-12-07)
 
 ### Fixed
