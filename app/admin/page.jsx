@@ -4,6 +4,7 @@ import { getAdmin } from '../../lib/server/admin.mjs';
 import { getSql } from '../../lib/server/db.mjs';
 import RefreshButton from './RefreshButton.jsx';
 import NewsInbox from './NewsInbox.jsx';
+import SitePreview from './SitePreview.jsx';
 import { recentPastes, recentItems } from '../../lib/server/news.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -43,6 +44,12 @@ export default async function AdminPage() {
         <h2>Refresh now</h2>
         <p className="mute">Starts the scheduled update on GitHub now: latest box scores, injury reports and a re-rank, done in about a minute (it shows up below as a “live” job). Allowed once every 5 minutes.</p>
         <RefreshButton />
+      </section>
+
+      <section className="card">
+        <h2>Site preview</h2>
+        <p className="mute">The public site as visitors see it, on a laptop or a phone. Desktop is scaled to fit; mobile is actual size and uses the site's phone layout.</p>
+        <SitePreview />
       </section>
 
       <section className="card">

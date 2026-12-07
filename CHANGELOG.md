@@ -2,6 +2,14 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.12 (2026-12-07)
+
+### Added
+- **Site preview in the admin panel.** A new "Site preview" card shows the public site as visitors see it, as a laptop (1280×800, scaled to fit) or a phone (390×844, actual size, with the site's phone layout), with a page picker, Reload and "Open in a new tab". Framed views send no analytics.
+
+### Changed
+- **Security headers:** public pages can now be framed by this site only (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`) so the preview works; other sites still can't frame them. Admin pages are never framed (`DENY`, `frame-ancestors 'none'`) and may frame only this site (`frame-src 'self'`).
+
 ## v1.3.11 (2026-12-07)
 
 ### Changed

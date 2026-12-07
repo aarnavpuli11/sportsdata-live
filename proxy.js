@@ -4,7 +4,7 @@
 // re-check the session themselves (lib/server/admin.mjs).
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { adminCsp } from './lib/security.mjs';
+import { adminCsp, ADMIN_FRAME } from './lib/security.mjs';
 
 export async function proxy(request) {
   // Strict per-request script policy for admin pages; Next adds the nonce to
@@ -15,6 +15,7 @@ export async function proxy(request) {
   const next = () => {
     const r = NextResponse.next({ request: { headers: request.headers } });
     r.headers.set('Content-Security-Policy', csp);
+    r.headers.set(...ADMIN_FRAME);
     r.headers.set('Cache-Control', 'no-store');
     return r;
   };

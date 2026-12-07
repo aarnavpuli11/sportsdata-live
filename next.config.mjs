@@ -1,4 +1,4 @@
-import { COMMON, PUBLIC_CSP } from './lib/security.mjs';
+import { COMMON, PUBLIC_CSP, PUBLIC_FRAME } from './lib/security.mjs';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -16,7 +16,7 @@ const nextConfig = {
     return [
       { source: '/:path*', headers: h(COMMON) },
       // Admin pages get a per-request nonce policy from proxy.js instead.
-      { source: '/((?!admin).*)', headers: h([['Content-Security-Policy', PUBLIC_CSP]]) },
+      { source: '/((?!admin).*)', headers: h([['Content-Security-Policy', PUBLIC_CSP], PUBLIC_FRAME]) },
     ];
   },
 };
