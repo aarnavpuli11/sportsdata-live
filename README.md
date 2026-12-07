@@ -96,7 +96,7 @@ How statuses are decided (`resolveStatus`):
 - `Players/<Name>.md`: create a note named after any player (e.g. `Players/Nikola Jokić.md`); the script keeps rank, status, FP/G windows and tags current between `<!-- fbb:start -->` and `<!-- fbb:end -->`. Your own text around that block is left alone. (Stars on the site live only in your browser, so the vault uses its own list.)
 - Setup, once the site is deployed:
   ```
-  powershell -ExecutionPolicy Bypass -File scripts\install-vault-sync.ps1 -Url https://<your-site>.vercel.app
+  powershell -ExecutionPolicy Bypass -File scripts\install-vault-sync.ps1 -Url https://livesportsdata.app
   ```
   It saves the site address and a new sync token in your Windows user environment variables, schedules the task hourly, and prints the token: add it to Vercel as `SYNC_TOKEN`. Log: `data/vault-sync.log`. Try it first with `npm run vault-sync -- --dry-run`.
 

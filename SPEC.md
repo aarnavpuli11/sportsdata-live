@@ -18,7 +18,7 @@ A free, public, dark-mode web app that ranks NBA players by rest-of-season fanta
 | Rank delta | vs 24 hours ago (toggle 7 days) |
 | Badges | Hot/Cold: L5 vs season ±15% FP/G; Role-shift: ±4 MPG |
 | Matchup context | Display only (home/away, rest, back-to-backs) |
-| Hosting | Vercel Hobby (non-commercial, *.vercel.app) + Supabase free + GitHub Actions |
+| Hosting | Vercel Hobby (non-commercial) at https://livesportsdata.app + Supabase free + GitHub Actions |
 | Access | Public read-only; one admin login with 2FA |
 | Headshots | NBA CDN "latest" headshots (auto-current), drawn fallback |
 | Vault | Windows Task Scheduler sync script, hourly |

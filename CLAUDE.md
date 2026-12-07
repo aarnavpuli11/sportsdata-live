@@ -3,7 +3,7 @@
 The site is called **SportsData Live** (renamed from "Fantasy Hoops Live", then "StatLine Live", both on Dec 6, 2026; the folder was renamed to `sportsdata-live` on Dec 6, 2026; internal ids such as `sl-` storage keys keep old names). The name lives in `lib/brand.mjs`. This folder continues a claude.ai chat (Dec 5–6, 2026) in which Aarnav and Claude specced and prototyped a fantasy basketball rankings website. Read this file and `SPEC.md` before changing anything.
 
 ## What exists now
-- The site: a Next.js app in `app/` on real data (run locally with `npm run dev:db` + `npm run dev`, then http://localhost:3000). Supabase project `zfwefpdinaslzbjonnko` (us-west-2) is live with data (Dec 7); GitHub Actions `jobs` workflow is on with the `DATABASE_URL` secret. Vercel project `sportsdata-live` (Hobby, region pdx1, 5 production env vars) is created but not deployed and not connected to GitHub: Aarnav chose to wait (Dec 7).
+- The site: a Next.js app in `app/` on real data (run locally with `npm run dev:db` + `npm run dev`, then http://localhost:3000). Supabase project `zfwefpdinaslzbjonnko` (us-west-2) is live with data (Dec 7); GitHub Actions `jobs` workflow is on with the `DATABASE_URL` secret. Vercel project `sportsdata-live` (Hobby, 5 production env vars) deployed to production Dec 7 with `vercel deploy --prod` (not connected to GitHub, so pushes don't deploy); domain https://livesportsdata.app (Dec 7, Aarnav's call).
 - `index.html`: the original single-file prototype with 150 invented sample players, kept for reference; the live UI is ported from it into `app/board/ui.mjs`.
 - Data layer (step 1): `supabase/migrations/`, `ingest/`, `backfill/`, `test/smoke.mjs`. See README "Data layer". `npm test` runs it all against a temporary Postgres.
 - `SPEC.md`: the full agreed specification (scoring math, ranking engine, data sources, hosting, safety, Obsidian sync).
@@ -12,7 +12,7 @@ The site is called **SportsData Live** (renamed from "Fantasy Hoops Live", then 
 
 ## Key decisions (do not change without asking Aarnav)
 - Free ($0/month), public, read-only site; one admin login (2FA) for inbox, settings, refresh.
-- Hosting: Vercel Hobby (non-commercial only, free *.vercel.app address), Supabase free Postgres + auth, GitHub Actions for schedules.
+- Hosting: Vercel Hobby (non-commercial only) at https://livesportsdata.app (address in `lib/brand.mjs` `SITE_URL`), Supabase free Postgres + auth, GitHub Actions for schedules.
 - Rank = rest-of-season value = projected FP/G × (1 + news adj) × expected share of remaining games played.
 - Projection: 50% season / 30% L14 / 20% L5, plus a fading past-season prior (65% last season + 35% season before), weight = max(0, 1 − GP/25).
 - Health: expected-games-missed. Out indefinitely = out for the season until a return date appears. Durability: + 0.5 × last-3-season miss rate × remaining games, capped 15%.
@@ -51,4 +51,4 @@ v1.1.1 (Dec 6): Contact form fix (class `.cform`; `.cf` belongs to the news labe
 
 Connected leagues (Dec 6, Aarnav approved the plan): Sleeper by username and public ESPN by league ID, no visitor accounts, saved in the browser (`sl-leagues`); `/api/league`, `lib/league.mjs`, `core.player_ext_ids` + nightly `ingest/sleeper-ids.mjs`; Leagues side panel (no new page), Starred | League roster toggle on My Team, projected finish for points leagues only; private ESPN leagues are never read with cookies. See README "Connected leagues". Not yet checked against a real public ESPN league or a real Sleeper username.
 
-All build steps are done. Going live = commit, connect the GitHub repo to the Vercel project, `vercel deploy --prod`; then set `STATLINE_SYNC_TOKEN` for the vault sync (the token is `SYNC_TOKEN` in `.env`).
+All build steps are done. Deploy = `vercel deploy --prod` from a clean checkout of the release tag; then set `STATLINE_SYNC_TOKEN` for the vault sync (the token is `SYNC_TOKEN` in `.env`).
