@@ -2,21 +2,25 @@
 # Eastern. GitHub cron is UTC and ignores daylight saving, so each job fires in
 # both possible UTC hours; ingest/scheduled.mjs skips runs outside its window.
 # GitHub may start scheduled runs a few minutes late.
+# Budget: a private repo gets 2,000 free Actions minutes a month and every run
+# is billed as at least a minute, so the live job runs every 15 min only when
+# most games end (7 PM – 1 AM) and every 30 min otherwise: 50 live runs a day,
+# about 1,700 minutes a month with nightly. test/scheduled.test.mjs checks it.
 # Needs one repository secret: DATABASE_URL (Supabase session pooler string).
 name: jobs
 
 on:
   schedule:
-    - cron: '7,37 0-4,14-23 * * *'   # injuries: every 30 min, 10 AM – midnight
-    - cron: '20 0-7,23 * * *'        # gamenight: hourly, 7 PM – 2 AM
+    - cron: '7,22,37,52 0-5,23 * * *'  # live: every 15 min, 7 PM – 1 AM (games ending)
+    - cron: '7,37 6-7,14-22 * * *'     # live: every 30 min, 10 AM – 7 PM and 1 – 3 AM
     - cron: '5 8,9 * * *'            # nightly: 4 AM
   workflow_dispatch:
     inputs:
       job:
         description: Job to run now (ignores its time window)
         type: choice
-        options: [injuries, gamenight, nightly]
-        default: injuries
+        options: [live, injuries, gamenight, nightly]
+        default: live
 
 # One job at a time against the database; queued runs wait.
 concurrency:
@@ -38,8 +42,7 @@ jobs:
           INPUT_JOB: ${{ inputs.job }}
         run: |
           case "$SCHEDULE" in
-            '7,37 0-4,14-23 * * *') echo "job=injuries" >> "$GITHUB_OUTPUT" ;;
-            '20 0-7,23 * * *')      echo "job=gamenight" >> "$GITHUB_OUTPUT" ;;
+            '7,22,37,52 0-5,23 * * *'|'7,37 6-7,14-22 * * *') echo "job=live" >> "$GITHUB_OUTPUT" ;;
             '5 8,9 * * *')          echo "job=nightly" >> "$GITHUB_OUTPUT" ;;
             *)                      echo "job=$INPUT_JOB" >> "$GITHUB_OUTPUT"; echo "force=--force" >> "$GITHUB_OUTPUT" ;;
           esac
