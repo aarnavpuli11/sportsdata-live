@@ -1032,10 +1032,10 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
 .bmw::after,:root[data-theme=light] .bmw::after{content:none}
 
 /* =====================================================================
-   hero artwork: the top three as chest-up cut-outs over a dark spotlight.
-   .hx holds .hxfx (spotlight, side glows and specks behind), three .hxp player
+   hero artwork: the top three as chest-up cut-outs on the dark card.
+   .hx holds .hxfx (a few faint specks behind), three .hxp player
    buttons (hxp0 = #1 centre, hxp1 = #2 left, hxp2 = #3 right), each only a
-   transparent NBA cut-out, and .hxlt (a soft lens glow over the top).
+   transparent NBA cut-out, and .hxlt (an empty top layer, no glow).
    data-open on each button opens that player's profile.
    Sizes are % of the art's height; a cut-out is 1040x760, so its width is
    1.37 x its height. #1 is larger and in front; #2 and #3 tuck in behind
@@ -1055,24 +1055,17 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
 .hxp:hover .hxi{transform:scale(1.02);filter:brightness(1.04) contrast(1.06) saturate(1.06) drop-shadow(0 0 1px rgba(230,238,255,.7)) drop-shadow(-10px -4px 24px rgba(120,150,255,.34)) drop-shadow(0 18px 30px rgba(0,0,0,.6))}
 .hxp:focus-visible{outline:none}
 .hxp:focus-visible .hxi{outline:2px solid var(--ring);outline-offset:-6px;border-radius:18px}
-/* the backdrop: deep spotlight behind #1, cool side glows and a few specks,
-   fading out toward the copy (no light beams, v1.3.8) */
+/* the backdrop: a few specks fading out toward the copy (no light beams,
+   v1.3.8; no glow above the players, v1.3.11) */
 .hxfx{background:
   radial-gradient(1.5px 1.5px at 16% 20%,rgba(255,255,255,.75),transparent 60%),
   radial-gradient(1px 1px at 33% 9%,rgba(255,255,255,.55),transparent 60%),
   radial-gradient(1.5px 1.5px at 70% 12%,rgba(220,228,255,.75),transparent 60%),
   radial-gradient(1px 1px at 91% 30%,rgba(255,255,255,.5),transparent 60%),
-  radial-gradient(1px 1px at 61% 6%,rgba(255,255,255,.45),transparent 60%),
-  radial-gradient(38% 62% at 53% 34%,rgba(110,140,255,.42),transparent 72%),
-  radial-gradient(34% 48% at 88% 6%,rgba(150,120,255,.34),transparent 72%),
-  radial-gradient(34% 48% at 14% 8%,rgba(90,150,255,.26),transparent 72%);
+  radial-gradient(1px 1px at 61% 6%,rgba(255,255,255,.45),transparent 60%);
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}
-.hxlt{background:radial-gradient(22% 30% at 60% 0%,rgba(220,230,255,.16),transparent 70%),radial-gradient(14% 18% at 92% 4%,rgba(200,190,255,.14),transparent 70%)}
-:root[data-theme=light] .hxfx{background:
-  radial-gradient(38% 62% at 53% 34%,rgba(130,150,230,.22),transparent 72%),
-  radial-gradient(34% 48% at 88% 6%,rgba(150,130,230,.16),transparent 72%);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}
-:root[data-theme=light] .hxlt{background:none}
+.hxlt{background:none}
+:root[data-theme=light] .hxfx{background:none}
 :root[data-theme=light] .hxi{filter:contrast(1.03) saturate(1.04) drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 14px 24px rgba(15,18,24,.22))}
 :root[data-theme=light] .hxp1 .hxi,:root[data-theme=light] .hxp2 .hxi{filter:saturate(.92) drop-shadow(0 12px 20px rgba(15,18,24,.2))}
 @media(min-width:1500px){.hx{min-height:400px}}

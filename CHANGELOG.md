@@ -2,6 +2,11 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.11 (2026-12-07)
+
+### Changed
+- **No glow above the players in the hero.** The blue and violet spotlight behind the trio, the side glows and the lens glow over the top are gone (dark and light themes, all widths); the faint specks and the players' own rim light stay.
+
 ## v1.3.10 (2026-12-07)
 
 ### Fixed
