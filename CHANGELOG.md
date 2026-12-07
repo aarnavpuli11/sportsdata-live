@@ -2,6 +2,13 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.4 (2026-12-07)
+
+### Changed
+- **Hero rebalance: the top-3 podium is the star of the Board card.** On desktop and tablets the podium takes ~56% of the card and the portraits reach near its top; the copy column is tighter. Big outlined rank numerals sit behind each player.
+- **Phones (under 768 px):** compact headline and copy, My Team and Player Rankings side by side, then a full-width podium showcase with two-line name pills (name, then rank and score).
+- One full-height fade at every width, pills stay crisp in dark and light mode, and no horizontal overflow at 375 px.
+
 ## v1.3.3 (2026-12-07)
 
 ### Fixed
