@@ -254,6 +254,23 @@ try {
   await assert.rejects(asAnon((tx) => tx`select 1 from core.news_sources limit 1`), /permission denied/, 'anon cannot read source list');
   await assert.rejects(asAnon((tx) => tx`select 1 from core.news_items limit 1`), /permission denied/, 'anon cannot read pasted news items');
   await assert.rejects(asAnon((tx) => tx`select 1 from core.vault_docs limit 1`), /permission denied/, 'anon cannot read synced notes');
+  await assert.rejects(asAnon((tx) => tx`select 1 from public.player_ext_ids where false union all select 1 from core.player_ext_ids limit 1`), /permission denied/, 'anon cannot read raw Sleeper ids');
+  await assert.rejects(asAnon((tx) => tx`delete from public.player_ext_ids where false`), /permission denied|cannot delete/, 'anon cannot delete ext ids');
+  await assert.rejects(asAnon((tx) => tx`update public.players set full_name = full_name where false`), /permission denied/, 'anon cannot update players');
+  // The public roles hold SELECT and nothing else, anywhere; no function is theirs to run.
+  const extra = await sql`
+    select table_schema || '.' || table_name || ' ' || privilege_type as g from information_schema.role_table_grants
+    where grantee in ('anon', 'authenticated') and table_schema in ('public', 'core') and privilege_type <> 'SELECT'`;
+  assert.deepEqual(extra.map((r) => r.g), [], 'public roles have no write grants');
+  const fns = await sql`
+    select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'core') and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))`;
+  assert.deepEqual(fns.map((r) => r.proname), [], 'public roles cannot run any function');
+  // A table created later without its own revoke still gives the public roles nothing.
+  await sql`create table public.audit_probe (x int)`;
+  const [probe] = await sql`select has_table_privilege('anon', 'public.audit_probe', 'TRUNCATE') t, has_table_privilege('anon', 'public.audit_probe', 'SELECT') s`;
+  await sql`drop table public.audit_probe`;
+  assert.deepEqual(probe, { t: false, s: false }, 'default privileges give new public tables to no one');
   console.log('RLS / grants ok');
   console.log('SMOKE PASSED');
 } finally {

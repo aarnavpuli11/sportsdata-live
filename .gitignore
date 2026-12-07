@@ -30,3 +30,9 @@ supabase/.branches/
 # per-machine editor / agent settings
 .DS_Store
 Thumbs.db
+
+# screenshots from scripts/audit/layout.mjs
+audit-shots/
+
+# Windows folder settings
+desktop.ini

@@ -1694,10 +1694,13 @@ function openDrawer(id) {
   const d = $('#drawer');
   d.innerHTML = `<div class="dh">${avatar(x.p, 56)}<div><h2>${esc(x.p.name)}</h2><small>${metaRich(x.p, true)}</small></div><button class="x" id="dx" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="pvh"></div>`;
   fillPlayer(d, x, false, undefined);
+  d.inert = false; d.setAttribute('aria-hidden', 'false');
   d.classList.add('on'); $('#scrim').classList.add('on'); $('#dx').onclick = closeDrawer; $('#dx').focus();
   loadDetail(id).then((det) => { if (openId === id) fillPlayer(d, x, false, det); });
 }
-function closeDrawer() { openId = null; $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); }
+// Closed, the drawer sits off-screen: keep it out of the tab order and the
+// accessibility tree, like the Leagues panel.
+function closeDrawer() { openId = null; const d = $('#drawer'); d.classList.remove('on'); d.setAttribute('aria-hidden', 'true'); d.inert = true; $('#scrim').classList.remove('on'); }
 
 function commit() { store.set('sl-prof', prof); rankAllUI(); paintScore(); }
 function route(keep) {

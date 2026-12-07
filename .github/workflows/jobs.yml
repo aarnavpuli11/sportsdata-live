@@ -1,4 +1,4 @@
-# StatLine Live scheduled jobs (build step 6). All times in the comments are
+# SportsData Live scheduled jobs (build step 6). All times in the comments are
 # Eastern. GitHub cron is UTC and ignores daylight saving, so each job fires in
 # both possible UTC hours; ingest/scheduled.mjs skips runs outside its window.
 # GitHub may start scheduled runs a few minutes late.

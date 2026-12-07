@@ -2,6 +2,20 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## Unreleased
+
+### Security
+- **Audit (Dec 7):** penetration test of the database, API, admin and browser code; no exploitable issue found. Full record in [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md).
+- New public tables no longer get visitor rights by default (migration `20261217000000_default_privileges.sql`); the two maintenance functions have a fixed search path (`20261216000000_function_search_path.sql`). Both applied to Supabase.
+- `test/security.test.mjs` and new smoke checks lock the input rules, headers, sync token and database grants in place; `scripts/audit/` re-runs the live attacks.
+
+### Fixed
+- The closed sidebar (phones and tablets) and the closed player drawer can no longer be reached with Tab or by screen readers while off-screen.
+- Leagues panel standings fit a 360 px phone.
+- The header search field is usable on narrow phones (about 160 px wide at 360 px instead of 40).
+- On touch screens every button, link, field and menu option is at least 44 × 44 px; mouse layouts are unchanged.
+- Terms and Privacy show the contact email.
+
 ## v1.2.0 (2026-12-07)
 
 ### Added
