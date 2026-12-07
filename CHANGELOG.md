@@ -2,6 +2,11 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.3.10 (2026-12-07)
+
+### Fixed
+- **Admin "Refresh now" works again.** cdn.nba.com refuses Vercel's servers (403), so the button no longer fetches anything itself: it starts the GitHub Actions `live` job (box scores, injuries, re-rank), which finishes in about a minute and shows up under Recent jobs. Needs a `GITHUB_DISPATCH_TOKEN` in Vercel (fine-grained token, only this repo, Actions read and write); without it the button says so. Still once per 5 minutes; a failed press no longer blocks the next one.
+
 ## v1.3.9 (2026-12-07)
 
 ### Added
