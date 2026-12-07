@@ -1,6 +1,6 @@
 # Sets up the hourly Obsidian vault sync (build step 7) for the current
 # Windows user. Run once from the project folder in PowerShell:
-#   powershell -ExecutionPolicy Bypass -File scripts\install-vault-sync.ps1 -Url https://livesportsdata.app
+#   powershell -ExecutionPolicy Bypass -File scripts\install-vault-sync.ps1 -Url https://sportsdata-live.vercel.app
 # Without -Token it makes a new random sync token and prints it: paste that
 # into Vercel as SYNC_TOKEN (Project -> Settings -> Environment Variables).
 # Remove later with:  Unregister-ScheduledTask -TaskName "StatLine vault sync"
