@@ -663,32 +663,58 @@ function cmpPicker(id, sel) {
   ];
   return dd(id, { label: 'Choose player or season', value: String(sel), opts, search: true, cls: 'full' });
 }
-// Head-to-head: two player panels with the comparison between them. Bars grow
-// out from the centre line; the leader of each row is white and bold, with
-// the gap shown on its side. A missing number shows "–", no bar, no leader.
+// Compare page, top to bottom: one hero banner with both players and the VS
+// badge, the head-to-head rows, then the rolling chart, the radar profile and
+// the efficiency table. cmpScore: every row's two numbers rounded the way the
+// Rankings table rounds them, who leads it, and the tally.
+function cmpScore(A, B2) {
+  let wa = 0, wb = 0;
+  const rows = cmpRows(A, B2).map(([l, f, dec, t]) => {
+    const a = r1(f(A)), b = r1(f(B2)), ok = Number.isFinite(a) && Number.isFinite(b);
+    const la = ok && a > b, lb = ok && b > a; if (la) wa++; if (lb) wb++;
+    return { l, a, b, dec, t, ok, la, lb };
+  });
+  return { rows, wa, wb };
+}
+const lastName = (n) => n.split(/\s+/).slice(1).join(' ') || n;
+// Short names for headers: last names, full names when they clash.
+const cmpNames = (A, B2) => { const a = lastName(A.p.name), b = lastName(B2.p.name); return a === b ? [A.p.name, B2.p.name] : [a, b]; };
 function hero() {
   const [A, B2] = cmpPair();
   if (!A || !B2) return '';
-  const hist = !!(A.legend || B2.legend), rows = cmpRows(A, B2);
-  const sub = (x) => (x.legend ? `${esc(x.legend.season)} · ${esc(x.legend.team)} · ${esc(x.legend.pos)} · ${x.legend.gp} games` : metaRich(x.p, false));
-  const pic = (x) => x.legend || !HEADSHOTS || x.p.photo === false
-    ? `<span class="ini">${esc(initials(x.p.name))}</span>`
-    : `<span class="ini">${esc(initials(x.p.name))}</span><img src="${shot(x.p)}" data-hi="${shot(x.p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">`;
-  const rk = (x) => (x.legend ? '’' + esc(x.legend.season.slice(-2)) : x.n.eligible ? x.nRank : '');
-  const side = (x, id, cls) => `<div class="cps ${cls}">${x.legend ? '<div class="pfr">' : `<button type="button" class="pfr" data-open="${x.p.id}" aria-label="Open ${esc(x.p.name)}">`}<span class="pfn" aria-hidden="true">${rk(x)}</span>${pic(x)}${x.legend ? '</div>' : '</button>'}<div class="cpn"><b>${esc(x.p.name)}</b>${x.legend ? '' : starBtn(x.p)}</div><small class="cpm">${sub(x)}</small>${cmpPicker(id, x.p.id)}</div>`;
+  const { rows, wa, wb } = cmpScore(A, B2), [na, nb] = cmpNames(A, B2);
+  const pic = (x, cls) => {
+    const ini = `<span class="ini">${esc(initials(x.p.name))}</span>`;
+    const img = x.legend || !HEADSHOTS || x.p.photo === false ? '' : `<img src="${shot(x.p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">`;
+    return x.legend ? `<div class="cpic ${cls}">${ini}</div>` : `<button type="button" class="cpic ${cls}" data-open="${x.p.id}" aria-label="Open ${esc(x.p.name)}">${ini}${img}</button>`;
+  };
+  const info = (x, id, cls) => {
+    const t = x.legend ? null : TEAMS.get(x.p.teamId);
+    const kick = x.legend ? `${esc(x.legend.season)} season` : [x.p.num ? '#' + esc(x.p.num) : '', x.n.eligible ? `Rank ${x.nRank}` : 'Not ranked'].filter(Boolean).join('<span aria-hidden="true"> · </span>');
+    const meta = x.legend ? `${esc(x.legend.pos)} · ${esc(x.legend.team)} · ${x.legend.gp} games` : `${esc(x.p.pos.join('/'))} · ${esc(t?.name ?? x.p.team)}`;
+    const [first, ...rest] = x.p.name.split(/\s+/);
+    return `<div class="cinfo ${cls}">${t && LOGOS ? `<span class="cwm" aria-hidden="true"><img src="https://cdn.nba.com/logos/nba/${encodeURIComponent(t.id)}/primary/L/logo.svg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></span>` : ''}<span class="ckick">${kick}</span><h2 class="cname"><span>${esc(first)}</span>${rest.length ? `<span>${esc(rest.join(' '))}</span>` : ''}</h2><p class="cmeta">${meta}${x.legend ? '' : starBtn(x.p)}</p>${cmpPicker(id, x.p.id)}</div>`;
+  };
+  const lead = wa === wb ? `Level: ${wa} rows each` : `${esc(wa > wb ? na : nb)} leads ${Math.max(wa, wb)} of ${rows.length}`;
+  return `<section class="hero chero" aria-label="${esc(A.p.name)} versus ${esc(B2.p.name)}">${pic(A, 'pa')}${info(A, 'ca', 'ia')}<div class="cvsw"><span class="cvs" aria-hidden="true">VS</span><span class="clead${wa === wb ? '' : ' on'}">${lead}</span></div>${info(B2, 'cb', 'ib')}${pic(B2, 'pb')}</section>`;
+}
+// Head-to-head rows. Bars grow out from the centre; the leader of each row is
+// white and bold. The difference is Player 1 minus Player 2: green when Player
+// 1 is ahead, red when behind. A missing number shows "–", no bar, no leader.
+function h2hCard() {
+  const [A, B2] = cmpPair();
+  if (!A || !B2) return '';
+  const hist = !!(A.legend || B2.legend), { rows } = cmpScore(A, B2);
   const fmtv = (v, dec) => (!Number.isFinite(v) ? '–' : dec ? f1(v) : v.toFixed(1) + '%');
-  let wa = 0, wb = 0;
-  const body = rows.map(([l, f, dec, t]) => {
-    const a = r1(f(A)), b = r1(f(B2)), ok = Number.isFinite(a) && Number.isFinite(b);
+  const body = rows.map(({ l, a, b, dec, t, ok, la, lb }) => {
     const m = Math.max(Number.isFinite(a) ? Math.abs(a) : 0, Number.isFinite(b) ? Math.abs(b) : 0, 1e-9);
-    const la = ok && a > b, lb = ok && b > a; if (la) wa++; if (lb) wb++;
     const w = (v) => (Number.isFinite(v) ? Math.max(2, (Math.abs(v) / m) * 100) : 0);
-    const gap = ok && a !== b ? `<em class="gap ${la ? 'ga' : 'gb'}">${la ? '◂ ' : ''}+${dec ? f1(Math.abs(a - b)) : Math.abs(a - b).toFixed(1)}${lb ? ' ▸' : ''}</em>` : '<em class="gap">even</em>';
-    return `<div class="cr${la ? ' la' : ''}${lb ? ' lb' : ''}"><span class="cv a"${t ? t(A) : ''}>${fmtv(a, dec)}</span><span class="tk l"><i style="--w:${w(a)}%"></i></span><span class="cl"><b>${l}</b>${gap}</span><span class="tk"><i style="--w:${w(b)}%"></i></span><span class="cv b"${t ? t(B2) : ''}>${fmtv(b, dec)}</span></div>`;
+    const d = ok ? r1(a - b) : null;
+    const dl = d == null ? '' : d === 0 ? '<em class="dlt">(even)</em>' : `<em class="dlt ${d > 0 ? 'up' : 'dn'}">(${d > 0 ? '+' : '−'}${dec ? f1(Math.abs(d)) : Math.abs(d).toFixed(1)})</em>`;
+    const name = l.startsWith('FP/G') ? 'Fantasy points' : l;
+    return `<div class="cr${la ? ' la' : ''}${lb ? ' lb' : ''}"><span class="cv a"${t ? t(A) : ''}>${fmtv(a, dec)}</span><span class="tk l"><i style="--w:${w(a)}%"></i></span><span class="cl"><b>${name}</b>${dl}</span><span class="tk"><i style="--w:${w(b)}%"></i></span><span class="cv b"${t ? t(B2) : ''}>${fmtv(b, dec)}</span></div>`;
   }).join('');
-  const lead = wa === wb ? 'Level on the rows below' : `<b>${esc((wa > wb ? A : B2).p.name)}</b> leads ${Math.max(wa, wb)} of ${rows.length}`;
-  return `<section class="hero h2h"><div class="hhd"><span class="tagp">Head-to-head · ${esc(scoreName())} scoring · ${hist ? 'whole seasons, no bonuses' : F.win + ' window'}</span><div class="vs">${esc(A.p.name)} <small>vs.</small> ${esc(B2.p.name)}</div></div>
-  <div class="cgrid">${side(A, 'ca', 'sa')}<div class="cmid"><p class="tally">${lead}</p><div class="crs">${body}</div></div>${side(B2, 'cb', 'sb')}</div></section>`;
+  return `<section class="card h2h"><header class="ch"><div><h3>Head-to-head (${hist ? 'whole seasons' : F.win})</h3><p class="csub">${esc(scoreName())} scoring${hist ? ', bonuses left out on both sides' : ''}</p></div><span class="h2lg" aria-hidden="true"><span><i class="w"></i>= higher (winner)</span><span><i></i>= lower</span></span></header><div class="crs">${body}</div></section>`;
 }
 // The trend chart rolls over the selected window (L5 = 5-game average,
 // Season = season-to-date), so its last point matches the FP/G shown.
@@ -699,6 +725,78 @@ function trendCard(link) {
   if (!A || !B2) return '';
   if (A.legend || B2.legend) return splitCard(A, B2, link);
   return `<section class="card chartc"><h3>${rollTitle()}${link ? '<a href="#compare">Change players</a>' : ''}</h3><div class="lg"><span><i style="background:#4c8df6"></i>${esc(A.p.name)} <b class="num">${f1(A.W[F.win])}</b></span><span><i style="background:#71717a"></i>${esc(B2.p.name)} <b class="num">${f1(B2.W[F.win])}</b></span><span class="mute">${esc(scoreName())} scoring · regular season</span></div><div class="fig" id="trend"><p class="mute">Loading game logs…</p></div></section>`;
+}
+// Compare's chart card: the same rolling chart as the Board, in the bottom grid.
+function cmpTrendCard(A, B2) {
+  const [na, nb] = cmpNames(A, B2);
+  return `<section class="card cgc"><header class="ch"><div><h3>Rolling fantasy point performance</h3><p class="csub">Game-by-game (${F.win === 'Season' ? 'season-to-date average' : `${WIN_N[F.win]}-game rolling average`})</p></div></header><div class="fig" id="trend"><p class="mute">Loading game logs…</p></div><div class="lg clg"><span><i style="background:#4c8df6"></i>${esc(na)} (${F.win} avg: <b class="num">${f1(A.W[F.win])}</b>)</span><span><i style="background:#71717a"></i>${esc(nb)} (${F.win} avg: <b class="num">${f1(B2.W[F.win])}</b>)</span></div></section>`;
+}
+// Stat sums the bottom cards read: the selected window, or the whole season
+// for an all-time season (and for a player with no games in the window).
+const cmpWin = (x) => (x.legend || !x.wins[F.win]?.gp ? 'Season' : F.win);
+// Player profile: six axes, each the share of this season's ranked players
+// he beats over the same window (0–99), so "further out" means stronger.
+// Versatility is the average of his PTS, REB, AST, STL, BLK and 3PM marks:
+// high only for players who fill every column.
+const RADAR = [
+  ['Scoring', 'points per game', (S) => perG(S, 'pts')],
+  ['Rebounding', 'rebounds per game', (S) => perG(S, 'reb')],
+  ['Playmaking', 'assists per game', (S) => perG(S, 'ast')],
+  ['Efficiency', 'true shooting %', (S) => tsOf(S)],
+  ['Shooting (3P)', '3-pointers made per game', (S) => perG(S, 'tpm')],
+  ['Versatility', 'average of his PTS, REB, AST, STL, BLK and 3PM percentiles', null],
+];
+function radarScores(x) {
+  const w = cmpWin(x), pool = R.filter((z) => z.n.eligible && z.wins[w]?.gp).map((z) => z.wins[w]), S = x.wins[w];
+  const p = (f) => pctile(pool, f, f(S)) ?? 0;
+  const vers = Math.round(avg(['pts', 'reb', 'ast', 'stl', 'blk', 'tpm'], (k) => p((T) => perG(T, k))));
+  return RADAR.map(([, , f]) => (f ? p(f) : vers));
+}
+function radarCard(A, B2) {
+  const [na, nb] = cmpNames(A, B2), sa = radarScores(A), sb = radarScores(B2);
+  const W = 360, H = 250, cx = W / 2, cy = 126, r = 84;
+  const pt = (i, k) => { const t = ((-90 + i * 60) * Math.PI) / 180; return [cx + Math.cos(t) * r * k, cy + Math.sin(t) * r * k]; };
+  const pts = (vals) => vals.map((v, i) => pt(i, Math.max(0.04, v / 100)).map((n) => n.toFixed(1)).join(',')).join(' ');
+  const rings = [0.25, 0.5, 0.75, 1].map((k) => `<polygon class="rg" points="${RADAR.map((_, i) => pt(i, k).map((n) => n.toFixed(1)).join(',')).join(' ')}"/>`).join('');
+  const spokes = RADAR.map((_, i) => { const [x2, y2] = pt(i, 1); return `<line class="rg" x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`; }).join('');
+  const labels = RADAR.map(([l, what], i) => {
+    const [x, y] = pt(i, 1.16), anc = Math.abs(x - cx) < 4 ? 'middle' : x > cx ? 'start' : 'end';
+    return `<text class="rl" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anc}" dominant-baseline="middle" font-size="11.5">${esc(l)}<title>${esc(l)} (${esc(what)}): ${esc(na)} ${ord(sa[i])}, ${esc(nb)} ${ord(sb[i])} percentile</title></text>`;
+  }).join('');
+  const shape = (v, c, k) => `<polygon class="${k}" points="${pts(v)}" fill="${c}" fill-opacity="${k === 'ra' ? 0.16 : 0.12}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  const sum = RADAR.map(([l], i) => `${l} ${sa[i]} vs ${sb[i]}`).join(', ');
+  const hist = !!(A.legend || B2.legend);
+  return `<section class="card cgc"><header class="ch"><div><h3>Player profile</h3><p class="csub">Relative strengths (higher = further out)</p></div><span class="rlg"><span><i style="background:#4c8df6"></i>${esc(na)}</span><span><i style="background:#71717a"></i>${esc(nb)}</span></span></header><div class="rfig"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Percentiles, ${esc(na)} vs ${esc(nb)}: ${esc(sum)}">${rings}${spokes}${shape(sb, '#71717a', 'rb')}${shape(sa, '#4c8df6', 'ra')}${labels}</svg></div><p class="cnote">Percentile among this season's ranked players, ${hist ? 'whole seasons' : F.win + ' window'}. Hover a label for both numbers.</p></section>`;
+}
+// Efficiency breakdown. eFG% and TS% come from the window's box-score sums;
+// USG%, AST% and REB% need team totals, so they are this season's, from the
+// player detail (lib/server/board.mjs), and none for all-time seasons.
+const EFF = [
+  ['eFG%', 'Effective field goal %: (FGM + 0.5 × 3PM) ÷ FGA.', (x) => efgOf(x.wins[cmpWin(x)])],
+  ['TS%', 'True shooting %: PTS ÷ (2 × (FGA + 0.44 × FTA)).', (x) => tsOf(x.wins[cmpWin(x)])],
+  ['USG%', 'Usage: share of his team\'s plays he finishes with a shot, free throws or a turnover while on the floor. This season.', (x, d) => d?.adv?.usg],
+  ['AST%', 'Assist rate: share of teammates\' made field goals he assisted while on the floor. This season.', (x, d) => d?.adv?.astp],
+  ['REB%', 'Rebound rate: share of all available rebounds he grabbed while on the floor. This season.', (x, d) => d?.adv?.rebp],
+];
+function effBody(A, B2, da, db) {
+  return EFF.map(([l, t, f], i) => {
+    const team = i > 1, get = (x, d) => (x.legend && team ? null : f(x, d) ?? null);
+    const a = get(A, da), b = get(B2, db);
+    const v = (q, x, d) => (q == null && team && !x.legend && d === undefined ? '<span class="mute">…</span>' : pp1(q));
+    const d = a != null && b != null && Number.isFinite(a) && Number.isFinite(b) ? r1(a) - r1(b) : null;
+    const diff = d == null ? '<span class="mute">–</span>' : `<span class="dbg${d > 0.04 ? ' up' : d < -0.04 ? ' dn' : ''}">${d > 0.04 ? '+' : d < -0.04 ? '−' : ''}${Math.abs(d).toFixed(1)}%</span>`;
+    return `<tr${tipText(t)}><td>${l}</td><td class="num">${v(a, A, da)}</td><td class="num">${v(b, B2, db)}</td><td class="num">${diff}</td></tr>`;
+  }).join('');
+}
+function effCard(A, B2) {
+  const [na, nb] = cmpNames(A, B2), hist = !!(A.legend || B2.legend);
+  return `<section class="card cgc"><header class="ch"><div><h3>Efficiency breakdown (${hist ? 'whole seasons' : F.win})</h3></div></header><table class="ceff"><thead><tr><th>Metric</th><th class="num">${esc(na)}</th><th class="num">${esc(nb)}</th><th class="num">Diff.</th></tr></thead><tbody id="effb">${effBody(A, B2)}</tbody></table><p class="cnote">eFG% and TS%: ${hist ? 'whole seasons' : F.win + ' window'}. USG%, AST% and REB%: this season, from team box scores${hist ? '; none for all-time seasons' : ''}.</p></section>`;
+}
+async function fillEff() {
+  const [A, B2] = cmpPair(), el = $('#effb');
+  if (!el || !A || !B2) return;
+  const [da, db] = await Promise.all([A.legend ? null : loadDetail(A.p.id), B2.legend ? null : loadDetail(B2.p.id)]);
+  if (el.isConnected) el.innerHTML = effBody(A, B2, da, db);
 }
 // Compare with a historical season: no game logs to chart, so show where each
 // side's FP/G comes from instead, stat by stat (per game × points each).
@@ -774,14 +872,19 @@ async function drawTrend() {
   obs(el, () => {
     el.classList.toggle('draw', first); first = false;
     const W = el.clientWidth, H = el.clientHeight, all = [...sa, ...sb].map((z) => z.v);
-    const mn = Math.floor(Math.min(...all) / 5) * 5, mx = Math.ceil(Math.max(...all) / 5) * 5 || 5, L = 36, Rr = 12, T = 8, Bm = 24;
+    const mn = Math.floor(Math.min(...all) / 5) * 5, mx = Math.ceil(Math.max(...all) / 5) * 5 || 5, L = 36, Rr = 12, T = 28, Bm = 24;
     const x = (d) => L + ((Date.parse(d) - t0) / (t1 - t0)) * (W - L - Rr), y = (v) => T + (1 - (v - mn) / (mx - mn || 1)) * (H - T - Bm);
     const ticks = [mn, (mn + mx) / 2, mx];
     const line = (s, c, w) => s.length ? `<polyline pathLength="1" points="${s.map((z) => `${x(z.d).toFixed(1)},${y(z.v).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(s.at(-1).d)}" cy="${y(s.at(-1).v)}" r="3" fill="${c}"/>` : '';
+    // A pill with each line's latest average at its end: the higher line's
+    // above its point, the other's below, kept inside the chart.
+    const ends = [[sa, 'pa'], [sb, 'pb']].filter(([s]) => s.length).map(([s, k]) => ({ k, x: x(s.at(-1).d), y: y(s.at(-1).v), t: f1(s.at(-1).v) }));
+    ends.forEach((e, i) => (e.up = ends.every((o, j) => e.y < o.y || (e.y === o.y && i <= j))));
+    const pill = (e) => { const w = e.t.length * 7.4 + 14, h = 20, px = Math.min(W - w - 1, Math.max(L, e.x - w / 2)), py = e.up ? Math.max(1, e.y - h - 8) : Math.min(H - Bm - h, e.y + 8); return `<g class="cpill ${e.k}"><rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="6"/><text x="${(px + w / 2).toFixed(1)}" y="${(py + 14).toFixed(1)}" text-anchor="middle" font-size="11.5">${e.t}</text></g>`; };
     const months = [];
     for (let d = new Date(t0); d.getTime() <= t1; d.setUTCMonth(d.getUTCMonth() + 1, 1)) months.push(new Date(d));
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rolling fantasy points">${ticks.map((t) => `<line x1="${L}" x2="${W - Rr}" y1="${y(t)}" y2="${y(t)}" stroke="#1c1c1f"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="#8b8b93">${fmt(t)}</text>`).join('')}
-    ${months.map((m, i) => { const iso = m.toISOString().slice(0, 10); return `<text x="${i ? x(iso) : L}" y="${H - 6}" font-size="11" fill="#8b8b93" text-anchor="${i ? 'middle' : 'start'}">${MON[m.getUTCMonth()]}</text>`; }).join('')}${line(sb, '#71717a', 1.5)}${line(sa, '#4c8df6', 2)}</svg>`;
+    ${months.map((m, i) => { const iso = m.toISOString().slice(0, 10); return `<text x="${i ? x(iso) : L}" y="${H - 6}" font-size="11" fill="#8b8b93" text-anchor="${i ? 'middle' : 'start'}">${MON[m.getUTCMonth()]}</text>`; }).join('')}${line(sb, '#71717a', 1.5)}${line(sa, '#4c8df6', 2)}${ends.map(pill).join('')}</svg>`;
     // Crosshair: every game date of either player. Each player's average as
     // of that date; his own game that night (opponent, FP, minutes) if he played.
     const at = (s, d) => { let r = null; for (const z of s) { if (z.d > d) break; r = z; } return r; };
@@ -1287,8 +1390,9 @@ function toggleStar(id) {
   if (location.hash === '#favorites') route(true);
 }
 function compare() {
-  view.innerHTML = `<div class="ph"><div><h1>Compare players</h1><p>Pick any two players, or an all-time season against a player of today. Numbers use your scoring and the ${F.win} window, rounded the same way as Rankings; with an all-time season, whole seasons with bonuses left out.</p></div><div class="row" id="cmpwin">${cmpPair().some((x) => x?.legend) ? '' : winSeg()}</div></div>${exportBar()}<div class="hero2">${hero()}${trendCard(false)}</div>`;
-  bindCmp(); drawTrend();
+  const [A, B2] = cmpPair(), hist = !!(A?.legend || B2?.legend);
+  view.innerHTML = `<div class="cph"><h1>Player comparison</h1><div class="row" id="cmpwin">${hist ? '<span class="mute cwn">Whole seasons, bonuses left out</span>' : winSeg()}</div><span class="fsp"></span>${exportBar(true)}</div>${hero()}${h2hCard()}${A && B2 ? `<div class="cg3${hist ? ' c2' : ''}">${hist ? '' : cmpTrendCard(A, B2)}${radarCard(A, B2)}${effCard(A, B2)}</div>${hist ? splitCard(A, B2, false) : ''}` : ''}`;
+  bindCmp(); if (!hist) drawTrend(); fillEff();
 }
 // News page filter: which label to show (saved per browser).
 const NEWS_FILTERS = [['all', 'All'], ['official', 'Official'], ['reported', 'Reported'], ['rumor', 'Rumor'], ['signal', 'Signals']];
@@ -1556,7 +1660,9 @@ function profileHTML(x, d) {
 
 // ---------- export: copy, CSV, snapshot image ----------
 // Built in the browser from the numbers on screen; nothing is uploaded.
-const exportBar = () => `<div class="xbar"><button type="button" class="btn sm" data-xa="copy">Copy summary</button><button type="button" class="btn sm" data-xa="csv">CSV</button><button type="button" class="btn sm" data-xa="png">Snapshot image</button><span class="mute xmsg" role="status" aria-live="polite"></span></div>`;
+// icons: the Compare header's version, with an icon on each button.
+const XICON = { copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', csv: '<path d="M12 4v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>', png: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>' };
+const exportBar = (icons = false) => `<div class="xbar${icons ? ' xic' : ''}">${[['copy', 'Copy summary'], ['csv', 'CSV'], ['png', icons ? 'Snapshot' : 'Snapshot image']].map(([k, l]) => `<button type="button" class="btn sm" data-xa="${k}"${icons && k === 'png' ? ' aria-label="Snapshot image"' : ''}>${icons ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${XICON[k]}</svg>` : ''}${l}</button>`).join('')}<span class="mute xmsg" role="status" aria-live="polite"></span></div>`;
 const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const csvCell = (v) => { if (typeof v === 'number') return Number.isFinite(v) ? String(v) : ''; let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const toCSV = (rows) => '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';

@@ -1110,61 +1110,145 @@ button.kpi{font:inherit;text-align:left;width:100%;cursor:pointer}
 }
 @media(prefers-reduced-motion:reduce){.hxi{transition:none}.hxp:hover .hxi{transform:none}}
 
-/* Compare: player panels either side, the comparison between them */
-.h2h{padding:22px 24px 24px}
-.hhd{margin-bottom:18px}
-.h2h .vs{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0}
-.cgrid{display:grid;grid-template-columns:minmax(180px,230px) minmax(0,1fr) minmax(180px,230px);gap:28px;align-items:center}
-.cps{display:grid;gap:8px;justify-items:center;text-align:center;min-width:0}
-.pfr{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border:1px solid var(--edge);border-radius:18px;overflow:hidden;isolation:isolate;cursor:pointer;color:var(--ink);
-  background:radial-gradient(70% 62% at 50% 38%,rgba(255,255,255,.12),transparent 70%),linear-gradient(180deg,#1d2026,#0e0f12);
-  box-shadow:inset 0 1px 0 var(--spec),inset 0 -30px 40px -20px rgba(0,0,0,.6),0 12px 30px rgba(0,0,0,.35);
-  transition:transform var(--mid) var(--ease),border-color var(--mid) var(--ease),box-shadow var(--mid) var(--ease)}
-div.pfr{cursor:default}
-.pfr img{position:absolute;left:-12%;width:124%;bottom:0;height:auto;object-fit:contain;z-index:1;filter:drop-shadow(0 0 1px rgba(255,255,255,.15)) drop-shadow(0 10px 20px rgba(0,0,0,.45));transition:transform var(--mid) var(--ease)}
-.pfr::after{content:"";position:absolute;inset:auto 0 0;height:30%;z-index:2;background:linear-gradient(180deg,transparent,rgba(10,11,13,.55));pointer-events:none}
-.pfr .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 56px var(--font-text),sans-serif;letter-spacing:-.02em;color:var(--mute)}
-.pfr.ok .ini{display:none}
-.pfn{position:absolute;top:6px;left:12px;z-index:0;font:600 96px/1 var(--font-text),sans-serif;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.18)}
-.sb .pfn{left:auto;right:12px}
-button.pfr:hover,button.pfr:focus-visible{border-color:var(--edge-hov);transform:translateY(-2px);box-shadow:inset 0 1px 0 var(--spec),inset 0 -30px 40px -20px rgba(0,0,0,.6),var(--glow),0 18px 40px rgba(0,0,0,.45)}
-button.pfr:hover img,button.pfr:focus-visible img{transform:scale(1.03)}
-button.pfr:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
-.cpn{display:flex;align-items:center;gap:4px;justify-content:center;max-width:100%;margin-top:4px}
-.cpn b{font-size:16px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cpm{font:12px var(--mono);color:var(--mute);max-width:100%}
-.cps .dd{margin-top:4px}
-/* comparison rows */
-.cmid{display:grid;gap:10px;min-width:0}
-.tally{margin:0;text-align:center;font-size:13px;color:var(--mute)}
-.tally b{color:var(--ink);font-weight:500}
-.crs{display:grid;gap:2px}
-.cr{display:grid;grid-template-columns:64px minmax(0,1fr) 96px minmax(0,1fr) 64px;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;transition:background-color var(--fast) var(--ease)}
+/* Compare: one header row, a hero banner with both players, the head-to-head
+   rows, then a three-card grid (rolling chart, radar profile, efficiency). */
+.cph{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.cph h1{font-size:30px;font-weight:600;letter-spacing:-.025em;line-height:1.1;margin:0}
+.cph .cwn{font:12px var(--mono)}
+.xbar.xic{gap:8px}
+.xic .btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:10px}
+.xic .btn svg{flex:none;opacity:.85}
+.xic .xmsg{order:-1;margin-right:4px}
+/* hero banner */
+.chero{position:relative;display:grid;grid-template-columns:minmax(110px,.8fr) minmax(200px,1fr) max-content minmax(200px,1fr) minmax(110px,.8fr);grid-template-areas:"pa ia mid ib pb";align-items:center;gap:0 20px;min-height:250px;padding:0;margin-bottom:16px;overflow:hidden;isolation:isolate}
+.cpic{grid-area:pa;position:relative;align-self:end;height:250px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent);mask-image:linear-gradient(90deg,#000 78%,transparent)}
+.cpic.pb{grid-area:pb;-webkit-mask-image:linear-gradient(270deg,#000 78%,transparent);mask-image:linear-gradient(270deg,#000 78%,transparent)}
+div.cpic{cursor:default}
+/* The photo fills its box from the bottom, centred, so the face always shows;
+   a narrow box trims the shoulders, never the head. */
+.cpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;filter:drop-shadow(0 12px 24px rgba(0,0,0,.45));transition:transform var(--mid) var(--ease);transform-origin:bottom center}
+.cpic .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 64px var(--font-text),sans-serif;letter-spacing:-.03em;color:var(--faint)}
+.cpic.ok .ini{display:none}
+button.cpic:hover img,button.cpic:focus-visible img{transform:scale(1.03)}
+button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
+/* Text and logo packed together against the VS side, spare space toward the
+   photo, so the logo is the same distance from its player on both sides. */
+.cinfo{grid-area:ia;position:relative;display:grid;grid-template-columns:minmax(0,max-content) auto;justify-content:end;grid-template-rows:auto auto 1fr auto;column-gap:0;row-gap:6px;justify-items:start;align-content:center;min-width:0;padding:24px 0;container-type:inline-size}
+.cinfo>*{grid-column:1}
+/* Mirror image of the left side: the logo sits between VS and the name, so
+   the VS badge has the same space on both sides. */
+.cinfo.ib{grid-area:ib;grid-template-columns:auto minmax(0,max-content);justify-content:start}
+.cinfo.ib>*{grid-column:2}
+.cinfo.ib>.cwm{grid-column:1;margin:0 28px 0 4px}
+/* The team logo gets its own column beside the text, so it never sits on
+   the words; hidden when the column is too narrow to hold both. */
+.cwm{grid-column:2;grid-row:1/span 4;align-self:center;margin:0 4px 0 28px;width:80px;height:80px;pointer-events:none}
+/* Narrower column: a smaller logo instead of none. */
+@container (max-width:380px){.cwm{width:56px;height:56px;margin-left:20px}.cinfo.ib>.cwm{margin:0 20px 0 4px}}
+@container (max-width:240px){.cwm{width:36px;height:36px}}
+@container (max-width:200px){.cwm{display:none}}
+.cwm img{width:100%;height:100%;object-fit:contain}
+.ckick{font:500 13px var(--mono);color:var(--mute)}
+.cname{margin:0;display:grid;font-size:clamp(14px,8.5cqi,34px);font-weight:700;letter-spacing:-.03em;line-height:1.02;color:var(--ink);min-width:0}
+.cname span{overflow-wrap:break-word;min-width:0}
+.cmeta{align-self:start;margin:2px 0 6px;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--sec)}
+.cinfo .dd{width:240px;max-width:100%}
+.cvsw{grid-area:mid;display:grid;justify-items:center;gap:12px;padding:24px 0;min-width:max-content}
+.cvs{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--ink);
+  background:radial-gradient(80% 80% at 35% 25%,rgba(255,255,255,.16),rgba(255,255,255,.02) 70%),var(--tile);border:1px solid var(--edge-hov);box-shadow:inset 0 1px 0 var(--spec),0 10px 30px rgba(0,0,0,.35)}
+/* Same size as the player pickers: 36px tall, 13px text. */
+.clead{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:var(--tile);font-size:13px;font-weight:500;color:var(--sec);white-space:nowrap}
+.clead.on{color:var(--up);border-color:color-mix(in srgb,var(--up) 45%,transparent);background:color-mix(in srgb,var(--up) 10%,transparent)}
+/* card headers shared by the Compare cards */
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.ch h3{font-size:16px;margin:0}
+.csub{margin:3px 0 0;font-size:12.5px;color:var(--mute)}
+.cnote{margin:10px 0 0;font-size:12px;color:var(--mute)}
+/* head-to-head rows */
+.h2h{padding:18px 24px 16px;margin-bottom:16px}
+.h2lg{display:flex;gap:16px;font-size:12.5px;color:var(--mute);white-space:nowrap;padding-top:2px}
+.h2lg span{display:inline-flex;align-items:center;gap:6px}
+.h2lg i{display:inline-block;width:22px;height:8px;border-radius:999px;background:var(--faint)}
+.h2lg i.w{background:linear-gradient(90deg,#c9ccd2,#f5f6f8)}
+.crs{display:grid;gap:0}
+.cr{display:grid;grid-template-columns:72px minmax(0,1fr) 200px minmax(0,1fr) 72px;align-items:center;gap:14px;min-height:38px;padding:0 8px;border-radius:10px;transition:background-color var(--fast) var(--ease)}
 .cr:hover{background:var(--tile-hov)}
-.cv{font:500 15px var(--mono);font-variant-numeric:tabular-nums;color:var(--mute);transition:color var(--fast) var(--ease)}
+.cv{font:500 20px var(--font-text),sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--mute);transition:color var(--fast) var(--ease)}
 .cv.a{text-align:right}.cv.b{text-align:left}
 .cr.la .cv.a,.cr.lb .cv.b{color:var(--ink);font-weight:600}
-.cl{display:grid;justify-items:center;gap:1px;text-align:center}
-.cl b{font:500 12px var(--font-text),sans-serif;color:var(--sec);white-space:nowrap}
-.gap{font:500 10.5px var(--mono);font-style:normal;color:var(--faint);white-space:nowrap}
-.gap.ga,.gap.gb{color:var(--up)}
-.tk{position:relative;height:8px;border-radius:999px;background:var(--tile);box-shadow:inset 0 1px 1px rgba(0,0,0,.35);overflow:hidden}
+.cl{display:flex;justify-content:center;align-items:baseline;gap:6px;white-space:nowrap}
+.cl b{font:500 14px var(--font-text),sans-serif;color:var(--ink)}
+.dlt{font:500 13px var(--font-text),sans-serif;font-style:normal;color:var(--faint)}
+.dlt.up{color:var(--up)}.dlt.dn{color:var(--dn)}
+.tk{position:relative;height:10px;border-radius:999px;background:var(--tile);box-shadow:inset 0 1px 1px rgba(0,0,0,.35);overflow:hidden}
 .tk i{position:absolute;top:0;bottom:0;left:0;width:var(--w);border-radius:inherit;background:var(--faint);transform-origin:left center;animation:grow .5s var(--ease) backwards}
 .tk.l i{left:auto;right:0;transform-origin:right center}
 .cr.la .tk.l i,.cr.lb .tk:not(.l) i{background:linear-gradient(90deg,#c9ccd2,#f5f6f8);box-shadow:0 0 12px rgba(255,255,255,.18)}
 .cr.la .tk.l i{background:linear-gradient(270deg,#c9ccd2,#f5f6f8)}
 @keyframes grow{from{transform:scaleX(0)}}
 .crs .cr:nth-child(2) .tk i{animation-delay:20ms}.crs .cr:nth-child(3) .tk i{animation-delay:40ms}.crs .cr:nth-child(4) .tk i{animation-delay:60ms}.crs .cr:nth-child(5) .tk i{animation-delay:80ms}.crs .cr:nth-child(6) .tk i{animation-delay:100ms}.crs .cr:nth-child(7) .tk i{animation-delay:120ms}.crs .cr:nth-child(n+8) .tk i{animation-delay:140ms}
-@media(max-width:1100px){.cgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 20px}.cmid{grid-column:1/-1;order:3}.cps{max-width:260px;justify-self:center;width:100%}}
-@media(max-width:560px){.cr{grid-template-columns:48px minmax(0,1fr) 64px minmax(0,1fr) 48px;gap:6px;padding:0 4px}.cv{font-size:13px}.pfn{font-size:64px}.h2h{padding:18px 14px}}
+/* bottom grid */
+.cg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.cg3.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cgc{display:flex;flex-direction:column;padding:18px 20px 16px;min-width:0}
+.cgc .fig{height:auto;flex:1;min-height:220px}
+.clg{justify-content:center;margin:10px 0 0}
+.clg b.num{margin-left:0}
+.cpill rect{stroke:var(--edge-hov);stroke-width:1}
+.cpill.pa rect{fill:var(--chartA)}.cpill.pa text{fill:var(--bg);font-weight:600}
+.cpill.pb rect{fill:var(--tile-hov)}.cpill.pb text{fill:var(--ink);font-weight:500}
+.rlg{display:grid;gap:4px;font-size:12.5px;color:var(--sec);white-space:nowrap}
+.rlg span{display:inline-flex;align-items:center;gap:8px}
+.rlg i{display:inline-block;width:18px;height:8px;border-radius:3px}
+.rlg i[style*="#4c8df6"]{background:var(--chartA)!important}.rlg i[style*="#71717a"]{background:var(--chartB)!important}
+.rfig{flex:1;display:grid;place-items:center;min-height:220px}
+.rfig svg{width:100%;max-width:400px;height:auto;overflow:visible}
+.rfig .rg{fill:none;stroke:var(--edge-hov);stroke-width:1}
+.rfig .rl{fill:var(--sec);font-family:var(--font-text),sans-serif;cursor:default}
+.rfig polygon.ra,.rfig polygon.rb{animation:fade .3s var(--ease) backwards}
+.ceff{width:100%;border-collapse:collapse;font-size:14px}
+.ceff th{text-align:left;font-size:12.5px;font-weight:500;color:var(--mute);padding:0 6px 10px;border-bottom:1px solid var(--edge)}
+.ceff td{padding:9px 6px;border-bottom:1px solid var(--edge);color:var(--ink)}
+.ceff tr:last-child td{border-bottom:0}
+.ceff th.num,.ceff td.num{text-align:right;font-variant-numeric:tabular-nums}
+.ceff td:first-child{font-weight:500}
+.dbg{display:inline-block;min-width:58px;padding:3px 8px;border-radius:7px;text-align:center;font-size:13px;font-weight:500;color:var(--sec);background:var(--tile);border:1px solid var(--edge)}
+.dbg.up{color:var(--up);background:color-mix(in srgb,var(--up) 12%,transparent);border-color:color-mix(in srgb,var(--up) 35%,transparent)}
+.dbg.dn{color:var(--dn);background:color-mix(in srgb,var(--dn) 12%,transparent);border-color:color-mix(in srgb,var(--dn) 35%,transparent)}
+@media(max-width:1280px){.cg3{grid-template-columns:repeat(2,minmax(0,1fr))}.cg3>.cgc:first-child:not(:only-child){grid-column:1/-1}.cg3.c2>.cgc:first-child{grid-column:auto}}
+@media(max-width:1300px){
+  .chero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pa pb" "ia ib" "mid mid";gap:0 16px;padding-bottom:20px}
+  .cpic{height:190px;-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
+  .cpic.pb{-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
+  /* Both columns stretch to the taller one and the picker sits in the last
+     row, so the two pickers line up even when one team name wraps. */
+  .cinfo{padding:4px 20px 0;align-self:stretch;align-content:stretch;justify-content:start}
+  /* VS sits on the seam between the two photos; the lead pill gets its own row. */
+  .cvsw{display:contents}
+  .cvs{position:absolute;left:50%;top:95px;transform:translate(-50%,-50%);z-index:2;width:52px;height:52px;font-size:18px}
+  .clead{grid-area:mid;justify-self:center;margin-top:18px}
+}
+@media(max-width:1100px){.cr{grid-template-columns:56px minmax(0,1fr) 170px minmax(0,1fr) 56px;gap:10px}}
+/* The stacked tablet layout's photo boxes are wider than the photo, so it
+   shows whole there instead of cropping the head. */
+@media(max-width:1300px) and (min-width:601px){.cpic img{object-fit:contain}}
+@media(max-width:860px){.cg3,.cg3.c2{grid-template-columns:minmax(0,1fr)}.cg3>.cgc:first-child:not(:only-child){grid-column:auto}}
+@media(max-width:600px){
+  .cph h1{font-size:24px}.xic .btn{height:32px;padding:0 10px}
+  .h2h{padding:16px 12px}.ch{flex-wrap:wrap}
+  .cr{grid-template-columns:46px minmax(0,1fr) 112px minmax(0,1fr) 46px;gap:6px;padding:0 2px;min-height:44px}
+  .cl{flex-direction:column;align-items:center;gap:0}.cl b{font-size:12.5px}.dlt{font-size:11.5px}.cv{font-size:15px}
+  .cmeta{font-size:12.5px}.chero{gap:0 6px}.cinfo{padding:4px 10px 0}
+  .cvs{top:80px;width:44px;height:44px;font-size:15px}.cpic{height:160px}
+}
+@media(prefers-reduced-motion:reduce){.cpic img{transition:none}.rfig polygon.ra,.rfig polygon.rb{animation:none}}
 /* light theme */
-:root[data-theme=light] .pfr{background:radial-gradient(70% 62% at 50% 38%,#fff,transparent 70%),linear-gradient(180deg,#f4f5f7,#e3e6ea);box-shadow:inset 0 1px 0 #fff,inset 0 -30px 40px -24px rgba(15,18,24,.12),0 10px 24px rgba(15,18,24,.1)}
-:root[data-theme=light] .pfr::after{background:linear-gradient(180deg,transparent,rgba(15,18,24,.12))}
-:root[data-theme=light] .pfr img{filter:drop-shadow(0 8px 16px rgba(15,18,24,.18))}
-:root[data-theme=light] .pfn{-webkit-text-stroke-color:rgba(10,11,13,.14)}
+:root[data-theme=light] .cpic img{filter:drop-shadow(0 10px 18px rgba(15,18,24,.16))}
+:root[data-theme=light] .cvs{background:radial-gradient(80% 80% at 35% 25%,#fff,rgba(255,255,255,.4) 70%),var(--tile);box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(15,18,24,.1)}
 :root[data-theme=light] .tk{box-shadow:inset 0 1px 1px rgba(15,18,24,.08)}
-:root[data-theme=light] .cr.la .tk.l i,:root[data-theme=light] .cr.lb .tk:not(.l) i{background:#0a0b0d;box-shadow:none}
-:root[data-theme=light] .tk i{background:#c4c8cf}
+:root[data-theme=light] .cr.la .tk.l i,:root[data-theme=light] .cr.lb .tk:not(.l) i,:root[data-theme=light] .h2lg i.w{background:#0a0b0d;box-shadow:none}
+:root[data-theme=light] .tk i,:root[data-theme=light] .h2lg i{background:#c4c8cf}
+:root[data-theme=light] .cpill.pa text{fill:#fff}
 
 /* =====================================================================
    v1.1.0 header search: results panel attached under the box (#gsr)

@@ -259,6 +259,7 @@ try {
   const lfga = lebron.log.filter((a) => a[4] && a[6] === 'regular').reduce((t, a) => t + a[10], 0);
   assert.ok(Math.abs(lshots.length - lfga) <= 2, `LeBron's shots on the chart (${lshots.length}) match his FGA (${lfga})`);
   if (lebron.adv) assert.ok(lebron.adv.usg > 5 && lebron.adv.usg < 50 && lebron.adv.pool > 100, 'usage rate: ' + JSON.stringify(lebron.adv));
+  if (lebron.adv) assert.ok(lebron.adv.rebp > 1 && lebron.adv.rebp < 40, 'rebound rate: ' + JSON.stringify(lebron.adv));
   if (lebron.seasons.length > 3) {  // with the career backfill loaded
     const old = await buildPlayer(2544, lebron.seasons[3]);
     assert.equal(old.season, lebron.seasons[3], 'an earlier season is served');
