@@ -15,6 +15,7 @@ import { CONTACT_EMAIL, TOPICS, mailto } from '../../lib/contact.mjs';
 import { benchmarks, benchContext, availability, posGroup } from '../../lib/benchmarks.mjs';
 import { safeUrl } from '../../lib/links.mjs';
 import { ITEM_KIND, CONFIDENCE } from '../../lib/news-items.mjs';
+import { TEAM_OPTIONS as MD_TEAMS, ROUND_OPTIONS as MD_ROUNDS, DEFAULTS as MD_DEFAULTS, createDraft, restore as restoreDraft, advance, status as draftStatus, snakeOrder, draftPlayer, roster as draftRoster, available as draftAvail, eligibleSlots, teamAt } from '../../lib/mock-draft.mjs';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2679,6 +2680,115 @@ function openDrawer(id) {
 // accessibility tree, like the Leagues panel.
 function closeDrawer() { openId = null; DRW.id = null; DRW.ros.forEach((r) => r.disconnect()); DRW.ros = []; const d = $('#drawer'); d.classList.remove('on'); d.setAttribute('aria-hidden', 'true'); d.inert = true; $('#scrim').classList.remove('on'); }
 
+// ---------- Mock draft: a practice snake draft against bots ----------
+// The engine is lib/mock-draft.mjs; the draft (settings, seed, picks) is saved
+// in this browser (sl-mock). Players come in rankings order, under the active
+// scoring or a preset picked here for the draft only.
+const MDS = (() => { const s = store.get('sl-mock'); return s && typeof s === 'object' ? s : {}; })();
+const saveMD = () => store.set('sl-mock', MDS);
+function draftPool() {
+  const ps = MDS.scoring && MDS.scoring !== 'active' && PRESETS.find((p) => p.id === MDS.scoring && p.w);
+  const ev = ps ? rankAll([...IN.now.values()], fromPreset(ps.id)) : null;
+  return R.map((x) => { const n = ev?.get(x.p.id) ?? x.n; return { id: x.p.id, value: n.value, proj: n.proj, rank: n.eligible ? n.rank : null, pos: x.p.pos, x }; })
+    .sort((a, b) => (a.rank == null) - (b.rank == null) || (a.rank ?? 0) - (b.rank ?? 0) || b.value - a.value);
+}
+function newMock(o = {}) {
+  const d = MDS.draft ?? {};
+  MDS.draft = createDraft({ teams: o.teams ?? d.teams, rounds: o.rounds ?? d.rounds, slot: o.slot ?? d.slot ?? MD_DEFAULTS.slot }); MDS.times = [];
+  saveMD(); route(true);
+}
+// Draft room pieces. Available-players filter, search and sort: this visit only.
+const MDF = { pos: '', q: '', sort: 'rank', dir: 'asc' };
+const MD_SORT = {
+  rank: { dir: 'asc', f: (p) => p.rank ?? 1e9 }, name: { dir: 'asc', s: true, f: (p) => p.x.p.name }, team: { dir: 'asc', s: true, f: (p) => p.x.p.team },
+  pos: { dir: 'asc', s: true, f: (p) => p.x.p.pos.join('/') }, proj: { dir: 'desc', f: (p) => p.proj },
+};
+const relAgo = (t) => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`; };
+const mdTeam = (st, t, you = 'Team ' + t + ' (YOU)') => (t === st.userTeam ? you : 'Team ' + t);
+// Seven picks around the current one: four before, two after.
+function mdTicker(st, at, idx) {
+  const cur = at.done ? at.total : at.pick, lo = Math.max(1, Math.min(cur - 4, at.total - 6)), hi = Math.min(at.total, lo + 6);
+  const cards = [];
+  for (let k = lo; k <= hi; k++) {
+    const t = teamAt(st.teams, k), id = st.picks[k - 1], p = id != null ? idx.get(id) : null, now = k === cur && !at.done;
+    cards.push(`<li class="mdtk${now ? ' now' : ''}${now && at.userTurn ? ' you' : ''}${p ? '' : ' open'}"${now ? ' aria-current="step"' : ''}><b class="num">${k}</b><span><small>${mdTeam(st, t)}</small><span class="mdtn">${p ? esc(lastName(p.x.p.name)) : '—'}</span></span></li>`);
+  }
+  return `<ol class="mdtick" aria-label="Picks ${lo} to ${hi}">${cards.join('')}</ol>`;
+}
+function mdBoard(st, at, pool) {
+  const av = draftAvail(st, pool), q = MDF.q.trim().toLowerCase();
+  const POSF = { PG: 'PG', SG: 'SG', SF: 'SF', PF: 'PF', C: 'C' };
+  let list = av.filter((p) => (!MDF.pos || eligibleSlots(p.x.p.pos).has(POSF[MDF.pos])) && (!q || p.x.p.name.toLowerCase().includes(q) || p.x.p.team.toLowerCase() === q));
+  const S = MD_SORT[MDF.sort] ?? MD_SORT.rank, k = MDF.dir === 'desc' ? -1 : 1;
+  list = [...list].sort((a, b) => k * (S.s ? String(S.f(a)).localeCompare(String(S.f(b))) : S.f(a) - S.f(b)) || (a.rank ?? 1e9) - (b.rank ?? 1e9) || b.value - a.value);
+  const shown = list.slice(0, 200), can = at.userTurn && !at.done;
+  const th = (key, l, c = '') => { const on = MDF.sort === key; return `<th class="mds ${c}${on ? ' on' : ''}" data-mdsort="${key}" tabindex="0" aria-sort="${on ? (MDF.dir === 'asc' ? 'ascending' : 'descending') : 'none'}">${l}${on ? `<span aria-hidden="true">${MDF.dir === 'asc' ? ' ▲' : ' ▼'}</span>` : ''}</th>`; };
+  const row = (p) => `<tr class="p" data-pid="${p.id}" tabindex="0"><td class="num">${p.rank ?? '–'}</td><td><div class="pl">${avatar(p.x.p, 28)}<span class="nm">${esc(p.x.p.name)}</span></div></td><td>${esc(p.x.p.team)}</td><td>${esc(p.x.p.pos.join(', '))}</td><td class="num">${f1(p.proj)}</td><td class="mdact"><button type="button" class="btn sm pri mddraft" data-draft="${p.id}"${can ? '' : ' disabled'} aria-label="Draft ${esc(p.x.p.name)}">Draft</button></td></tr>`;
+  return `<section class="card mdav" aria-labelledby="mdavh"><header class="mdhd"><h2 id="mdavh">Available players <span class="num mute">(${av.length})</span></h2><label class="mdsrch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="mdq" placeholder="Search available players..." aria-label="Search available players" value="${esc(MDF.q)}" autocomplete="off" spellcheck="false"></label></header>
+  <div class="seg mdpos" id="mdpos" aria-label="Position"${tipText('Slots each player can fill. The NBA lists guards, forwards and centers, so a guard counts for PG and SG alike.')}>${[['', 'All'], ['PG', 'PG'], ['SG', 'SG'], ['SF', 'SF'], ['PF', 'PF'], ['C', 'C']].map(([v, l]) => `<button type="button" data-v="${v}" class="${MDF.pos === v ? 'on' : ''}" aria-pressed="${MDF.pos === v}">${l}</button>`).join('')}</div>
+  <div class="mdtw"><table class="mdt"><thead><tr>${th('rank', 'Rank', 'num')}${th('name', 'Player')}${th('team', 'Team')}${th('pos', 'Pos')}${th('proj', 'Proj. FPPG', 'num')}<th><span class="sr">Draft</span></th></tr></thead><tbody>${shown.map(row).join('')}</tbody></table>${shown.length ? '' : '<div class="empty">No available players match.</div>'}</div>
+  ${list.length > shown.length ? `<p class="mute mdmore">Showing the first ${shown.length} of ${list.length}. Search to find the rest.</p>` : ''}</section>`;
+}
+function mdRoster(st, pool) {
+  const r = draftRoster(st, pool), n = r.filter((s) => s.player).length;
+  return `<section class="card mdro" aria-labelledby="mdroh"><header class="mdhd"><h2 id="mdroh">My drafted roster</h2><span class="mdcnt num">${n} / ${st.rounds} filled</span></header><ul class="mdslots">${r.map((s) => {
+    const p = s.player;
+    return `<li${p ? ` data-pid="${p.id}" tabindex="0"` : ''}><b>${s.slot}</b>${p ? `<span class="pl">${avatar(p.x.p, 26)}<span class="nm">${esc(p.x.p.name)}</span></span><span class="mute">${esc(p.x.p.team)}</span><span class="mute">${esc(p.x.p.pos[0] ?? '')}</span><span class="num">${f1(p.proj)} <small class="mute">(proj.)</small></span>` : '<span class="mdempty">— Empty —</span>'}</li>`;
+  }).join('')}</ul></section>`;
+}
+function mdRecent(st, idx, times) {
+  const out = [];
+  for (let i = st.picks.length - 1; i >= 0 && out.length < 8; i--) {
+    const p = idx.get(st.picks[i]); if (!p) continue;
+    const t = teamAt(st.teams, i + 1), rd = Math.ceil((i + 1) / st.teams);
+    out.push(`<li data-pid="${p.id}" tabindex="0"><b class="num">${i + 1}</b><span class="mdrt">${t === st.userTeam ? 'You' : 'Team ' + t}</span><span class="pl">${avatar(p.x.p, 26)}<span><span class="nm">${esc(p.x.p.name)}</span> <span class="mute">(${esc(p.x.p.team)}, ${esc(p.x.p.pos.join('/'))})</span></span></span><span class="mute mdwhen">R${rd} · ${relAgo(times[i])}</span></li>`);
+  }
+  return `<section class="card mdrc" aria-labelledby="mdrch"><header class="mdhd"><h2 id="mdrch">Recent picks</h2></header>${out.length ? `<ul class="mdfeed">${out.join('')}</ul>` : '<p class="mute mdnone">No picks yet.</p>'}</section>`;
+}
+const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+function mockDraft() {
+  const pool = draftPool(), idx = new Map(pool.map((p) => [p.id, p]));
+  let st = restoreDraft(MDS.draft, pool);
+  if (!st) st = advance(createDraft(MD_DEFAULTS), pool);
+  // When each pick was made (for "R2 · 3 min ago"): picks without a time
+  // are new, so they get now.
+  const times = (Array.isArray(MDS.times) ? MDS.times : []).slice(0, st.picks.length);
+  while (times.length < st.picks.length) times.push(Date.now());
+  if (JSON.stringify(st) !== JSON.stringify(MDS.draft) || JSON.stringify(times) !== JSON.stringify(MDS.times)) { MDS.draft = st; MDS.times = times; saveMD(); }
+  const at = draftStatus(st), sc = MDS.scoring && MDS.scoring !== 'active' ? MDS.scoring : 'active';
+  const fld = (label, html) => `<span class="mdf"><span class="mdl">${label}</span>${html}</span>`;
+  const opt = (v, text) => ({ v, text });
+  const nextUser = st.picks.length < at.total ? snakeOrder(st.teams, st.rounds).find((o) => o.pick > st.picks.length && o.team === st.userTeam) : null;
+  const badge = at.done ? '' : at.userTurn ? '<span class="mdturn" role="status">YOUR TURN</span>' : `<span class="mdturn wait">Team ${at.team} on the clock</span>`;
+  view.innerHTML = `<div class="ph"><div><h1>Practice mock draft</h1><p>Build your roster in a simulated snake draft.</p></div></div>
+  <div class="mdctl" role="group" aria-label="Draft settings">
+  ${fld('Teams', dd('mdteams', { label: 'Teams', value: st.teams, opts: MD_TEAMS.map((n) => opt(n, String(n))) }))}
+  ${fld('Rounds', dd('mdrounds', { label: 'Rounds', value: st.rounds, opts: MD_ROUNDS.map((n) => opt(n, String(n))) }))}
+  ${fld('Draft slot', dd('mdslot', { label: 'Draft slot', value: st.slot, opts: [...Array.from({ length: st.teams }, (_, i) => opt(i + 1, String(i + 1))), opt('random', 'Random')], show: st.slot === 'random' ? `<span class="tn">Random <span class="tc">(${st.userTeam})</span></span>` : undefined }))}
+  ${fld('Scoring', dd('mdscore', { label: 'Scoring', value: sc, cls: 'wide', opts: [{ v: 'active', text: 'Active preset', html: `<span class="tn">Active preset<small>${esc(scoreName())}, from your Scoring page</small></span>`, bhtml: '<span class="tn">Active preset</span>' }, ...PRESETS.filter((p) => p.w).map((p) => ({ v: p.id, text: p.name, html: `<span class="tn">${esc(p.name)}<small>${esc(p.note ?? '')}</small></span>`, bhtml: `<span class="tn">${esc(p.name)}</span>` }))] }))}
+  <span class="fsp"></span><button type="button" class="btn" id="mdreset"${tipText('Start a new draft with these settings. Bots pick differently each time.')}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset</button>
+  </div>
+  <div class="mdst"><h2>${at.done ? `Draft complete · ${at.total} picks` : `Round ${at.round} · Pick ${at.pick} of ${at.total}`}</h2>${badge ? `<span class="mdsep" aria-hidden="true"></span>${badge}` : ''}<span class="fsp"></span><span class="mute">You pick ${ordinal(st.userTeam)} of ${st.teams}${nextUser && !at.userTurn ? ` · next at pick ${nextUser.pick}` : ''}</span></div>
+  ${mdTicker(st, at, idx)}
+  <div class="mdgrid">${mdBoard(st, at, pool)}<div class="mdside">${mdRoster(st, pool)}${mdRecent(st, idx, times)}</div></div>`;
+  const mk = (k) => (v) => { const o = { [k]: k === 'slot' && v === 'random' ? 'random' : +v }; if (k === 'teams' && st.slot !== 'random') o.slot = Math.min(+v, st.userTeam); newMock(o); };
+  bindDD('mdteams', mk('teams')); bindDD('mdrounds', mk('rounds')); bindDD('mdslot', mk('slot'));
+  bindDD('mdscore', (v) => { MDS.scoring = v; newMock(); });
+  $('#mdreset').onclick = () => newMock();
+  view.querySelectorAll('#mdpos button').forEach((b) => (b.onclick = () => { MDF.pos = b.dataset.v; route(true); view.querySelector(`#mdpos [data-v="${MDF.pos}"]`)?.focus(); }));
+  const qi = $('#mdq'); qi.oninput = () => { MDF.q = qi.value; const c = qi.selectionStart; route(true); const n = $('#mdq'); n.focus(); n.setSelectionRange(c, c); };
+  view.querySelectorAll('th[data-mdsort]').forEach((t) => {
+    const go = () => { const k = t.dataset.mdsort; MDF.dir = MDF.sort === k ? (MDF.dir === 'asc' ? 'desc' : 'asc') : MD_SORT[k].dir; MDF.sort = k; route(true); view.querySelector(`th[data-mdsort="${k}"]`)?.focus(); };
+    t.onclick = go; t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  });
+  view.querySelectorAll('[data-draft]').forEach((b) => (b.onclick = () => {
+    const next = draftPlayer(st, pool, +b.dataset.draft);
+    if (next === st) return;
+    MDS.draft = next; saveMD(); route(true);
+    view.querySelector('#mdq')?.value ? view.querySelector('#mdq').focus() : view.querySelector('[data-draft]:not([disabled])')?.focus({ preventScroll: true });
+  }));
+}
+
 function commit() { store.set('sl-prof', prof); rankAllUI(); paintScore(); }
 function route(keep) {
   ros.forEach((r) => r.disconnect()); ros = [];
@@ -2692,7 +2802,7 @@ function route(keep) {
   paintNav();
   view.classList.remove('enter'); void view.offsetWidth; if (!keep) view.classList.add('enter');
   if (h === 'contact') contact(); else if (h === 'rankings') rankings(); else if (h === 'lockin') lockin(); else if (h === 'compare') compare(); else if (h === 'favorites') favorites(); else if (h === 'news') news(); else if (h === 'scoring') scoring();
-  else if (h === 'legends') legends(); else if (h === 'durability') durability(); else if (h === 'activity') leagueActivity();
+  else if (h === 'legends') legends(); else if (h === 'durability') durability(); else if (h === 'activity') leagueActivity(); else if (h === 'mock-draft') mockDraft();
   else if (h === 'terms' || h === 'privacy') { location.replace('/' + h); return; }  // old links
   else if (h.startsWith('player-')) {
     const x = R.find((z) => z.p.id === +h.slice(7));
@@ -2940,7 +3050,7 @@ function tick() {
 
 // ---------- quick search + keyboard ----------
 // One palette for players, teams and pages: / or Ctrl/Cmd+K opens it.
-const PAGES = [['dashboard', 'Board', 'b'], ['rankings', 'Rankings', 'r'], ['lockin', 'Sleeper lock-in', 'l'], ['compare', 'Compare', 'c'], ['favorites', 'My team', 'm'], ['news', 'News and injuries', 'n'], ['durability', 'Durability & rookies', 'd'], ['legends', 'All-time seasons', 'a'], ['scoring', 'Scoring', 's'], ['contact', 'Contact', 'e']];
+const PAGES = [['dashboard', 'Board', 'b'], ['rankings', 'Rankings', 'r'], ['lockin', 'Sleeper lock-in', 'l'], ['compare', 'Compare', 'c'], ['favorites', 'My team', 'm'], ['news', 'News and injuries', 'n'], ['durability', 'Durability & rookies', 'd'], ['legends', 'All-time seasons', 'a'], ['mock-draft', 'Mock draft', 'k'], ['scoring', 'Scoring', 's'], ['contact', 'Contact', 'e']];
 const GO = Object.fromEntries(PAGES.map(([h, , k]) => [k, h]));
 let qsHits = [], qsI = 0, qsBack = null;
 function qsSearch(q) {

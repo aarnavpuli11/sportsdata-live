@@ -14,6 +14,7 @@ const I = {
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   heart: '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
@@ -42,6 +43,7 @@ export const SHELL = `<header class="top">
   ${link('lockin', 'lock', 'Sleeper lock-in')}
   ${link('durability', 'heart', 'Durability &amp; rookies')}
   ${link('legends', 'clock', 'All-time')}
+  ${link('mock-draft', 'layers', 'Mock draft')}
   </nav>
   </div>
   <div class="rail" role="group" aria-label="Settings and contact">
