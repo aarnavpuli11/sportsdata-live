@@ -15,7 +15,7 @@ import { CONTACT_EMAIL, TOPICS, mailto } from '../../lib/contact.mjs';
 import { benchmarks, benchContext, availability, posGroup } from '../../lib/benchmarks.mjs';
 import { safeUrl } from '../../lib/links.mjs';
 import { ITEM_KIND, CONFIDENCE } from '../../lib/news-items.mjs';
-import { playerRisk, rating, insights } from '../../lib/roster-insights.mjs';
+import { playerRisk, rating } from '../../lib/roster-insights.mjs';
 import { TEAM_OPTIONS as MD_TEAMS, ROUND_OPTIONS as MD_ROUNDS, DEFAULTS as MD_DEFAULTS, createDraft, restore as restoreDraft, advance, status as draftStatus, snakeOrder, draftPlayer, roster as draftRoster, available as draftAvail, eligibleSlots, teamAt, savedList, saveDraft, renameDraft, deleteDraft, defaultName, monthDay, rosterTotals, dayLineup, depth, pickValue, SAVED_MAX } from '../../lib/mock-draft.mjs';
 
 const $ = (s) => document.querySelector(s);
@@ -1816,7 +1816,7 @@ function weeklyLineup(V, T, head, bind) {
   const src = V.lg.lineups === 'daily'
     ? (lu?.state === 'ok' ? 'Lineups day by day from ESPN: past days as they were set, later days as set now.' : lu?.state === 'err' ? `ESPN’s daily lineups did not load (${esc(lu.err)}); every day shows the lineup set now.` : 'Loading ESPN’s daily lineups; until then every day shows the lineup set now.')
     : 'Sleeper shares only the lineup set now, so every day of the week uses it.';
-  view.innerHTML = `${head(`${esc(T.name)}${mineT ? ' (you)' : isOpp ? ' (this week’s opponent)' : T.owner ? ` · ${esc(T.owner)}` : ''} in ${esc(V.lg.name)} (${SRC_NAME[V.lg.src]}) · <span class="num">${record(T)}</span> · week of ${wkLabel(wk)}`)}${bar}${strip}${intel ? intelCard({ rate: intel.rate, ins: intel.ins, title: 'Roster strength', ctxLine: `Value compares this team’s best ${V.lg.slots || 10} projected FP/G (league scoring) with the other ${V.lg.teams.length - 1} teams.` }).replace('aria-label="Roster strength and roster health"', 'aria-label="Roster health and insights"') : ''}${known.length ? body : '<div class="card empty">None of this roster is on the board.</div>'}
+  view.innerHTML = `${head(`${esc(T.name)}${mineT ? ' (you)' : isOpp ? ' (this week’s opponent)' : T.owner ? ` · ${esc(T.owner)}` : ''} in ${esc(V.lg.name)} (${SRC_NAME[V.lg.src]}) · <span class="num">${record(T)}</span> · week of ${wkLabel(wk)}`)}${bar}${strip}${intel ? intelCard({ rate: intel.rate, title: 'Roster strength', ctxLine: `Value compares this team’s best ${V.lg.slots || 10} projected FP/G (league scoring) with the other ${V.lg.teams.length - 1} teams.` }) : ''}${known.length ? body : '<div class="card empty">None of this roster is on the board.</div>'}
   ${off.length ? `<p class="mute" style="margin-top:12px">Not on the board (no single match, or not in the NBA data), so not counted: ${off.map((p) => esc(p.name ?? `${SRC_NAME[V.lg.src]} player ${p.ext}`)).join(', ')}.</p>` : ''}
   <p class="mute" style="margin-top:12px">${src} Points use this league’s scoring. Only starters whose team plays that day count; bench and IR never do. Played games use the box score; games to come use the projection × the chance he plays (the % shown), from his injury status and durability.</p>`;
   bind();
@@ -2807,7 +2807,7 @@ function mdBreakdown(st, pool) {
   </section>`;
   const ids = players.map((p) => p.id), allOn = ids.every((id) => stars.has(id));
   return `<div class="fbar mdbbar">${dayTabs}<span class="fsp"></span><button type="button" class="btn sm" id="mdstar"${tipText(allOn ? 'Remove these players from My team (your starred players).' : 'Star every drafted player so My team, the News favorites and the lock-in watchlist follow them.')}>${allOn ? 'Unstar roster in My team' : `★ Add ${ids.length} to My team`}</button><a class="btn sm" href="#favorites">Open My team</a></div>
-  ${strip}${intelCard({ rate: intel.rate, ins: intel.ins, title: 'Draft rating', ctxLine: `Value compares your average projected FP/G per pick with the other ${st.teams - 1} teams in this draft.` })}${body}${healthTable(intel.rate.risk.rows, (id) => pool.find((p) => p.id === id).x)}<div class="mdgrid2">${depthCard}${grades}</div>
+  ${strip}${intelCard({ rate: intel.rate, title: 'Draft rating', ctxLine: `Value compares your average projected FP/G per pick with the other ${st.teams - 1} teams in this draft.` })}${body}${healthTable(intel.rate.risk.rows, (id) => pool.find((p) => p.id === id).x)}<div class="mdgrid2">${depthCard}${grades}</div>
   <p class="mute" style="margin-top:12px">Points use ${esc(mdScoreName(MDS.scoring))} scoring. Each day your best players with a game fill the 8 starting slots (PG, SG, G, SF, PF, F, C, UTIL); the rest sit on the bench and do not count. Played games use the box score; games to come use the projection × the chance he plays, from his injury status and durability, the same way a connected league’s weekly lineup does.</p>`;
 }
 // ---- Full board: rounds × teams ----
@@ -2857,17 +2857,9 @@ const RK_CLS = { low: 'ok', med: 'q', high: 'out' };
 const gm = (v) => (v == null || !Number.isFinite(v) ? '–' : v >= 10 ? String(Math.round(v)) : v.toFixed(1));
 const riskPill = (k, short = false) => `<span class="stp ${RK_CLS[k.tier]} rkp"${tipText(`${k.label} injury risk: ${k.reason}. Est. games missed: ${gm(k.missed)}${k.G != null ? ` of ${k.G} left` : ''} (rest of season: current injury plus durability, as in the rankings).`)}>${short ? k.label : `${k.label} risk`}</span>`;
 const riskDot = (k) => `<i class="rkd rk-${k.tier}"${tipText(`${k.label} injury risk: ${k.reason}. Est. ${gm(k.missed)} games missed.`)} aria-label="${k.label} injury risk"></i>`;
-const INS_IC = { good: '✓', warn: '!', bad: '×' };
 // The summary card both pages use. title: 'Draft rating' or 'Roster strength'.
-function intelCard({ rate, ins, title, ctxLine, idAttr = '' }) {
-  const tr = rate.risk, bar = (l, v, t) => (v == null ? '' : `<li${tipText(t)}><span>${l}</span><span class="mddb" aria-hidden="true"><i style="width:${(v * 100).toFixed(0)}%"></i></span><b class="num">${Math.round(v * 100)}</b></li>`);
-  return `<section class="card ricard"${idAttr} aria-label="${esc(title)} and roster health"><div class="rihd">
-    <div class="riscore"${tipText(`${title} ${rate.score}/100: ${Object.entries(rate.weights).map(([k, w]) => `${Math.round(w * 100)}% ${k}`).join(', ')}. ${ctxLine}`)}><b class="num">${rate.score}</b><span><em>${rate.grade}</em><small>${esc(title)} · ${rate.tier}</small></span></div>
-    <ul class="riparts">${bar('Value vs league', rate.parts.value, `Projected FP/G ${rate.ratio ? `${Math.round(rate.ratio * 100)}%` : '–'} of the league average. 85% scores 0, 115% scores 100.`)}${bar('Durability', rate.parts.durability, 'Share of games the roster is expected to miss (starters and better players weigh more). 0% scores 100, 25%+ scores 0.')}${bar('Balance', rate.parts.balance, 'Two or more players for PG, SG, SF, PF and C, without piling up at one position.')}${bar('Pick value', rate.parts.picks, 'Average picks taken later (value) or earlier (reach) than the player’s rank.')}</ul>
-    <div class="ririsk"><span class="stp ${RK_CLS[tr.tier]}"${tipText(`Weighted share of games the roster is expected to miss: ${(tr.share * 100).toFixed(1)}%. Low under 8%, Moderate under 16%, High above. Starters and better players count more; bench half, IR little.`)}>Team injury risk: ${tr.label}</span>
-    <span${tipText('Games the roster is expected to miss over the rest of the season: current injuries (out with no return date = the rest of the season) plus each player’s durability haircut, the same estimate the rankings use.')}><b class="num">${tr.missed}</b> est. games missed <small class="mute">(${tr.startersMissed} by starters, rest of season)</small></span>
-    <span class="mute">${tr.counts.high} high · ${tr.counts.med} moderate · ${tr.counts.low} low risk</span></div></div>
-    <ul class="riins">${ins.map((i) => `<li class="ri-${i.kind}"${i.pid ? ` data-pid="${i.pid}" tabindex="0"` : ''}><i aria-hidden="true">${INS_IC[i.kind]}</i><span>${esc(i.text)}</span></li>`).join('')}</ul></section>`;
+function intelCard({ rate, title, ctxLine }) {
+  return `<section class="card ricard" aria-label="${esc(title)}: ${rate.score} out of 100, grade ${rate.grade}"><div class="riscore"${tipText(`${title} ${rate.score}/100, grade ${rate.grade}: ${Object.entries(rate.weights).map(([k, w]) => `${Math.round(w * 100)}% ${k}`).join(', ')}. ${ctxLine}`)}><b class="num">${rate.score}</b><em>${rate.grade}</em></div></section>`;
 }
 // Mock draft: the user's team rated against the other teams in the draft.
 function mdIntel(st, pool, week = null) {
@@ -2876,7 +2868,7 @@ function mdIntel(st, pool, week = null) {
   const idx = new Map(pool.map((p) => [p.id, p])), per = (t) => { const ps = st.picks.filter((_, i) => teamAt(st.teams, i + 1) === t).map((id) => idx.get(id)?.proj ?? 0); return ps.length ? ps.reduce((a, v) => a + v, 0) / ps.length : null; };
   const others = Array.from({ length: st.teams }, (_, i) => i + 1).filter((t) => t !== st.userTeam).map(per).filter((v) => v != null);
   const rate = rating(players, { teamProj: per(st.userTeam), baseline: others.length ? others.reduce((a, v) => a + v, 0) / others.length : null, teams: st.teams });
-  return { players, rate, ins: insights(players, { rate, mock: true, benchGames: week?.benchGames ?? 0, benchPts: week?.benchPts ?? 0 }) };
+  return { players, rate };
 }
 // Per-player health table (mock breakdown).
 function healthTable(rows, xOf) {
@@ -2893,7 +2885,7 @@ function leagueIntel(V, T, W) {
   const n = V.lg.slots || 10, strength = (t) => t.players.map((p) => V.evals.get(p.pid)?.proj ?? 0).sort((a, b) => b - a).slice(0, n).reduce((a, v) => a + v, 0);
   const others = V.lg.teams.filter((t) => String(t.id) !== String(T.id)).map(strength);
   const rate = rating(players, { teamProj: strength(T), baseline: others.length ? others.reduce((a, v) => a + v, 0) / others.length : null });
-  return { players, rate, ins: insights(players, { rate, benchGames: W.week.benchGames, benchPts: W.week.benchPts }), risk: new Map(rate.risk.rows.map((r) => [r.p.id, r.k])) };
+  return { players, rate, risk: new Map(rate.risk.rows.map((r) => [r.p.id, r.k])) };
 }
 // Draft room pieces. Available-players filter, search and sort: this visit only.
 const MDF = { pos: '', q: '', sort: 'rank', dir: 'asc' };
@@ -2967,7 +2959,7 @@ function mockDraft() {
   ${fld('Scoring', dd('mdscore', { label: 'Scoring', value: sc, cls: 'wide', opts: [{ v: 'active', text: 'Active preset', html: `<span class="tn">Active preset<small>${esc(scoreName())}, from your Scoring page</small></span>`, bhtml: '<span class="tn">Active preset</span>' }, ...PRESETS.filter((p) => p.w).map((p) => ({ v: p.id, text: p.name, html: `<span class="tn">${esc(p.name)}<small>${esc(p.note ?? '')}</small></span>`, bhtml: `<span class="tn">${esc(p.name)}</span>` }))] }))}
   <span class="fsp"></span><button type="button" class="btn" id="mdreset"${tipText('Start a new draft with these settings. Bots pick differently each time.')}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset</button>
   </div>
-  <div class="mdst"><h2>${at.done ? `Draft complete · ${at.total} picks` : `Round ${at.round} · Pick ${at.pick} of ${at.total}`}</h2>${badge ? `<span class="mdsep" aria-hidden="true"></span>${badge}` : ''}<span class="fsp"></span>${st.picks.some((_, i) => teamAt(st.teams, i + 1) === st.userTeam) ? (() => { const r = mdIntel(st, pool).rate; return `<button type="button" class="mdrate" id="mdrate"${tipText(`Draft rating ${r.score}/100 (${r.tier}) and team injury risk ${r.risk.label}. Open the breakdown for the details.`)}><b class="num">${r.score}</b> ${r.grade} <span class="mute">· ${r.risk.label} risk</span></button>`; })() : ''}<span class="mute">You pick ${ordinal(st.userTeam)} of ${st.teams}${nextUser && !at.userTurn ? ` · next at pick ${nextUser.pick}` : ''}</span></div>
+  <div class="mdst"><h2>${at.done ? `Draft complete · ${at.total} picks` : `Round ${at.round} · Pick ${at.pick} of ${at.total}`}</h2>${badge ? `<span class="mdsep" aria-hidden="true"></span>${badge}` : ''}<span class="fsp"></span>${st.picks.some((_, i) => teamAt(st.teams, i + 1) === st.userTeam) ? (() => { const r = mdIntel(st, pool).rate; return `<button type="button" class="mdrate" id="mdrate"${tipText(`Draft rating ${r.score}/100, grade ${r.grade}. Open the breakdown for the details.`)}><b class="num">${r.score}</b> ${r.grade}</button>`; })() : ''}<span class="mute">You pick ${ordinal(st.userTeam)} of ${st.teams}${nextUser && !at.userTurn ? ` · next at pick ${nextUser.pick}` : ''}</span></div>
   <div class="mdvbar">${mdViews(MOCKS.length)}<span class="fsp"></span><span class="mute mdsvd" id="mdsvd" role="status">${MDS.savedId && MOCKS.some((e) => e.id === MDS.savedId) ? `Saved as “${esc(MOCKS.find((e) => e.id === MDS.savedId).name)}”` : ''}</span><button type="button" class="btn sm" id="mdsave"${tipText('Save this draft in this browser to load or compare it later.')}>${MDS.savedId && MOCKS.some((e) => e.id === MDS.savedId) ? 'Update save' : 'Save draft'}</button></div>
   ${vw === 'breakdown' ? mdBreakdown(st, pool) : vw === 'board' ? mdFullBoard(st, idx) : vw === 'saved' ? mdSaved(st) : `${mdTicker(st, at, idx)}
   <div class="mdgrid">${mdBoard(st, at, pool)}<div class="mdside">${mdRoster(st, pool)}${mdRecent(st, idx, times)}</div></div>`}`;
