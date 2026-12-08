@@ -310,7 +310,10 @@ textarea{width:100%;min-height:64px;background:var(--bg);border:1px solid var(--
 
 /* ---------- legal + admin ---------- */
 .legal{max-width:720px}.legal h2{margin:24px 0 8px;font-size:18px}
-.legalpage .legal ul{padding-left:20px}.legalpage .legal li{margin:4px 0}
+.legalpage .legal ul{padding-left:20px}.legalpage .legal li{margin:6px 0;line-height:1.55}
+.legal .lgupd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 16px;font-size:13px}
+.legal .lgbadge{display:inline-flex;align-items:center;height:26px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card2);color:var(--ink);font:500 12px var(--mono);white-space:nowrap}
+.legal h2{padding-top:16px;border-top:1px solid var(--line)}.legal p{line-height:1.6}
 .admin{max-width:900px;margin:0 auto;padding:28px 16px 60px;display:grid;gap:16px;min-height:auto}
 .admin h1{font-size:24px}.admin h2{font-size:16px;margin-bottom:8px}
 .af{display:grid;gap:12px;margin-top:12px;max-width:380px}

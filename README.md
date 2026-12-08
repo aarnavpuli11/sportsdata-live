@@ -1,5 +1,8 @@
 ﻿# SportsData Live
 
+> **© 2026 Aarnav Puli. All Rights Reserved.**
+> This repository is publicly visible for portfolio and recruiter review only. No permission is granted to copy, modify, distribute, or use this code without explicit written permission.
+
 (Renamed from StatLine Live on Dec 6, 2026. Code identifiers such as the `sl-` browser storage keys keep the old prefix so visitors' saved settings survive.)
 
 Fantasy basketball rankings site: a Next.js app on real NBA data (`app/`). `index.html` is the original single-file prototype with sample players, kept for reference.
@@ -269,3 +272,8 @@ The Board now opens with a "Build. Manage. Win." overview (`overview()` in `app/
 ### Header search results (v1.1.0)
 
 The header box still filters the lists in place. While it has text, a glass panel attached under it (`setupSearchDD()` in `app/board/ui.mjs`, `#gsr` in `app/globals.css`) lists up to 7 matching players (headshot, name with the match underlined, team · position, one badge: injury status, else the newest Rumor or Box-score signal item, then rank and FP/G in the current window) and up to 3 teams, with a link to all matches in Rankings. Up and Down move, Enter opens the player drawer (a team filters Rankings), Esc or a click outside closes. Same matching as the quick-search palette (/ or Ctrl+K), which is unchanged.
+
+---
+
+> **© 2026 Aarnav Puli. All Rights Reserved.**
+> This repository is publicly visible for portfolio and recruiter review only. No permission is granted to copy, modify, distribute, or use this code without explicit written permission.

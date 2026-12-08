@@ -2,6 +2,12 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.5.4 (2026-12-08)
+
+### Changed
+- **Privacy Policy and Terms of Use rewritten** to match every feature and data flow: numbered sections, scannable bullets and a "Last updated: December 2026" badge (dark and light). Privacy lists what the browser saves (stars, scoring, connected leagues, preferences, Most viewed) and how to clear it, how connected leagues are read (public data only, never passwords), page-view counts, the Contact form (opens your email app; nothing reaches the server) and hosting logs; general audience 13+. Terms add the All Rights Reserved copyright and ownership of the code, design and models; informational and entertainment use only (not a sportsbook, no gambling, financial or medical advice); trademark and no-affiliation notice; "as is" data from Sleeper, ESPN and NBA feeds; acceptable use, including sharing your exports for non-commercial fantasy talk.
+- **Ready for a public repo.** README carries the All Rights Reserved notice, `package.json` is marked `UNLICENSED`, and `docs/SECURITY-AUDIT.md` records the Dec 8 secrets, git history, database permission and route check (nothing to rotate or change).
+
 ## v1.5.3 (2026-12-07)
 
 ### Changed

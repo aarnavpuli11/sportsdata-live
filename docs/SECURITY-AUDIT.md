@@ -59,3 +59,16 @@ local dev database, and against the live Supabase project with only the public
 | ~40 kinds of controls under 44 px on touch screens (segmented buttons, dropdowns, buttons, sidebar links, search, stars, close buttons, dropdown options, scoring inputs, footer and card-header links, Most viewed, contact links) | Phones and tablets | One `@media (pointer:coarse)` block sets 44 px minimums; mouse and trackpad layouts are unchanged |
 
 After the fixes: 247 checks, 0 issues, 0 touch targets under 44 px. No page scrolls sideways at any size or zoom; wide tables scroll inside their own wrappers.
+
+## Public-repo readiness check, Dec 8, 2026
+
+Before switching the GitHub repo from private to public.
+
+| Check | Result |
+|---|---|
+| Tracked files | No keys, tokens or passwords. The only `postgres://` strings are the passwordless local dev/test databases on 127.0.0.1 (`scripts/dev-db.mjs`, `test/smoke.mjs`). Server secrets come from `process.env`; the workflow uses `${{ secrets.DATABASE_URL }}`; only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are public |
+| Git history (all refs, every commit) | Only `.env*` file ever committed is `.env.example` (placeholders). No `.pem`/`.key`/`.vercel`/database files ever committed. Pattern scan for Postgres URLs with passwords, `sb_secret_`, `sb_publishable_`, JWTs, GitHub/OpenAI/AWS keys and private keys: nothing but the placeholder `DATABASE_URL` and a fake test cookie (`{"access_token":"x"}`). Nothing to rotate |
+| `.gitignore` | `.env`, `.env.*` (except `.env.example`), `.vercel/`, `*.log`, `data/`, keys |
+| Live database | All 18 `core` tables have RLS on with no policies (deny all); visitors have no usage on `core`; `public` holds only views with SELECT for `anon`/`authenticated`; no INSERT/UPDATE/DELETE grant on `public`/`core`; no executable functions. Storage has RLS, no buckets and no policies |
+| Write routes | Admin refresh and news: same-origin + 2FA admin session. `/api/jobs/backup`: `CRON_SECRET` bearer (16+ chars). `/api/sync`: sync token (32+ chars, constant-time compare) + rate limit. All other routes are read-only GETs |
+| License | No license file; `package.json` says `UNLICENSED`; README carries the All Rights Reserved notice |
