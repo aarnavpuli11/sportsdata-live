@@ -2,6 +2,11 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.7.5 (2026-12-08)
+
+### Fixed
+- **Week at a glance: each day's points sit with their game.** The points were right-aligned, so in wide columns they floated in the bottom-right corner, far from the matchup and up against the next day. They now sit directly under the slot and opponent (e.g. "PG vs BOS" over "46.2"), bright for starters who play and dimmer otherwise. The "Counted" totals row lines up with them, and days with nothing counted are faded. Same on My team (connected league) and the mock draft breakdown.
+
 ## v1.7.4 (2026-12-08)
 
 ### Changed
