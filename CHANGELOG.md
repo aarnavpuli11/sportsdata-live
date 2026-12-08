@@ -2,6 +2,12 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.4.4 (2026-12-07)
+
+### Changed
+- **Player page tab bar, cleaner.** The section tabs (Overview, Game Log, Advanced, Shooting, Splits) sit in the same glass pill track as every other segmented control, the chosen tab a bright pill; the full-width underline is gone. Copy summary, CSV and Snapshot image are round icon buttons with tooltips on the same row, so the bar is one line on the player page and in the drawer; "CSV downloaded." and the like show as a small note under them. When the bar sticks, it fades into the content instead of ending in a hard line.
+- On phones the tabs take the full width and scroll sideways, with a soft fade on whichever edge has more tabs, the chosen tab kept in view; the export icons sit under them.
+
 ## v1.4.3 (2026-12-07)
 
 ### Changed

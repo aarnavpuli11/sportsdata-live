@@ -1709,7 +1709,9 @@ function profileHTML(x, d) {
 // Built in the browser from the numbers on screen; nothing is uploaded.
 // icons: the Compare header's version, with an icon on each button.
 const XICON = { copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', csv: '<path d="M12 4v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>', png: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>' };
-const exportBar = (icons = false) => `<div class="xbar${icons ? ' xic' : ''}">${[['copy', 'Copy summary'], ['csv', 'CSV'], ['png', icons ? 'Snapshot' : 'Snapshot image']].map(([k, l]) => `<button type="button" class="btn sm" data-xa="${k}"${icons && k === 'png' ? ' aria-label="Snapshot image"' : ''}>${icons ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${XICON[k]}</svg>` : ''}${l}</button>`).join('')}<span class="mute xmsg" role="status" aria-live="polite"></span></div>`;
+const XTIP = { copy: 'Copy a text summary', csv: 'Download as CSV', png: 'Download a snapshot image' };
+// icons: true = icon and label (Compare); 'only' = round icon buttons with a tooltip (player tab bar).
+const exportBar = (icons = false) => `<div class="xbar${icons === 'only' ? ' xio' : icons ? ' xic' : ''}">${[['copy', 'Copy summary'], ['csv', 'CSV'], ['png', icons ? 'Snapshot' : 'Snapshot image']].map(([k, l]) => icons === 'only' ? `<button type="button" class="btn xi" data-xa="${k}" aria-label="${XTIP[k]}"${tipText(XTIP[k])}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${XICON[k]}</svg></button>` : `<button type="button" class="btn sm" data-xa="${k}"${icons && k === 'png' ? ' aria-label="Snapshot image"' : ''}>${icons ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${XICON[k]}</svg>` : ''}${l}</button>`).join('')}<span class="mute xmsg" role="status" aria-live="polite"></span></div>`;
 const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const csvCell = (v) => { if (typeof v === 'number') return Number.isFinite(v) ? String(v) : ''; let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const toCSV = (rows) => '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
@@ -1902,7 +1904,7 @@ function pageHead(x, d) {
   <dl class="ppstat" aria-label="${esc(d?.season ?? B.season)} per game">${stats.map(([l, v]) => `<div${abbr(l)}><dd class="num">${v}</dd><dt>${l}</dt></div>`).join('')}</dl>
 </section>`;
 }
-const pageTabs = () => `<nav class="ppt" aria-label="Player sections"><div class="ppts" role="tablist">${PTABS.map(([k, l]) => `<button type="button" role="tab" data-ptab="${k}" aria-selected="${PG.tab === k}" class="${PG.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${exportBar()}</nav>`;
+const pageTabs = () => `<nav class="ppt" aria-label="Player sections"><div class="ppts" role="tablist">${PTABS.map(([k, l]) => `<button type="button" role="tab" data-ptab="${k}" aria-selected="${PG.tab === k}" class="${PG.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${exportBar('only')}</nav>`;
 // Card frame: title, a short line under it, optional controls on the right.
 const pcard = (title, sub, body, { cls = '', ctl = '', id = '' } = {}) => `<section class="card ppc ${cls}"${id ? ` id="${id}"` : ''}><header class="ppch"><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${ctl}</header>${body}</section>`;
 const pseg = (id, cur, opts, label) => `<div class="seg" data-pseg="${id}" role="group" aria-label="${esc(label)}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
@@ -2105,7 +2107,12 @@ function fillPage(root, x, d, st) {
   bindDD(`${st.pre}season`, (v) => { st.season = v === d?.cur ? '' : v; loadView(root, x, st); });
   const toTab = (t) => { st.tab = t; again(); root.querySelector('.ppt')?.scrollIntoView({ block: 'nearest' }); root.querySelector(`.ppts [data-ptab="${t}"]`)?.focus(); };
   root.querySelectorAll('[data-ptab]').forEach((b) => (b.onclick = () => toTab(b.dataset.ptab)));
-  root.querySelector('.ppts').onkeydown = (e) => {
+  // Narrow screens: the tab track scrolls; its right edge fades while more
+  // tabs lie past it (either side), and the chosen tab is kept in view.
+  const trk = root.querySelector('.ppts'), more = () => { trk.classList.toggle('ml', trk.scrollLeft > 2); trk.classList.toggle('mr', trk.scrollLeft + trk.clientWidth < trk.scrollWidth - 2); };
+  trk.onscroll = more;
+  requestAnimationFrame(() => { if (!trk.isConnected) return; const on = trk.querySelector('.on'); if (on && trk.scrollWidth > trk.clientWidth) trk.scrollLeft = Math.max(0, on.offsetLeft + on.offsetWidth / 2 - trk.clientWidth / 2); more(); });
+  trk.onkeydown = (e) => {
     const i = PTABS.findIndex(([k]) => k === st.tab), j = e.key === 'ArrowRight' ? (i + 1) % PTABS.length : e.key === 'ArrowLeft' ? (i + PTABS.length - 1) % PTABS.length : -1;
     if (j < 0) return; e.preventDefault(); e.stopPropagation(); toTab(PTABS[j][0]);
   };
