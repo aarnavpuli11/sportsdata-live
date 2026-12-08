@@ -52,4 +52,6 @@ v1.1.1 (Dec 6): Contact form fix (class `.cform`; `.cf` belongs to the news labe
 
 Connected leagues (Dec 6, Aarnav approved the plan): Sleeper by username and public ESPN by league ID, no visitor accounts, saved in the browser (`sl-leagues`); `/api/league`, `lib/league.mjs`, `core.player_ext_ids` + nightly `ingest/sleeper-ids.mjs`; Leagues side panel (no new page), Starred | League roster toggle on My Team, projected finish for points leagues only; private ESPN leagues are never read with cookies. See README "Connected leagues". Not yet checked against a real public ESPN league or a real Sleeper username.
 
+v1.5.0 (Dec 7): GitHub's Actions cron has never fired for this private repo, so Vercel's `jobs-backup` schedule (`/api/jobs/backup`) starts every live and nightly run as a workflow_dispatch; the nightly sweep starts from 4:15 AM ET. The box-score load no longer waits for the NBA schedule file to say final: a game 2+ hours past tip-off is read from its box score directly (`ingest/run.mjs`).
+
 All build steps are done. Deploy = push the release commit to `main` (Vercel builds it from GitHub); `vercel deploy --prod` from a clean checkout of the tag still works as a fallback. Then set `STATLINE_SYNC_TOKEN` for the vault sync (the token is `SYNC_TOKEN` in `.env`).

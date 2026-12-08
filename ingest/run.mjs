@@ -27,17 +27,27 @@ export async function ingest(sql, { days = 3, all = false } = {}) {
   const sched = parseSchedule(await fetchJson(SCHEDULE_URL));
   await upsert(sql, 'core.teams', sched.teams, 'team_id');
   await upsert(sql, 'core.games', sched.games, 'game_id', { keep: ['boxscore_at'] });
+  // A final box score is only ever saved for a finished game (boxscore_at),
+  // so a schedule file that still says "live" never takes a game back.
+  await sql`update core.games set status = 3 where boxscore_at is not null and status <> 3`;
 
+  // The season schedule file can say "live" for an hour or more after the
+  // final buzzer. So a game that tipped off 2+ hours ago and is not final in
+  // it yet gets its box score read anyway: the box score itself says whether
+  // the game is over (box.final), and a game still going is left for the
+  // next run. Game dates are the NBA's Eastern dates; start_time is UTC, so a
+  // late West Coast game past midnight UTC is still found.
   const since = new Date(Date.now() - days * 864e5);
   const todo = await sql`
-    select game_id, season, season_type, game_date::text as game_date, boxscore_at is null as fresh
+    select game_id, season, season_type, game_date::text as game_date, boxscore_at is null as fresh, status
     from core.games
-    where season = ${sched.season} and status = 3
-      and (${all} or boxscore_at is null or game_date >= ${etDate(since)})
+    where season = ${sched.season} and (
+      (status = 3 and (${all} or boxscore_at is null or game_date >= ${etDate(since)}))
+      or (status < 3 and boxscore_at is null and start_time < now() - interval '2 hours' and start_time > now() - interval '2 days'))
     order by game_date`;
 
   const failed = [];
-  let lines = 0, fresh = 0;
+  let lines = 0, fresh = 0, waiting = 0;
   await mapLimit(todo, 4, async (g) => {
     let box;
     try {
@@ -46,14 +56,14 @@ export async function ingest(sql, { days = 3, all = false } = {}) {
       failed.push({ game_id: g.game_id, error: e.message });
       return;
     }
-    if (!box.final) return;
+    if (!box.final) { waiting++; return; }
     await sql.begin(async (tx) => {
       await upsert(tx, 'core.teams', box.teams, 'team_id');
       // Position and jersey come from the rosters (ingest/bios.mjs); a box
       // score only fills them for a player seen for the first time.
       await upsert(tx, 'core.players', box.players, 'player_id', { keep: ['position', 'jersey'] });
       await upsert(tx, 'core.player_games', box.lines, ['game_id', 'player_id']);
-      await tx`update core.games set boxscore_at = now(), home_score = ${box.home_score}, away_score = ${box.away_score}
+      await tx`update core.games set boxscore_at = now(), status = 3, home_score = ${box.home_score}, away_score = ${box.away_score}
                where game_id = ${g.game_id}`;
     });
     lines += box.lines.length;
@@ -64,7 +74,7 @@ export async function ingest(sql, { days = 3, all = false } = {}) {
 
   await refreshPlayerTeams(sql, sched.season);
   await refreshDerived(sql);
-  const detail = { season: sched.season, games_in_schedule: sched.games.length, boxscores: todo.length - failed.length, new_games: fresh, lines, failed, shots: sh };
+  const detail = { season: sched.season, games_in_schedule: sched.games.length, boxscores: todo.length - failed.length - waiting, new_games: fresh, still_playing: waiting, lines, failed, shots: sh };
   if (failed.length) console.warn(`${failed.length} box scores failed`, failed);
   return detail;
 }
