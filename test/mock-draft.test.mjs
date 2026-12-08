@@ -79,3 +79,44 @@ test('restore keeps a saved draft and drops picks of players now gone', () => {
   assert.ok(status(r).userTurn || status(r).done);
   assert.equal(restore(null, pool), null);
 });
+
+test('saved drafts: save, replace, rename, delete, sanitize', async () => {
+  const { savedList, saveDraft, renameDraft, deleteDraft, defaultName, SAVED_MAX } = await import('../lib/mock-draft.mjs');
+  const st = advance(createDraft({ teams: 12, rounds: 13, slot: 4, seed: 9 }), pool);
+  assert.equal(defaultName(st, 'Dec 8'), '12T Snake · Slot 4 · Dec 8');
+  let L = saveDraft([], { name: '  My   draft ', draft: st, at: 1 });
+  assert.equal(L.length, 1); assert.equal(L[0].name, 'My draft');
+  const later = draftPlayer(st, pool, available(st, pool)[0].id);
+  L = saveDraft(L, { name: 'My draft', draft: later, at: 2 });     // same draft: replaced
+  assert.equal(L.length, 1); assert.equal(L[0].draft.picks.length, 20);
+  L = saveDraft(L, { name: 'Other', draft: createDraft({ seed: 10 }), at: 3 });
+  assert.equal(L.length, 2); assert.equal(L[0].name, 'Other');
+  assert.ok(saveDraft([], { id: '', name: 'x', draft: createDraft({ seed: 11 }) })[0].id.length > 1, 'an empty id gets a real one');
+  L = renameDraft(L, L[1].id, 'Renamed'); assert.equal(L[1].name, 'Renamed');
+  assert.equal(renameDraft(L, L[1].id, '   ')[1].name, 'Renamed');
+  L = deleteDraft(L, L[0].id); assert.deepEqual(L.map((e) => e.name), ['Renamed']);
+  assert.deepEqual(savedList(JSON.parse(JSON.stringify(L))), L);
+  assert.deepEqual(savedList([null, { id: 1 }, 'x']), []);
+  assert.deepEqual(savedList('junk'), []);
+  let M = [];
+  for (let i = 0; i < SAVED_MAX + 5; i++) M = saveDraft(M, { name: 'd' + i, draft: createDraft({ seed: 100 + i }), at: i });
+  assert.equal(M.length, SAVED_MAX);
+});
+
+test('breakdown helpers: totals, day lineup, depth, pick value', async () => {
+  const { rosterTotals, dayLineup, depth, pickValue } = await import('../lib/mock-draft.mjs');
+  const P = [{ id: 1, pos: ['G'], proj: 40, value: 30 }, { id: 2, pos: ['G'], proj: 30, value: 20 }, { id: 3, pos: ['C'], proj: 20, value: 10 }];
+  const slots = [{ slot: 'PG', player: P[0] }, { slot: 'C', player: P[2] }, { slot: 'BE', player: P[1] }, { slot: 'BE', player: null }];
+  assert.deepEqual(rosterTotals(slots), { n: 3, fppg: 90, starters: 60, value: 60 });
+  // 9 players, the 8 who play today fill all 8 starting slots; the idle
+  // guard (drafted first) goes to the bench.
+  const G = ['G', 'G', 'G', 'G', 'F', 'F', 'F', 'C', 'G'].map((pos, i) => ({ id: i + 1, pos: [pos] }));
+  const m = dayLineup(G, 10, (p) => (p.id === 1 ? 0 : p.id));
+  assert.equal(m.get(1), 'BE');
+  assert.ok([...m.entries()].filter(([id]) => id !== 1).every(([, s]) => s !== 'BE'));
+  assert.deepEqual(depth(P), { PG: 2, SG: 2, G: 2, SF: 0, PF: 0, F: 0, C: 1 });
+  const rp = pool.map((p, i) => ({ ...p, rank: i + 1 }));
+  const st = draftPlayer(advance(createDraft({ teams: 8, rounds: 10, slot: 1, seed: 1 }), rp), rp, 30);
+  const v = pickValue(st, rp);
+  assert.equal(v.length, 1); assert.equal(v[0].pick, 1); assert.equal(v[0].rank, 30); assert.equal(v[0].diff, -29);
+});
