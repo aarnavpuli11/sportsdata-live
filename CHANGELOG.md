@@ -2,6 +2,27 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.5.0 (2026-12-07)
+
+### Added
+- **News & injuries redesign.** Filter pills with counts (All, Official, Reported, Rumor, Signals); three spotlight cards (portrait, team, headline, label, source and time) for the most valuable players with news in the last 48 hours; a 7 / 5 layout with **Latest updates** (team picker, search over every update, View report ↗ to the newest official NBA injury report, Show more) beside an **Injury report** table (status pill and details, a "New" tag on status changes, View all) and **Early signals** (direction tag and a minutes sparkline, e.g. "31 → 18 MIN", over his last 6 games). "Changed since" and "Role news" are folded into these.
+- **★ Favorites only** on News & injuries: narrows the spotlight, feed, injury report, signals and label counts to your starred players (the same stars as My team), with its own count and clear empty states. Starring a player anywhere, even in another tab, updates the page.
+- **Durability & rookies: Download (CSV)** of the table as shown, like All-time.
+- **Compare: all-time portraits.** A historical season (Wilt Chamberlain 1961-62, Michael Jordan 1987-88, Kareem Abdul-Jabbar …) shows the player's NBA headshot in the hero, from the same NBA ids the All-time table uses; no id keeps the initials.
+
+### Fixed
+- **Finished games load even when the NBA's schedule file lags.** The box-score load used to wait for the season schedule file to mark a game final, which can trail the final buzzer by an hour or more. A game that tipped off 2+ hours ago is now read straight from its box score, which says itself whether the game is over; a game with a final box score is never shown as live again. Late West Coast games past midnight UTC are found by start time.
+- **Fresher data on the site.** The board is cached for 2 minutes with at most 5 more of a stale copy (was 5 minutes plus up to an hour); player pages 5 + 10 minutes (was 10 + 60).
+- **Nightly sweep gets three tries.** The Vercel backup trigger, which in practice starts every job because GitHub's own cron has never fired for this repo, now starts the nightly re-check (3 days of box scores, full re-rank) from 4:15 AM ET instead of 4:30.
+- Board: the League Standings card no longer turns into a circle (a class clash with the lock-in status pills).
+- Rankings: the Lock-in column sorts before anyone has played this week (by edge, then by the "Lock ≥ x" threshold it shows).
+- Sleeper lock-in: last week shows its finished players instead of an empty table; "Show finished players" is greyed out there.
+- News & injuries: the injury table no longer scrolls sideways on phones; the Early signals button hides when there are none.
+
+### Removed
+- Unused CSS from the old Compare head-to-head and earlier pages (27 rules), the unused `@vercel/schedules` package (the schedule lives in `vercel.json`) and `open-in-chrome.bat`.
+- Three copies of the large-portrait markup are one helper now.
+
 ## v1.4.6 (2026-12-07)
 
 ### Changed

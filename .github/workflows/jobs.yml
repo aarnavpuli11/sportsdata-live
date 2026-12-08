@@ -9,6 +9,10 @@
 # Needs one repository secret: DATABASE_URL (Supabase session pooler string).
 # If scheduled runs ever stop appearing (only manual runs in the Actions tab),
 # GitHub has dropped the schedule: any commit that edits this file re-registers it.
+# As of Dec 7, 2026 GitHub's cron has never fired for this repo, even after
+# re-registering; Vercel's jobs-backup schedule (vercel.json, /api/jobs/backup)
+# starts these runs as workflow_dispatch instead. The cron lines stay so GitHub
+# can take over if it starts firing (the backup then skips).
 name: jobs
 
 on:

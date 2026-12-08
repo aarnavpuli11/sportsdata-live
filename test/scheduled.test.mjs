@@ -82,8 +82,9 @@ test('backup trigger starts a job only when GitHub missed one', async () => {
   // 3:30 AM and 8:00 AM EST: outside every window
   assert.equal(backupJob(t('2026-12-07T08:30:00Z'), { liveAgo: null, nightlyAgo: null }), null);
   assert.equal(backupJob(t('2026-12-07T13:00:00Z'), { liveAgo: null, nightlyAgo: null }), null);
-  // 4 AM EST: nightly from 4:30 if none in 20 h; never live
+  // 4 AM EST: nightly from 4:15 if none in 20 h; never live
   assert.equal(backupJob(t('2026-12-07T09:10:00Z'), { nightlyAgo: null }), null);
+  assert.equal(backupJob(t('2026-12-07T09:20:00Z'), { nightlyAgo: null }), 'nightly');
   assert.equal(backupJob(t('2026-12-07T09:35:00Z'), { nightlyAgo: null }), 'nightly');
   assert.equal(backupJob(t('2026-12-07T09:35:00Z'), { nightlyAgo: 25 }), null);
   assert.equal(backupJob(t('2026-12-07T09:35:00Z'), { nightlyAgo: 24 * 60 }), 'nightly');

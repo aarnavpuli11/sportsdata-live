@@ -317,7 +317,7 @@ function weekStatus(x, wk) {
   if (s === 'Questionable' || s === 'Doubtful') return s;
   return 'Upcoming';
 }
-const wstPill = (w) => `<span class="wst ${w.toLowerCase()}"${tipText(WST_TIP[w])}>${esc(w)}</span>`;
+const wstPill = (w) => `<span class="wkst ${w.toLowerCase()}"${tipText(WST_TIP[w])}>${esc(w)}</span>`;
 // Availability: a coloured dot and Active / the status.
 function availCell(st) {
   const s = st?.status ?? 'Healthy', ok = s === 'Healthy' || s === 'Probable';
@@ -394,6 +394,10 @@ const shot = (p, big) => `https://cdn.nba.com/headshots/nba/latest/${big ? '1040
 // Both sizes the NBA publishes; the browser fetches the large one only where
 // the photo is shown big (hero, Compare, drawer) or on high-density screens.
 const shotSet = (p) => `srcset="${shot(p)} 260w, ${shot(p, true)} 1040w"`;
+// The large portrait in a card (Compare hero, podiums, spotlight, watchlist):
+// its holder gets "ok" once it loads, which hides the initials under it; a
+// missing photo (no NBA id, the NBA's silhouette, a failed load) keeps them.
+const bigShot = (p) => (HEADSHOTS && p?.id && p.photo !== false ? `<img src="${shot(p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : '');
 // Players the NBA has no photo for (its grey silhouette, flagged by the
 // nightly photo check: p.photo === false) keep the plain initials tile.
 function avatar(p, s = 84) {
@@ -458,6 +462,9 @@ const SORTS = {
   next: { l: 'Next game (soonest)', dir: 'asc', f: (x) => { const g = nextGames(x.p.teamId)[0]; return g ? Date.parse(g.start ?? g.date + 'T23:59:00Z') : null; } },
   edge: { l: 'Lock-in edge', dir: 'desc', f: (x) => x.lk.edge },
   thr: { l: 'Lock-in threshold', dir: 'desc', f: (x) => x.lk.thr },
+  // The Rankings Lock-in column: players with an edge (played this week) by
+  // edge, then the rest by the threshold the column shows ("Lock ≥ 63.2").
+  lkc: { l: 'Lock-in (edge, then threshold)', dir: 'desc', f: (x) => (x.lk.edge != null ? 1e6 + x.lk.edge : x.lk.thr ?? null) },
   last: { l: 'Newest game this week (FP)', dir: 'desc', f: (x) => x.lk.last },
   star: { l: 'Starred', dir: 'desc', f: (x) => (stars.has(x.p.id) ? 1 : 0) },
   wst: { l: 'Weekly status', dir: 'asc', f: (x) => WST_ORDER[x.ws] ?? null },
@@ -509,7 +516,7 @@ function card(x) {
 
 function table(list) {
   const th = (...a) => thS(F, ...a);
-  return `<div class="tw"><table><thead><tr>${th('rank', '#', 'num', tip('rank'))}${IN[F.since] ? th('delta', 'Δ ' + SINCE[F.since], '', tip('delta')) : ''}${th('name', 'Player')}${th('team', 'Team')}${th('pos', 'Pos', 'hm')}${th('status', 'Status', '', tip('status'))}${th('value', 'Value', 'num', tip('value'))}${th('win', F.win + ' FP/G', 'num', tip('win', F.win))}${th('season', 'Season', 'num hm', tip('season'))}${th('bpos', 'vs Pos', 'num hm', tip('bpos'))}${th('bprev', 'vs ' + prevSeason().slice(2), 'num hm', tip('bprev'))}${th('bhist', 'vs All-time', 'num hm', tip('bhist'))}${th('mpg', 'MPG', 'num hm', tip('min'))}${th('trend', 'Trend', 'hm', tip('trend'))}<th class="hm"${tip('last12')}>Last 12 FP</th>${th('next', 'Next (ET)', 'hm', tip('next'))}${th('wkg', 'Wk', 'num hm', tip('wkg'))}${th('edge', 'Lock-in', 'hm', tip('edge'))}${th('gleft', 'G left', 'num hm', tip('gleft'))}</tr></thead><tbody>
+  return `<div class="tw"><table><thead><tr>${th('rank', '#', 'num', tip('rank'))}${IN[F.since] ? th('delta', 'Δ ' + SINCE[F.since], '', tip('delta')) : ''}${th('name', 'Player')}${th('team', 'Team')}${th('pos', 'Pos', 'hm')}${th('status', 'Status', '', tip('status'))}${th('value', 'Value', 'num', tip('value'))}${th('win', F.win + ' FP/G', 'num', tip('win', F.win))}${th('season', 'Season', 'num hm', tip('season'))}${th('bpos', 'vs Pos', 'num hm', tip('bpos'))}${th('bprev', 'vs ' + prevSeason().slice(2), 'num hm', tip('bprev'))}${th('bhist', 'vs All-time', 'num hm', tip('bhist'))}${th('mpg', 'MPG', 'num hm', tip('min'))}${th('trend', 'Trend', 'hm', tip('trend'))}<th class="hm"${tip('last12')}>Last 12 FP</th>${th('next', 'Next (ET)', 'hm', tip('next'))}${th('wkg', 'Wk', 'num hm', tip('wkg'))}${th('lkc', 'Lock-in', 'hm', tip('edge'))}${th('gleft', 'G left', 'num hm', tip('gleft'))}</tr></thead><tbody>
   ${list.map((x) => { const n = x.n, p = x.p; return `<tr class="p" data-pid="${p.id}" tabindex="0"><td class="num rk0">${n.eligible ? x.nRank : '–'}</td>${IN[F.since] ? `<td>${dchip(x.delta)}</td>` : ''}<td><div class="pl">${starBtn(p)}${avatar(p, 28)}<span class="nm">${esc(p.name)}</span></div></td><td>${esc(p.team)}</td><td class="hm">${esc(p.pos.join('/'))}</td><td>${stchip(x.st)}</td><td class="num"><b>${f1(n.value)}</b></td><td class="num"${winTip(x, F.win)}>${f1(x.W[F.win])}</td><td class="num hm"${winTip(x, 'Season')}>${f1(x.W.Season)}</td>${bmCell('pos', x)}${bmCell('prev', x)}${bmCell('hist', x)}<td class="num hm">${f1(x.M.Season)}</td><td class="hm">${x.badges.map((b) => `<span class="bd ${b[0]}"${tip(b[1])}>${esc(b[1])}</span>`).join('')}</td><td class="hm" style="width:96px">${area(p, 96, 24)}</td><td class="hm">${nextCell(x)}</td><td class="num hm">${x.lk.left}</td><td class="hm">${lockChip(x)}</td><td class="num hm">${n.G}</td></tr>`; }).join('')}</tbody></table>${list.length ? '' : '<div class="empty">No players match these filters.</div>'}</div>`;
 }
 // Lock-in table: who, availability, his week so far and what is left, then
@@ -747,8 +754,10 @@ function hero() {
   const { rows, wa, wb } = cmpScore(A, B2), [na, nb] = cmpNames(A, B2);
   const pic = (x, cls) => {
     const ini = `<span class="ini">${esc(initials(x.p.name))}</span>`;
-    const img = x.legend || !HEADSHOTS || x.p.photo === false ? '' : `<img src="${shot(x.p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">`;
-    return x.legend ? `<div class="cpic ${cls}">${ini}</div>` : `<button type="button" class="cpic ${cls}" data-open="${x.p.id}" aria-label="Open ${esc(x.p.name)}">${ini}${img}</button>`;
+    // An all-time season uses the player's NBA headshot too (lib/history.mjs
+    // NBA_ID, the same ids the All-time table uses); no id keeps the initials.
+    const img = bigShot(x.legend ? { id: x.legend.nba } : x.p);
+    return x.legend ? `<div class="cpic ${cls}">${ini}${img}</div>` : `<button type="button" class="cpic ${cls}" data-open="${x.p.id}" aria-label="Open ${esc(x.p.name)}">${ini}${img}</button>`;
   };
   const info = (x, id, cls) => {
     const t = x.legend ? null : TEAMS.get(x.p.teamId);
@@ -1323,7 +1332,8 @@ function lockin() {
   const rows = filtered(LF).map((x) => { const y = { ...x, lk: LW ? lockInfo(x.p, x.n, wk) : x.lk }; y.ws = weekStatus(y, wk); return y; });
   sortList(rows, LF);
   const playsOn = (x, d) => (SCHED.get(x.p.teamId) ?? []).some((g) => g.date === d);
-  const list = rows.filter((x) => (LF.fin || x.lk.call !== 'final') && (LF.idle || x.lk.call !== 'none') && (!LD || playsOn(x, LD)));
+  // A past week is all finished players: show them whatever the toggle says.
+  const list = rows.filter((x) => (LF.fin || LW < 0 || x.lk.call !== 'final') && (LF.idle || x.lk.call !== 'none') && (!LD || playsOn(x, LD)));
   const n = (c) => rows.filter((x) => x.lk.call === c).length;
   // The week's NBA games, once each.
   const games = (B.games ?? []).filter(([d]) => d >= wk.start && d <= wk.end).map(([date, start, , , status]) => ({ date, start, status }));
@@ -1347,7 +1357,7 @@ function lockin() {
   const WHY = { star: 'Starred', lock: 'Top lock-in', top: 'Top value' };
   const wcard = ([x, why]) => {
     const p = x.p, k = x.lk, t = TEAMS.get(p.teamId), g = k.next;
-    const img = HEADSHOTS && p.photo !== false ? `<img src="${shot(p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : '';
+    const img = bigShot(p);
     return `<button type="button" class="lwc" data-open="${p.id}" aria-label="${esc(p.name)}: open profile"><span class="lwwm" aria-hidden="true">${t ? logo(t.id, 92) : ''}</span><span class="lwph"><span class="ini">${esc(initials(p.name))}</span>${img}</span><span class="lwi"><b class="lwn">${esc(p.name)}</b><span class="lwm">${esc(p.team)}<i aria-hidden="true">|</i>${g ? oppTxt(g) : 'No game left'}</span><span class="lwg">Games remaining: <b class="num">${k.left}</b></span><span class="lwy"><span class="lwtag" data-why="${why}">${WHY[why]}</span>${lockChip(x)}</span></span></button>`;
   };
   const days = DOW.map((d, i) => [d, addDays(wk.start, i)]);
@@ -1361,7 +1371,7 @@ function lockin() {
   <section class="lwx lws" aria-label="Weekly schedule"><div class="lwh"><h2>Weekly schedule</h2><p>Games by day · ${lab}</p></div><div class="lwd" role="group" aria-label="Show players who play on a day">${days.map(([d, iso]) => { const c = byDay[iso] ?? 0; return `<button type="button" data-day="${iso}" class="${iso === TODAY ? 'now ' : ''}${LD === iso ? 'on' : ''}" aria-pressed="${LD === iso}"${tipText(LD === iso ? 'Showing players whose team plays this day. Click again to show everyone.' : `Show only players whose team plays on ${d} ${dlabel(iso)}.`)}><b>${d}</b><span>${dlabel(iso)}</span><small class="num">${c} game${c === 1 ? '' : 's'}</small></button>`; }).join('')}</div></section>
   <section class="lwx lwf" aria-label="Featured watchlist"><div class="lwh"><h2>Featured watchlist</h2><p>Key players to track this week.</p></div><div class="lwcs">${pick.length ? pick.map(wcard).join('') : '<p class="mute">No players with games left this week.</p>'}</div></section>
   <div class="lwx lwb"><span class="lwl">Filters:</span>${teamPicker()}<span class="lwpos"><span class="lwl">Position:</span><div class="seg" id="grp">${[['', 'All'], ['g', 'G'], ['f', 'F'], ['c', 'C']].map(([v, l]) => `<button type="button" data-v="${v}" class="${F.grp === v ? 'on' : ''}" aria-pressed="${F.grp === v}">${l}</button>`).join('')}</div></span>
-  <label class="tog"${tipText('Players with no games left this week: their newest game is their score.')}><input type="checkbox" id="lkfin" ${LF.fin ? 'checked' : ''}>Show finished players</label>
+  <label class="tog${LW < 0 ? ' dis' : ''}"${tipText(LW < 0 ? 'Last week is over: every player is finished, so all are shown.' : 'Players with no games left this week: their newest game is their score.')}><input type="checkbox" id="lkfin" ${LF.fin || LW < 0 ? 'checked' : ''}${LW < 0 ? ' disabled' : ''}>Show finished players</label>
   <label class="tog"${tipText('Players with no games, or no score, this week.')}><input type="checkbox" id="lkidle" ${LF.idle ? 'checked' : ''}>Show idle players</label>
   <span class="fsp"></span><span class="mute lwcount num">${list.length} player${list.length === 1 ? '' : 's'} · ${LD ? `${DOW[days.findIndex(([, d]) => d === LD)]} ${dlabel(LD)}` : lab}</span></div>
   ${lockTable(list)}
@@ -1391,12 +1401,18 @@ function durability() {
   view.innerHTML = `<div class="ph"><div><h1>Durability &amp; rookies</h1><p>Games played and missed this regular season, back-to-back rest and 3-season miss rates · ${esc(scoreName())} scoring. Adjusted FP/G applies the same durability haircut the rankings use.</p></div><div class="row">${presetSelect()}</div></div>
   <div class="fbar">${teamPicker()}<div class="seg" id="grp">${[['', 'All'], ['g', 'G'], ['f', 'F'], ['c', 'C']].map(([v, l]) => `<button data-v="${v}" class="${F.grp === v ? 'on' : ''}">${l}</button>`).join('')}</div>
   <div class="seg" id="dshow" aria-label="Show">${[['', 'Everyone'], ['rookies', `Rookies <span class="num">${rk}</span>`], ['risk', `Medium + high risk <span class="num">${risky}</span>`]].map(([v, l]) => `<button data-v="${v}" class="${DF.show === v ? 'on' : ''}" aria-pressed="${DF.show === v}">${l}</button>`).join('')}</div>
-  <label class="tog"><input type="checkbox" id="all" ${F.all ? 'checked' : ''}>Include unranked</label><span class="mute">${list.length} players</span></div>
+  <label class="tog"><input type="checkbox" id="all" ${F.all ? 'checked' : ''}>Include unranked</label><span class="mute">${list.length} players</span><span class="fsp"></span><button type="button" class="btn hdl" id="dcsv"${tipText('Download the table as shown (these rows, this order, your scoring) as a spreadsheet file.')}>${dlIcon()}Download (CSV)</button></div>
   <div class="tw"><table class="dut"><thead><tr>${th('rank', '#', 'num', tip('rank'))}${th('name', 'Player')}${th('team', 'Team')}${th('pos', 'Pos', 'hm')}${th('status', 'Status', '', tip('status'))}${th('gp', 'GP', 'num', tip('gpd'))}${th('missed', 'Missed', 'num', tip('missed'))}${th('availp', 'Avail', 'num', tip('availp'))}${th('b2b', 'B2B rest', 'num hm', tip('b2bp'))}${th('dur', '3-yr miss', 'num hm', tip('dur'))}<th class="num hm"${tip('hc')}>Haircut</th>${th('risk', 'Risk', '', tip('risk'))}${th('raw', 'Raw FP/G', 'num', tip('raw'))}${th('adj', 'Adj FP/G', 'num', tip('adj'))}</tr></thead><tbody>
   ${list.map(row).join('')}</tbody></table>${list.length ? '' : '<div class="empty">No players match these filters.</div>'}</div>
   <p class="mute" style="margin-top:12px">Adjusted FP/G = raw FP/G × (1 − haircut), haircut = min(15%, ½ × 3-season miss rate): the share of remaining games the rankings expect him to miss for durability alone. * Rookies have no past seasons, so they get the median miss rate of players averaging 25+ minutes (about 21%), a 10.5% haircut. B2B rest rate: second nights of his team’s back-to-backs he sat out. Games missed count team games he was on the roster for.</p>`;
   bindSection();
   view.querySelectorAll('#dshow button').forEach((b) => (b.onclick = () => { DF.show = b.dataset.v; saveDF(); route(true); }));
+  // The table as shown: these rows, this order, these figures.
+  $('#dcsv').onclick = () => {
+    const pc = (v) => (v == null ? '' : Math.round(v * 100)), out = [['#', 'Player', 'Rookie', 'Team', 'Pos', 'Status', 'GP', 'Missed', 'Avail %', 'B2B rest %', '3-yr miss %', 'Haircut %', 'Risk', 'Raw FP/G', 'Adj FP/G', 'Scoring'],
+      ...list.map((x) => { const a = B.avail?.[x.p.id], has = x.wins.Season?.gp > 0; return [x.n.eligible ? x.nRank : '', x.p.name, x.rookie ? 'Yes' : '', x.p.team, x.p.pos.join('/'), x.st.status, a ? a[1] : '', a ? x.av.missed : '', pc(x.av.availPct), pc(x.av.b2bRest), pc(x.inp.r), r1(x.av.haircut * 100), x.av.risk ?? '', has ? r1(x.W.Season) : '', has ? r1(x.W.Season * (1 - x.av.haircut)) : '', scoreName()]; })];
+    download('sportsdata-durability.csv', new Blob([toCSV(out)], { type: 'text/csv;charset=utf-8' }));
+  };
   bindPreset();
 }
 
@@ -1443,7 +1459,7 @@ function podium(top) {
   if (!top.length) return '';
   return `<div class="hpod">${top.map((r, i) => {
     const p = rowP(r), cur = r.kind === 'a', [first, ...rest] = r.name.split(' ');
-    const img = HEADSHOTS && p.photo !== false && p.id ? `<img src="${shot(p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : '';
+    const img = bigShot(p);
     const attr = cur ? `data-open="${r.id}" aria-label="${esc(r.name)}, ${i + 1}: open profile"` : `data-hpod="${esc(r.id)}" aria-label="${esc(r.name)} ${esc(r.season)}, ${i + 1}: show the stat breakdown"`;
     return `<button type="button" class="hpc" ${attr}${tipText(`#${i + 1} by FP/G among the seasons shown: ${f1(r.fpg)} FP/G with your ${scoreName()} scoring (bonuses left out: old seasons have no game logs). ${cur ? 'Click to open his profile.' : 'Click for the stat-by-stat breakdown.'}`)}><span class="hpn" aria-hidden="true">${i + 1}</span><span class="hpp"><span class="ini">${esc(initials(r.name))}</span>${img}</span><span class="hpi"><span class="hpnm"><span>${esc(first)}</span>${rest.length ? `<span>${esc(rest.join(' '))}</span>` : ''}${cur ? `<span class="hnow"${tipText(`${B.season} season so far: ${r.gp} games played.`)}>NOW</span>` : ''}</span><span class="hpsub num">${esc(r.season.replace('-', '–'))}<i aria-hidden="true">|</i>${esc(r.team)}</span><span class="hpv"><b class="num">${f1(r.fpg)}</b> FP/G</span></span></button>`;
   }).join('')}</div>`;
@@ -1536,60 +1552,146 @@ function toggleStar(id) {
   store.set('sl-stars', [...stars]);
   paintStars();
   // My Team, and the lock-in page's Featured watchlist (starred players first).
-  if (location.hash === '#favorites' || location.hash === '#lockin') route(true);
+  if (location.hash === '#favorites' || location.hash === '#lockin' || location.hash === '#news') route(true);
 }
 function compare() {
   const [A, B2] = cmpPair(), hist = !!(A?.legend || B2?.legend);
   view.innerHTML = `<div class="cph"><h1>Player comparison</h1><div class="row" id="cmpwin">${hist ? '<span class="mute cwn">Whole seasons, bonuses left out</span>' : winSeg()}</div><span class="fsp"></span>${exportBar(true)}</div>${hero()}${h2hCard()}${A && B2 ? `<div class="cg3${hist ? ' c2' : ''}">${hist ? '' : cmpTrendCard(A, B2)}${radarCard(A, B2)}${effCard(A, B2)}</div>${hist ? splitCard(A, B2, false) : ''}` : ''}`;
   bindCmp(); if (!hist) drawTrend(); fillEff();
 }
-// News page filter: which label to show (saved per browser).
+// News page filter: which label to show (saved per browser). Team filter,
+// how many feed rows are shown and the full injury list: this visit only.
 const NEWS_FILTERS = [['all', 'All'], ['official', 'Official'], ['reported', 'Reported'], ['rumor', 'Rumor'], ['signal', 'Signals']];
 let newsConf = NEWS_FILTERS.some(([k]) => k === store.get('sl-nconf')) ? store.get('sl-nconf') : 'all';
+let NT = '', NMORE = 30, NINJ = false;
+// Favorites only: news for starred players (My team), saved per browser.
+let NFAV = store.get('sl-nfav') === true;
+// Card titles for the spotlight: what kind of update it is.
+const SPOT_TITLE = { injury: 'Injury update', trade: 'Trade talk', practice: 'Practice note', lineup: 'Lineup change', minutes: 'Minutes trend', dnp: 'Did not play', article: 'Story', status: 'Availability update' };
+// Status pill colour: Out rose, Questionable / Doubtful amber, the rest calm.
+const stPillCls = (s) => (s === 'Out' ? 'out' : s === 'Doubtful' ? 'dbt' : s === 'Questionable' ? 'q' : 'ok');
+// "Out (counted as season)" -> "Counted as season"; "Out until Dec 12" -> "Until Dec 12".
+function stDetail(st) {
+  const l = statusLabel(st), s = st.status;
+  const d = (s === 'Min restriction' ? l.replace(/^Minutes (cap|restriction)\s*/, (m, k) => (k === 'cap' ? 'Cap ' : '')) : l.startsWith(s) ? l.slice(s.length) : l).replace(/^[\s·(]+|\)$/g, '');
+  return d ? d[0].toUpperCase() + d.slice(1) : '';
+}
+// Box-score signal direction from its kind and headline (lib/news-items.mjs signalsFor).
+const sigDir = (r) => (r.kind === 'dnp' ? ['dn', 'DNP'] : r.kind === 'minutes' ? ['dn', 'Minutes'] : /^Started/.test(r.item?.headline ?? '') ? ['up', 'Starter'] : /bench/i.test(r.item?.headline ?? '') ? ['dn', 'Bench'] : ['', ITEM_KIND[r.kind] ?? 'Signal']);
+// Minutes over his last games: a small line plus "31 → 18 MIN", the average
+// of the 5 games before his newest → the newest, as the box-score signal
+// compares them. A coach's-decision DNP has no minutes line: "21 → DNP".
+function minSpark(p, dnp = false) {
+  const m = (p.recent || []).slice(dnp ? -5 : -6).map((l) => Number(l.minutes) || 0);
+  if (m.length < 4) return `<span class="mute"${tipText('Fewer than 4 games this season on file: too few for a trend.')}>–</span>`;
+  const W = 84, H = 24, mx = Math.max(...m, 1), mn = Math.min(...m, 0), y = (v) => H - 3 - ((v - mn) / (mx - mn || 1)) * (H - 6);
+  const prior = dnp ? m : m.slice(0, -1), avg = prior.reduce((a, b) => a + b, 0) / prior.length;
+  const pts = m.map((v, i) => [((i / (m.length - 1)) * (W - 6) + 3).toFixed(1), y(v).toFixed(1)]);
+  return `<span class="nrl"${tipText(`Minutes in his last ${m.length} games, oldest first: ${m.map((v) => Math.round(v)).join(', ')}. ${dnp ? `Average ${Math.round(avg)}; then he did not play (coach’s decision).` : `${Math.round(avg)} is the average of the first ${m.length - 1}.`}`)}><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>${pts.map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="2" fill="currentColor"/>`).join('')}</svg><b class="num">${Math.round(avg)} → ${dnp ? 'DNP' : `${Math.round(m.at(-1))} MIN`}</b></span>`;
+}
 function news() {
-  const hurt = R.filter((x) => x.st.status !== 'Healthy').sort((a, b) => b.n.value - a.n.value || a.p.name.localeCompare(b.p.name));
-  const changed = R.filter((x) => x.o && (x.o.status?.status ?? 'Healthy') !== x.st.status);
-  const tagged = R.filter((x) => x.n.tags.length);
-  const src = (x) => { const s = B.src?.[x.p.id]; return s ? srcLine(...s) : ''; };
-  const chipOf = (x) => { const s = B.src?.[x.p.id]; return s ? confChip(confOf(s[0], s[1])) : ''; };
-  const row = (x, extra = '') => `<div class="nt pl" data-pid="${x.p.id}" style="cursor:pointer;align-items:flex-start">${avatar(x.p, 44)}<div><b>${esc(x.p.name)}</b> ${stchip(x.st)} ${dchip(x.delta)} ${chipOf(x)}<div>${esc(statusLabel(x.st))}${extra}</div><small>${esc(x.p.team)}</small>${src(x)}</div></div>`;
+  let hurt = R.filter((x) => x.st.status !== 'Healthy').sort((a, b) => b.n.value - a.n.value || a.p.name.localeCompare(b.p.name));
   const byId = new Map(R.map((x) => [x.p.id, x]));
+  const tagTxt = (tags) => tags.map((t) => TAG_LABEL[t] ?? t).join(' · ');
   // One feed, newest first: reporter posts, news items (trade talk, signals,
-  // stories) and the statuses the official report and ESPN set.
-  const feed = [
-    ...(B.news ?? []).map(([pid, source, tier, status, ret, cap, tags, url, at, conf]) => ({
-      x: byId.get(pid), conf: confOf(source, tier), kind: status ? 'injury' : 'lineup', source, tier, url, at,
-      text: [status ? esc(statusLabel({ status, return_date: ret, return_confirmed: !!conf, cap })) : '', ...tags.map((t) => esc(TAG_LABEL[t] ?? t))].filter(Boolean).join(' · '),
-    })),
-    ...ITEMS.map((i) => ({ x: i.pid ? byId.get(i.pid) : null, tid: i.tid, conf: i.conf, kind: i.kind, item: i, at: i.at, text: headLink(i) })),
+  // stories) and the statuses the official report and ESPN set. head / sub
+  // are HTML for the row; plain is the same words as text (spotlight, search).
+  let feed = [
+    ...(B.news ?? []).map(([pid, source, tier, status, ret, cap, tags, url, at, conf]) => {
+      const sl = status ? statusLabel({ status, return_date: ret, return_confirmed: !!conf, cap }) : '';
+      const plain = sl || tagTxt(tags) || 'Role news';
+      return { x: byId.get(pid), conf: confOf(source, tier), kind: status ? 'injury' : 'lineup', spot: status ? 'status' : 'lineup', source, tier, url, at, plain, head: esc(plain), sub: esc(sl && tags.length ? tagTxt(tags) : status ? 'Injury status' : 'Role news') };
+    }),
+    ...ITEMS.map((i) => {
+      const u = safeUrl(i.url);
+      return { x: i.pid ? byId.get(i.pid) : null, tid: i.tid, conf: i.conf, kind: i.kind, spot: i.kind, item: i, source: i.source, tier: i.tier, url: i.url, at: i.at, plain: i.headline, head: u ? ext(u, esc(i.headline)) : esc(i.headline), sub: `${esc(ITEM_KIND[i.kind] ?? '')}${u ? '' : '<span class="nolink"> · no link on file</span>'}` };
+    }),
     ...hurt.map((x) => [x, B.src?.[x.p.id]]).filter(([, s]) => s && (s[1] === 0 || s[0] === 'ESPN')).map(([x, s]) => ({
-      x, conf: confOf(s[0], s[1]), kind: 'injury', source: s[0], tier: s[1], url: s[2], at: s[3], text: esc(statusLabel(x.st)),
+      x, conf: confOf(s[0], s[1]), kind: 'injury', spot: 'status', source: s[0], tier: s[1], url: s[2], at: s[3], plain: statusLabel(x.st), head: esc(statusLabel(x.st)), sub: esc(s[1] === 0 ? 'Official injury report' : 'ESPN injury list'),
     })),
   ].filter((r) => r.x || r.tid).sort((a, b) => (Date.parse(b.at ?? 0) || 0) - (Date.parse(a.at ?? 0) || 0));
+  // Favorites only: every part of the page narrows to starred players.
+  const isFav = (x) => !!x && stars.has(x.p.id), favN = feed.filter((r) => isFav(r.x)).length;
+  if (NFAV) { feed = feed.filter((r) => isFav(r.x)); hurt = hurt.filter(isFav); }
   const count = {}; for (const r of feed) count[r.conf] = (count[r.conf] ?? 0) + 1;
-  const shown = feed.filter((r) => newsConf === 'all' || r.conf === newsConf);
-  const isTalk = (r) => r.kind === 'trade' || r.conf === 'rumor';
-  const isEarly = (r) => !isTalk(r) && (r.conf === 'signal' || (r.item && ['practice', 'injury', 'lineup'].includes(r.kind)));
-  const talk = shown.filter(isTalk), early = shown.filter(isEarly), reports = shown.filter((r) => !isTalk(r) && !isEarly(r));
-  const feedRow = (r) => {
-    const t = r.tid && TEAMS.get(r.tid);
-    const who = r.x ? avatar(r.x.p, 36) : logo(r.tid, 36);
-    const name = r.x ? `<b>${esc(r.x.p.name)}</b><small>${esc(r.x.p.team)}</small>` : `<b>${t ? teamName(t) : 'Team'}</b>`;
-    return `<div class="ni"${r.x ? ` data-pid="${r.x.p.id}"` : ''}>${who}<div class="nb"><div class="nh">${name}${confChip(r.conf)}<span class="nk">${esc(ITEM_KIND[r.kind] ?? '')}</span></div><div class="nx">${r.text}</div>${r.item ? itemSrc(r.item) : srcLine(r.source, r.tier, r.url, r.at)}</div></div>`;
-  };
-  const section = (title, sub, rows) => (rows.length ? `<div class="card nf"><h3>${title}<span class="mute">${sub}</span></h3>${rows.slice(0, 25).map(feedRow).join('')}</div>` : '');
+  const byConf = feed.filter((r) => newsConf === 'all' || r.conf === newsConf);
+  const shown = byConf.filter((r) => !NT || String(r.x?.p.teamId ?? r.tid) === NT);
   const label = NEWS_FILTERS.find(([k]) => k === newsConf)[1];
-  view.innerHTML = `<div class="ph"><div><h1>News &amp; injuries</h1><p>From the NBA's official injury report, ESPN, tracked reporters and box scores. Updated ${etTime(B.runs.now)}.</p></div>
-  <div class="seg" role="group" aria-label="Show news labelled">${NEWS_FILTERS.map(([k, l]) => `<button type="button" data-nf="${k}" class="${newsConf === k ? 'on' : ''}" aria-pressed="${newsConf === k}">${l}<span class="nc">${k === 'all' ? feed.length : count[k] ?? 0}</span></button>`).join('')}</div></div>
-  ${section('Trade talk &amp; rumors', 'Unconfirmed until a team or the league says so', talk)}
-  ${section('Early signals', 'Practice and lineup notes, injury news before the official report, box-score hints', early)}
-  ${section('Latest reports', 'Official report, ESPN and tracked reporters', reports)}
-  ${shown.length ? '' : `<div class="card"><p class="mute" style="margin:0">Nothing labelled “${esc(label)}” in the last 14 days.</p></div>`}
-  ${newsConf === 'all' ? `${changed.length ? `<div class="card" style="margin-bottom:16px"><h3>Changed since ${F.since === 'd7' ? '7 days' : '24 hours'} ago</h3>${changed.map((x) => row(x, ` (was ${esc(statusLabel(x.o.status))})`)).join('')}</div>` : ''}
-  ${tagged.length ? `<div class="card" style="margin-bottom:16px"><h3>Role news</h3>${tagged.map((x) => row(x, ' · ' + x.n.tags.map((t) => TAG_LABEL[t]).join(', '))).join('')}</div>` : ''}
-  <div class="card"><h3>Injury report</h3>${hurt.length ? hurt.map((x) => row(x)).join('') : '<p class="mute">No injuries on file right now.</p>'}</div>` : ''}
-  <p class="mute" style="margin-top:12px">Labels: <b>Official</b> is the NBA's injury report; <b>Reported</b> is ESPN or a Tier 1–2 reporter; <b>Rumor</b> is trade talk, "per sources" or a Tier 3 account; <b>Box-score signal</b> is worked out from minutes, starts and DNPs. Rumors, signals and stories are shown for context only: they never move a player's ranking. Newest wins among the official report and Tier 1–2 reporters; ESPN and Tier 3 only fill gaps. "Out" with no return date counts as out for the season. A return date is shown only when a source states it; estimates show as "return not confirmed". Headlines and source names open the post, report or story they came from.</p>`;
-  view.querySelectorAll('[data-nf]').forEach((b) => (b.onclick = () => { newsConf = b.dataset.nf; store.set('sl-nconf', newsConf); route(true); }));
+
+  // Spotlight: the newest update for each of the most valuable players (last
+  // 48 hours when there are three, else the whole window), one per player.
+  const fresh = (r) => Date.now() - (Date.parse(r.at ?? 0) || 0) < 48 * 3600e3;
+  const spotPool = byConf.filter((r) => r.x), seen = new Set(), spots = [];
+  for (const pool of [spotPool.filter(fresh), spotPool]) {
+    for (const r of [...pool].sort((a, b) => b.x.n.value - a.x.n.value)) { if (spots.length >= 3) break; if (!seen.has(r.x.p.id)) { seen.add(r.x.p.id); spots.push(r); } }
+  }
+  const srcName = (r) => { const u = srcHref(r.source, r.url); return r.source ? (u ? ext(u, esc(r.source)) : esc(r.source)) : ''; };
+  const spotCard = (r) => {
+    const p = r.x.p, t = TEAMS.get(p.teamId);
+    const img = bigShot(p);
+    return `<article class="nrc" data-pid="${p.id}" tabindex="0" aria-label="${esc(p.name)}: ${esc(SPOT_TITLE[r.spot] ?? 'Update')}"><span class="nrph"><span class="ini">${esc(initials(p.name))}</span>${img}</span><div class="nri"><b class="nrn">${esc(p.name)}</b><span class="nrm">${t ? logo(t.id, 16) : ''}${esc(p.team)}<i aria-hidden="true">•</i>${esc(p.pos.join('/'))}</span><h3>${esc(SPOT_TITLE[r.spot] ?? 'Update')}</h3><p>${r.head}</p><div class="nrf">${confChip(r.conf)}<span class="nrsrc">${srcName(r)}</span><span class="nrt"${r.at ? tipText(etTime(r.at)) : ''}>${r.at ? etShort(r.at) : ''}</span></div></div></article>`;
+  };
+
+  // Latest updates rows.
+  const who = (r) => {
+    const t = TEAMS.get(r.x?.p.teamId ?? r.tid);
+    const pic = r.x ? avatar(r.x.p, 40) : logo(r.tid, 40);
+    const nm = r.x ? `<b>${esc(r.x.p.name)}</b><small>${esc(r.x.p.team)}${r.x.p.pos.length ? ` • ${esc(r.x.p.pos.join('/'))}` : ''}</small>` : `<b>${t ? esc(t.name) : 'Team'}</b><small>${t ? esc(t.tri) : ''} • Team</small>`;
+    return `<span class="nra">${pic}${r.x && t ? `<span class="nrb">${logo(t.id, 16)}</span>` : ''}</span><span class="nrw">${nm}</span>`;
+  };
+  const q = (r) => esc(`${r.x?.p.name ?? ''} ${r.x?.p.team ?? ''} ${r.plain ?? ''} ${r.source ?? ''}`.toLowerCase());
+  const feedRow = (r, i) => `<div class="nrr"${i >= NMORE ? ' hidden data-more' : ''}${r.x ? ` data-pid="${r.x.p.id}"` : ''} data-q="${q(r)}">${who(r)}<div class="nrx"><div class="nrhd"><span class="nrtg">${confChip(r.conf)}</span>${r.head}</div><small>${r.sub}</small></div><div class="nrz"><span class="num">${r.at ? etTime(r.at) : ''}</span><small>${srcName(r)}${r.tier ? ` · ${TIER[r.tier]}` : ''}</small></div></div>`;
+  // Every row is on the page (a few hundred at most); rows past NMORE wait
+  // behind "Show more", and the search box looks through all of them.
+  const page = shown;
+  const teamOpts = [{ v: '', text: 'All teams', html: '<span class="tlogo"></span><span class="tn">All teams</span>', bhtml: '<span class="tn">All teams</span>' }, ...teamList().map((t) => ({ v: String(t.id), text: `${t.name} ${t.tri}`, html: `${logo(t.id)}${teamName(t)}` }))];
+  const offUrl = Object.values(B.src ?? {}).filter((s) => s[1] === 0 && safeUrl(s[2])).sort((a, b) => (Date.parse(b[3] ?? 0) || 0) - (Date.parse(a[3] ?? 0) || 0))[0]?.[2];
+  const reportHref = safeUrl(offUrl) ?? ESPN_INJ;
+  const reportLink = `<a class="btn sm nrv" href="${esc(reportHref)}" target="_blank" rel="noopener noreferrer"${tipText(offUrl ? 'The newest official NBA injury report (PDF), in a new tab.' : 'ESPN’s NBA injury list, in a new tab.')}>View report <span aria-hidden="true">↗</span></a>`;
+
+  // Injury report: every ranked player not healthy, most valuable first.
+  const was = new Map(R.filter((x) => x.o && (x.o.status?.status ?? 'Healthy') !== x.st.status).map((x) => [x.p.id, statusLabel(x.o.status)]));
+  const injRows = (NINJ ? hurt : hurt.slice(0, 8)).map((x) => {
+    const s = x.st.status, d = stDetail(x.st), t = TEAMS.get(x.p.teamId), w = was.get(x.p.id);
+    return `<tr data-pid="${x.p.id}" tabindex="0"><td><span class="nrw1">${esc(x.p.name)}</span>${w ? `<span class="nrnew"${tipText(`Changed in the last ${F.since === 'd7' ? '7 days' : '24 hours'}: was ${w}.`)}>New</span>` : ''}</td><td><span class="nrtm">${t ? logo(t.id, 16) : ''}${esc(x.p.team)}</span></td><td><span class="nrst"><span class="nrq ${stPillCls(s)}"${stTip(x.st)}>${esc(s === 'Min restriction' ? 'Min cap' : s)}</span>${d ? `<small>${esc(d)}</small>` : ''}</span></td></tr>`;
+  }).join('');
+  // Early signals: the newest box-score signal for each player.
+  const sigSeen = new Set(), sigs = feed.filter((r) => r.conf === 'signal' && r.x && !sigSeen.has(r.x.p.id) && sigSeen.add(r.x.p.id)).slice(0, 6);
+  const sigRows = sigs.map((r) => { const [dir, l] = sigDir(r), t = TEAMS.get(r.x.p.teamId); return `<tr data-pid="${r.x.p.id}" tabindex="0"><td><span class="nrw1">${esc(r.x.p.name)}</span><span class="nrtm">${t ? logo(t.id, 14) : ''}${esc(r.x.p.team)}</span></td><td><span class="nrdir ${dir}"${tipText(r.item.headline)}>${dir === 'up' ? '↑' : dir === 'dn' ? '↓' : ''} ${esc(l)}</span></td><td>${minSpark(r.x.p, r.kind === 'dnp')}</td></tr>`; }).join('');
+  const favNone = 'You haven’t starred anyone yet. Tap the ☆ next to any player (Rankings, Board, a player page) and his news shows here.';
+  const favQuiet = 'None of your starred players has news in the last 14 days.';
+  const info = (t) => `<span class="nrinfo" tabindex="0" role="img" aria-label="${esc(t)}"${tipText(t)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span>`;
+
+  view.innerHTML = `<div class="ph nrhd0"><div><h1>News &amp; injuries</h1><p>Player availability, breaking news and early signals</p></div></div>
+  <div class="nrp" role="group" aria-label="Show news labelled">${NEWS_FILTERS.map(([k, l]) => `<button type="button" data-nf="${k}" class="${newsConf === k ? 'on' : ''}" aria-pressed="${newsConf === k}"${k === 'all' ? '' : tipText(CONFIDENCE[k]?.tip ?? '')}>${l}<span class="num">${k === 'all' ? feed.length : count[k] ?? 0}</span></button>`).join('')}<span class="nrsep" aria-hidden="true"></span><button type="button" id="nfav" class="nrfav${NFAV ? ' on' : ''}" aria-pressed="${NFAV}"${tipText(stars.size ? `Only news for the ${stars.size} player${stars.size === 1 ? '' : 's'} you starred (My team).` : 'Star players anywhere on the site, then show only their news here.')}><i class="nrfi" aria-hidden="true">${NFAV ? '★' : '☆'}</i>Favorites only<span class="num">${favN}</span></button></div>
+  ${spots.length ? `<section class="nrs" aria-label="Top updates">${spots.map(spotCard).join('')}</section>` : ''}
+  <div class="nrg">
+  <section class="nrcard nru" aria-label="Latest updates"><header class="nrh"><h2>Latest updates <span class="mute num" id="nrcnt">(${shown.length})</span></h2><div class="nrctl">${dd('nteam', { label: 'Team', value: NT, search: true, cls: 'tsel', opts: teamOpts })}<label class="nrsrch"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="nsearch" placeholder="Search updates…" aria-label="Search updates" autocomplete="off" spellcheck="false"></label>${reportLink}</div></header>
+  <div class="nrlist">${page.map(feedRow).join('')}</div>
+  <p class="mute nrempty" id="nrempty"${shown.length ? ' hidden' : ''}>${NFAV && !stars.size ? favNone : NFAV && !feed.length ? favQuiet : feed.length ? `Nothing labelled “${esc(label)}”${NT ? ' for this team' : ''}${NFAV ? ' for your starred players' : ''} in the last 14 days.` : 'No news in the last 14 days.'}</p>
+  ${shown.length > NMORE ? `<div class="nrmore"><button type="button" class="btn sm" id="nmore">Show more <span class="mute num">${shown.length - NMORE} left</span></button></div>` : ''}</section>
+  <div class="nrside">
+  <section class="nrcard nrj" aria-label="Injury report"><header class="nrh"><h2>Injury report</h2>${info('Every ranked player not listed healthy, from the official NBA injury report, ESPN and tracked reporters, most valuable first. The newest official report or Tier 1–2 reporter wins; ESPN and Tier 3 only fill gaps. Tap a player for details.')}<span class="fsp"></span>${hurt.length > 8 ? `<button type="button" class="btn sm nrv" id="ninj" aria-expanded="${NINJ}">${NINJ ? 'Show fewer' : `View all ${hurt.length}`} <span aria-hidden="true">${NINJ ? '↑' : '→'}</span></button>` : ''}</header>
+  ${hurt.length ? `<table class="nrtb"><thead><tr><th>Player</th><th>Team</th><th>Status</th></tr></thead><tbody>${injRows}</tbody></table>` : `<p class="mute">${NFAV ? (stars.size ? 'All your starred players are healthy.' : favNone) : 'No injuries on file right now.'}</p>`}</section>
+  <section class="nrcard nrk" aria-label="Early signals"><header class="nrh"><h2>Early signals <span class="mute num">(${count.signal ?? 0})</span></h2>${info('Worked out from box scores: a big drop in minutes, a coach’s-decision DNP, or a move into or out of the starting lineup. A hint, not a report; it never moves the rankings. The line shows minutes over his last 6 games: the average of the first 5, then the newest.')}<span class="fsp"></span>${sigs.length ? `<button type="button" class="btn sm nrv" id="nsig"${tipText('Show every box-score signal in Latest updates.')}>View all <span aria-hidden="true">→</span></button>` : ''}</header>
+  ${sigs.length ? `<table class="nrtb"><thead><tr><th>Player</th><th>Signal</th><th>Minutes trend (last 6)</th></tr></thead><tbody>${sigRows}</tbody></table>` : `<p class="mute">No box-score signals${NFAV ? ' for your starred players' : ''} in the last 14 days.</p>`}</section>
+  </div></div>
+  <p class="mute" style="margin-top:12px">Labels: <b>Official</b> is the NBA's injury report; <b>Reported</b> is ESPN or a Tier 1–2 reporter; <b>Rumor</b> is trade talk, "per sources" or a Tier 3 account; <b>Box-score signal</b> is worked out from minutes, starts and DNPs. Rumors, signals and stories are shown for context only: they never move a player's ranking. "Out" with no return date counts as out for the season. A return date is shown only when a source states it; estimates show as "return not confirmed". Headlines and source names open the post, report or story they came from. Updated ${etTime(B.runs.now)}.</p>`;
+  view.querySelectorAll('[data-nf]').forEach((b) => (b.onclick = () => { newsConf = b.dataset.nf; NMORE = 30; store.set('sl-nconf', newsConf); route(true); view.querySelector(`[data-nf="${newsConf}"]`)?.focus(); }));
+  bindDD('nteam', (v) => { NT = v; NMORE = 30; route(true); });
+  $('#nfav').onclick = () => { NFAV = !NFAV; NMORE = 30; store.set('sl-nfav', NFAV); route(true); $('#nfav')?.focus(); };
+  // Search filters the rows on this page in place, so typing keeps focus.
+  const box = $('#nsearch'), rows = [...view.querySelectorAll('.nrr')], none = $('#nrempty').textContent, moreBox = view.querySelector('.nrmore');
+  box.oninput = () => {
+    const s = box.value.trim().toLowerCase();
+    let n = 0; rows.forEach((r) => { const ok = s ? r.dataset.q.includes(s) : !r.hasAttribute('data-more'); r.hidden = !ok; if (ok) n++; });
+    $('#nrcnt').textContent = `(${s ? n : shown.length})`;
+    if (moreBox) moreBox.hidden = !!s;
+    const e = $('#nrempty'); e.hidden = n > 0; e.textContent = s ? `No updates match “${box.value.trim()}”.` : none;
+  };
+  const more = $('#nmore'); if (more) more.onclick = () => { NMORE += 30; route(true); };
+  const inj = $('#ninj'); if (inj) inj.onclick = () => { NINJ = !NINJ; route(true); $('#ninj')?.focus(); };
+  const sigBtn = $('#nsig'); if (sigBtn) sigBtn.onclick = () => { newsConf = 'signal'; NMORE = 30; store.set('sl-nconf', newsConf); route(true); view.querySelector('.nru')?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); };
 }
 // The preset "Reset" goes back to: the last preset with numbers you chose.
 let basePreset = PRESETS.find((p) => p.id === prof.preset)?.w ? prof.preset : DEFAULT_PRESET;
@@ -2837,7 +2939,7 @@ export async function start() {
   // Runs before the toggle's own handler re-renders; the glide plays on the next frame.
   document.addEventListener('click', (e) => { const b = e.target.closest('.seg button'); if (b) { glideStart(b); requestAnimationFrame(glideEnd); } }, true);
   // Stars changed in another tab: follow them here.
-  addEventListener('storage', (e) => { if (e.key === 'sl-stars') { stars = loadStars(); paintStars(); if (location.hash === '#favorites') route(true); } });
+  addEventListener('storage', (e) => { if (e.key === 'sl-stars') { stars = loadStars(); paintStars(); if (['#favorites', '#lockin', '#news'].includes(location.hash)) route(true); } });
   document.addEventListener('click', (e) => {
     const s = e.target.closest('[data-star]');
     if (s) {
