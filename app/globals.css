@@ -1382,6 +1382,23 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
 .lgsec{min-width:0}
 .lgst .lgtn{max-width:clamp(9ch,40vw,24ch)}
 @media(max-width:420px){.lgst th,.lgst td{padding-left:6px;padding-right:6px}}
+/* Leagues panel (v1.5.1): an opaque header, so the list never shows through
+   it while scrolling; a fixed-width standings table, team and owner each cut
+   with an ellipsis, so Record and Pts always fit. */
+.lgp{overflow-x:hidden}
+.lgp .dh{background:var(--bg)}
+.lgst{table-layout:fixed;width:100%}
+.lgst th:nth-child(1),.lgst td:nth-child(1){width:34px}
+.lgst th:nth-child(3),.lgst td:nth-child(3){width:68px}
+.lgst th:nth-child(4),.lgst td:nth-child(4){width:64px}
+.lgst td{white-space:nowrap}
+.lgst .lgtn{display:block;max-width:100%}
+.lgow{display:block;margin-top:1px;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+.lgtb{display:block;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lgtb:hover{text-decoration:underline;text-underline-offset:3px}
+.lgtb:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:4px}
+.lgok{padding:8px 12px;border:1px solid color-mix(in srgb,var(--up) 35%,transparent);border-radius:10px;color:var(--ink);background:color-mix(in srgb,var(--up) 10%,transparent)}
+.lgrb{margin-bottom:16px}
 /* Touch screens: every control at least 44 × 44 px (mouse/trackpad layouts unchanged). */
 @media(pointer:coarse){
   .btn,.btn.sm,.sel,.ddb,.seg button,.vall,.side a,.rbtn,.nvi,#lgsrcseg button{min-height:44px}
