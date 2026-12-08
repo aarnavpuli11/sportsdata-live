@@ -2,6 +2,16 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.4.3 (2026-12-07)
+
+### Changed
+- **All-time seasons redesign.** The top three seasons among the rows shown sit in three cards above the table: a large outline place number, the NBA headshot, the name on two lines, season | team and FP/G (a NOW pill for 2026-27 seasons). Click a current player to open his profile, a historical season for its stat breakdown. The cards follow the scoring, filters and checkbox like the table.
+- One control bar: position pills, a new **Era** filter (1960s–70s, 1980s–90s, 2000s–10s, 2020s), **Include current season** (now on by default; a saved choice is kept) and **Download (CSV)** of the table exactly as shown.
+- The table: round NBA headshots for every row, historical players included (NBA person ids in `lib/history.mjs`, each checked to be a real photo), initials when a photo fails; every column sorts (# and Team added); the comparison column is a green / red pill. The "era" and "Now" tags in the rows are gone (tap an older season to see which stats were not tracked yet).
+
+### Added
+- **Hover tooltips** on everything new since v1.4.0 that needed one: every stat abbreviation on the player page (hero figures, Season Summary, Shooting Profile, Recent Games and Splits columns), shot-chart areas and shot-mix bars, percentile bars, the rank pill; on Compare, each head-to-head row, the "leads N of 7" pill, the radar labels and the Diff. column; on All-time, the top-3 cards, NOW pill, filters, season count, Download button, every stat column and each comparison pill (with both numbers). Radar labels, shot dots and zone rows now use the site's own tooltip instead of the browser's.
+
 ## v1.4.2 (2026-12-07)
 
 ### Changed

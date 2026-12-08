@@ -93,7 +93,7 @@ const saveLF = () => store.set('sl-lockin', LF);
 // Durability & rookies page and All-time page: their own sorts and filters.
 const DF = Object.assign({ sort: 'risk', dir: null, show: '' }, store.get('sl-dur') || {});
 const saveDF = () => store.set('sl-dur', DF);
-const HF = Object.assign({ sort: 'fpg', dir: null, grp: '', active: false }, store.get('sl-legends') || {});
+const HF = Object.assign({ sort: 'fpg', dir: null, grp: '', era: '', active: true }, store.get('sl-legends') || {});
 const saveHF = () => store.set('sl-legends', HF);
 let cmp = store.get('sl-cmp') || null;
 const saveF = () => store.set('sl-filters', F);
@@ -301,6 +301,20 @@ function nextCell(x) {
 // ` data-tip="…"` for any element; text is escaped.
 const tip = (k, ...a) => { const t = typeof TIPS[k] === 'function' ? TIPS[k](...a) : TIPS[k]; return t ? ` data-tip="${esc(t)}"` : ''; };
 const tipText = (t) => ` data-tip="${esc(t)}"`;
+// Stat abbreviations shown as labels and column heads, explained on hover.
+const ABBR = {
+  GP: 'Games played.', MIN: 'Minutes per game.', MPG: 'Minutes per game.', PTS: 'Points per game.', PPG: 'Points per game.', REB: 'Rebounds per game.', RPG: 'Rebounds per game.',
+  AST: 'Assists per game.', APG: 'Assists per game.', STL: 'Steals per game.', SPG: 'Steals per game.', BLK: 'Blocks per game.', BPG: 'Blocks per game.', TOV: 'Turnovers per game.',
+  '3PM': '3-pointers made per game.', 'FG%': 'Field-goal percentage: made ÷ attempted.', '3P%': '3-point percentage: made ÷ attempted.', 'FT%': 'Free-throw percentage: made ÷ attempted.',
+  'TS%': 'True shooting %: PTS ÷ (2 × (FGA + 0.44 × FTA)). Counts 3s and free throws, unlike FG%.', 'eFG%': 'Effective field goal %: (FGM + 0.5 × 3PM) ÷ FGA. A made 3 counts as 1.5 makes.',
+  '3PA rate': 'Share of his field-goal attempts that are 3-pointers.', 'FP/G': 'Fantasy points per game with your scoring.', FP: 'Fantasy points in that game with your scoring.',
+  FG: 'Field goals made-attempted.', '3P': '3-pointers made-attempted.', FT: 'Free throws made-attempted.', Pos: 'Primary position: G (guard), F (forward) or C (center).',
+};
+const abbr = (l) => (ABBR[l] ? tipText(ABBR[l]) : '');
+// The same, for one game (game logs).
+const abbrG = (l) => (ABBR[l] ? tipText(ABBR[l].replace(' per game', ' in the game')) : '');
+// Shot-chart areas (lib/shots.mjs), as the NBA draws them.
+const ZONE_TIP = { ra: 'within 4 ft of the rim (the arc under the basket).', paint: 'inside the painted lane, outside the restricted area.', mid: 'any 2-pointer outside the paint.', ab3: '3-pointers from the top of the arc and the wings.', c3: '3-pointers from the corners, the shortest 3 (22 ft).' };
 
 // One player's rolling window on hover: games, the dates they cover, FP/G,
 // minutes and the change vs season, all from the same numbers the page shows.
@@ -696,7 +710,7 @@ function hero() {
     return `<div class="cinfo ${cls}">${t && LOGOS ? `<span class="cwm" aria-hidden="true"><img src="https://cdn.nba.com/logos/nba/${encodeURIComponent(t.id)}/primary/L/logo.svg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></span>` : ''}<span class="ckick">${kick}</span><h2 class="cname"><span>${esc(first)}</span>${rest.length ? `<span>${esc(rest.join(' '))}</span>` : ''}</h2><p class="cmeta">${meta}${x.legend ? '' : starBtn(x.p)}</p>${cmpPicker(id, x.p.id)}</div>`;
   };
   const lead = wa === wb ? `Level: ${wa} rows each` : `${esc(wa > wb ? na : nb)} leads ${Math.max(wa, wb)} of ${rows.length}`;
-  return `<section class="hero chero" aria-label="${esc(A.p.name)} versus ${esc(B2.p.name)}">${pic(A, 'pa')}${info(A, 'ca', 'ia')}<div class="cvsw"><span class="cvs" aria-hidden="true">VS</span><span class="clead${wa === wb ? '' : ' on'}">${lead}</span></div>${info(B2, 'cb', 'ib')}${pic(B2, 'pb')}</section>`;
+  return `<section class="hero chero" aria-label="${esc(A.p.name)} versus ${esc(B2.p.name)}">${pic(A, 'pa')}${info(A, 'ca', 'ia')}<div class="cvsw"><span class="cvs" aria-hidden="true">VS</span><span class="clead${wa === wb ? '' : ' on'}"${tipText(`Rows each player wins in the head-to-head card below (${rows.length} rows; ties count for neither).`)}>${lead}</span></div>${info(B2, 'cb', 'ib')}${pic(B2, 'pb')}</section>`;
 }
 // Head-to-head rows. Bars grow out from the centre; the leader of each row is
 // white and bold. The difference is Player 1 minus Player 2: green when Player
@@ -712,7 +726,7 @@ function h2hCard() {
     const d = ok ? r1(a - b) : null;
     const dl = d == null ? '' : d === 0 ? '<em class="dlt">(even)</em>' : `<em class="dlt ${d > 0 ? 'up' : 'dn'}">(${d > 0 ? '+' : '−'}${dec ? f1(Math.abs(d)) : Math.abs(d).toFixed(1)})</em>`;
     const name = l.startsWith('FP/G') ? 'Fantasy points' : l;
-    return `<div class="cr${la ? ' la' : ''}${lb ? ' lb' : ''}"><span class="cv a"${t ? t(A) : ''}>${fmtv(a, dec)}</span><span class="tk l"><i style="--w:${w(a)}%"></i></span><span class="cl"><b>${name}</b>${dl}</span><span class="tk"><i style="--w:${w(b)}%"></i></span><span class="cv b"${t ? t(B2) : ''}>${fmtv(b, dec)}</span></div>`;
+    return `<div class="cr${la ? ' la' : ''}${lb ? ' lb' : ''}"><span class="cv a"${t ? t(A) : ''}>${fmtv(a, dec)}</span><span class="tk l"><i style="--w:${w(a)}%"></i></span><span class="cl"${tipText(`${ABBR[l] ?? (l === 'Value' ? 'Rest-of-season value: projected FP/G × news × expected share of games played.' : name === 'Fantasy points' ? `Fantasy points per game${hist ? ', whole season, bonuses left out' : `, ${F.win} window`}.` : name)} The bracket is Player 1 minus Player 2: green ahead, red behind.`)}><b>${name}</b>${dl}</span><span class="tk"><i style="--w:${w(b)}%"></i></span><span class="cv b"${t ? t(B2) : ''}>${fmtv(b, dec)}</span></div>`;
   }).join('');
   return `<section class="card h2h"><header class="ch"><div><h3>Head-to-head (${hist ? 'whole seasons' : F.win})</h3><p class="csub">${esc(scoreName())} scoring${hist ? ', bonuses left out on both sides' : ''}</p></div><span class="h2lg" aria-hidden="true"><span><i class="w"></i>= higher (winner)</span><span><i></i>= lower</span></span></header><div class="crs">${body}</div></section>`;
 }
@@ -761,7 +775,7 @@ function radarCard(A, B2) {
   const spokes = RADAR.map((_, i) => { const [x2, y2] = pt(i, 1); return `<line class="rg" x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`; }).join('');
   const labels = RADAR.map(([l, what], i) => {
     const [x, y] = pt(i, 1.16), anc = Math.abs(x - cx) < 4 ? 'middle' : x > cx ? 'start' : 'end';
-    return `<text class="rl" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anc}" dominant-baseline="middle" font-size="11.5">${esc(l)}<title>${esc(l)} (${esc(what)}): ${esc(na)} ${ord(sa[i])}, ${esc(nb)} ${ord(sb[i])} percentile</title></text>`;
+    return `<text class="rl"${tipText(`${l} (${what}): ${na} ${ord(sa[i])}, ${nb} ${ord(sb[i])} percentile.`)} x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anc}" dominant-baseline="middle" font-size="11.5">${esc(l)}</text>`;
   }).join('');
   const shape = (v, c, k) => `<polygon class="${k}" points="${pts(v)}" fill="${c}" fill-opacity="${k === 'ra' ? 0.16 : 0.12}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`;
   const sum = RADAR.map(([l], i) => `${l} ${sa[i]} vs ${sb[i]}`).join(', ');
@@ -790,7 +804,7 @@ function effBody(A, B2, da, db) {
 }
 function effCard(A, B2) {
   const [na, nb] = cmpNames(A, B2), hist = !!(A.legend || B2.legend);
-  return `<section class="card cgc"><header class="ch"><div><h3>Efficiency breakdown (${hist ? 'whole seasons' : F.win})</h3></div></header><table class="ceff"><thead><tr><th>Metric</th><th class="num">${esc(na)}</th><th class="num">${esc(nb)}</th><th class="num">Diff.</th></tr></thead><tbody id="effb">${effBody(A, B2)}</tbody></table><p class="cnote">eFG% and TS%: ${hist ? 'whole seasons' : F.win + ' window'}. USG%, AST% and REB%: this season, from team box scores${hist ? '; none for all-time seasons' : ''}.</p></section>`;
+  return `<section class="card cgc"><header class="ch"><div><h3>Efficiency breakdown (${hist ? 'whole seasons' : F.win})</h3></div></header><table class="ceff"><thead><tr><th>Metric</th><th class="num">${esc(na)}</th><th class="num">${esc(nb)}</th><th class="num"${tipText('Player 1 minus Player 2, in percentage points: green ahead, red behind.')}>Diff.</th></tr></thead><tbody id="effb">${effBody(A, B2)}</tbody></table><p class="cnote">eFG% and TS%: ${hist ? 'whole seasons' : F.win + ' window'}. USG%, AST% and REB%: this season, from team box scores${hist ? '; none for all-time seasons' : ''}.</p></section>`;
 }
 async function fillEff() {
   const [A, B2] = cmpPair(), el = $('#effb');
@@ -1299,6 +1313,7 @@ function activeRow(x, pnb) {
   return { kind: 'a', id: x.p.id, x, name: x.p.name, season: B.season, team: x.p.team, pos: posGroup(x.p.pos) ?? '', gp, pg: Object.fromEntries(PGK.map((k) => [k, s[k] / gp])), sums: s, fpg: fpg(s, pnb), miss: [] };
 }
 const HS = {
+  rk: { dir: 'asc', f: (r) => -r.fpg }, team: { dir: 'asc', s: true, f: (r) => r.team },
   fpg: { dir: 'desc', f: (r) => r.fpg }, name: { dir: 'asc', s: true, f: (r) => r.name }, season: { dir: 'desc', s: true, f: (r) => r.season },
   pos: { dir: 'asc', s: true, f: (r) => r.pos }, gp: { dir: 'desc', f: (r) => r.gp }, vpos: { dir: 'desc', f: (r) => r.vpos },
   fgp: { dir: 'desc', f: (r) => (r.pg.fga ? r.pg.fgm / r.pg.fga : null) }, ftp: { dir: 'desc', f: (r) => (r.pg.fta ? r.pg.ftm / r.pg.fta : null) },
@@ -1314,39 +1329,71 @@ function splitHTML(r, pnb) {
   const miss = r.miss.length ? `<p class="mute">Not tracked in ${esc(r.season)} (counted as 0): ${r.miss.map((k) => esc(STATS.find((s) => s.k === k)?.l ?? k)).join(', ')}.</p>` : '';
   return `<div class="split">${lines.map((b) => `<span><small>${esc(b.label)}</small><b class="num">${fmt(b.perGame)} × ${fmt(b.points)} = ${fmt(b.fpg)}</b></span>`).join('')}</div>${miss}`;
 }
+// Era filter: by the year a season started.
+const ERAS = [['', 'All eras'], ['60', '1960s–70s'], ['80', '1980s–90s'], ['00', '2000s–10s'], ['20', '2020s']];
+const GROUP_NAME = { G: 'guards', F: 'forwards', C: 'centers' };
+const eraOf = (season) => { const y = +String(season).slice(0, 4); return y < 1980 ? '60' : y < 2000 ? '80' : y < 2020 ? '00' : '20'; };
+// The player a row's headshot belongs to: the active player, or the
+// historical one by NBA person id (no id: initials only).
+const rowP = (r) => (r.kind === 'a' ? r.x.p : { id: r.L.nba, name: r.name, photo: r.L.nba ? undefined : false });
+const dlIcon = () => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${XICON.csv}</svg>`;
+// Top 3 by FP/G of the rows shown: watermark place, cut-out photo, the season.
+function podium(top) {
+  if (!top.length) return '';
+  return `<div class="hpod">${top.map((r, i) => {
+    const p = rowP(r), cur = r.kind === 'a', [first, ...rest] = r.name.split(' ');
+    const img = HEADSHOTS && p.photo !== false && p.id ? `<img src="${shot(p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : '';
+    const attr = cur ? `data-open="${r.id}" aria-label="${esc(r.name)}, ${i + 1}: open profile"` : `data-hpod="${esc(r.id)}" aria-label="${esc(r.name)} ${esc(r.season)}, ${i + 1}: show the stat breakdown"`;
+    return `<button type="button" class="hpc" ${attr}${tipText(`#${i + 1} by FP/G among the seasons shown: ${f1(r.fpg)} FP/G with your ${scoreName()} scoring (bonuses left out: old seasons have no game logs). ${cur ? 'Click to open his profile.' : 'Click for the stat-by-stat breakdown.'}`)}><span class="hpn" aria-hidden="true">${i + 1}</span><span class="hpp"><span class="ini">${esc(initials(r.name))}</span>${img}</span><span class="hpi"><span class="hpnm"><span>${esc(first)}</span>${rest.length ? `<span>${esc(rest.join(' '))}</span>` : ''}${cur ? `<span class="hnow"${tipText(`${B.season} season so far: ${r.gp} games played.`)}>NOW</span>` : ''}</span><span class="hpsub num">${esc(r.season.replace('-', '–'))}<i aria-hidden="true">|</i>${esc(r.team)}</span><span class="hpv"><b class="num">${f1(r.fpg)}</b> FP/G</span></span></button>`;
+  }).join('')}</div>`;
+}
 function legends() {
   const pnb = noBonus(prof), q = ($('#gsearch').value || '').trim().toLowerCase();
   // 2026-27 positional averages, bonuses off so they match historical rows.
   const posNB = benchContext(R.map((x) => ({ pos: x.p.pos, gp: x.inp.gp, mpg: x.inp.mpg, season: x.wins.Season })), pnb).pos;
   let rows = LEGENDS.map((L) => legendRow(L, pnb));
   if (HF.active) rows.push(...R.filter((x) => x.n.eligible && x.wins.Season?.gp).map((x) => activeRow(x, pnb)));
-  rows = rows.filter((r) => (!HF.grp || r.pos === HF.grp) && (!q || r.name.toLowerCase().includes(q) || r.team.toLowerCase() === q));
+  rows = rows.filter((r) => (!HF.grp || r.pos === HF.grp) && (!HF.era || eraOf(r.season) === HF.era) && (!q || r.name.toLowerCase().includes(q) || r.team.toLowerCase() === q));
   for (const r of rows) r.vpos = posNB[r.pos] ? r.fpg - posNB[r.pos].fpg : null;
   const S = HS[HF.sort] ?? HS.fpg, k = hDir() === 'asc' ? 1 : -1;
   rows.sort((a, b) => { const va = S.f(a), vb = S.f(b), na = va == null, nb = vb == null; if (na !== nb) return na ? 1 : -1; return k * (na ? 0 : S.s ? String(va).localeCompare(String(vb)) : va - vb) || b.fpg - a.fpg; });
   const byFpg = [...rows].sort((a, b) => b.fpg - a.fpg), place = new Map(byFpg.map((r, i) => [r, i + 1]));
-  const nh = LEGENDS.length, top = byFpg.find((r) => r.kind === 'h');
+  const nh = LEGENDS.length, cs = B.season.slice(2);
   view.innerHTML = `<div class="ph"><div><h1>All-time seasons</h1><p>${nh} notable regular seasons scored with ${esc(scoreName())} points, per game. Change your scoring and every figure here recalculates from the full box score.</p></div>
   <div class="row">${presetSelect()}<a class="btn" href="#scoring">Edit points</a></div></div>
-  <div class="fbar"><div class="seg" id="hgrp">${[['', 'All'], ['G', 'Guards'], ['F', 'Forwards'], ['C', 'Centers']].map(([v, l]) => `<button data-v="${v}" class="${HF.grp === v ? 'on' : ''}" aria-pressed="${HF.grp === v}">${l}</button>`).join('')}</div>
-  <label class="tog"><input type="checkbox" id="hact" ${HF.active ? 'checked' : ''}>Include ${esc(B.season)} players (ranked, season so far)</label>
-  <span class="mute">${rows.length} seasons${top ? ` · best: ${esc(top.name)} ${esc(top.season)}, ${f1(top.fpg)} FP/G` : ''}</span></div>
-  <div class="tw"><table class="ht"><thead><tr><th class="num"${tipText('Place by FP/G among the rows shown.')}>#</th>${thH('name', 'Player')}${thH('season', 'Season')}<th class="hm">Team</th>${thH('pos', 'Pos', 'hm')}${thH('gp', 'GP', 'num hm')}${thH('min', 'MIN', 'num hm')}${thH('pts', 'PTS', 'num')}${thH('reb', 'REB', 'num')}${thH('ast', 'AST', 'num')}${thH('stl', 'STL', 'num hm')}${thH('blk', 'BLK', 'num hm')}${thH('tov', 'TOV', 'num hm')}${thH('tpm', '3PM', 'num hm')}${thH('fgp', 'FG%', 'num hm')}${thH('ftp', 'FT%', 'num hm')}${thH('fpg', 'FP/G', 'num', tipText('Fantasy points per game with your scoring, bonuses left out (historical seasons have no game logs). Tap a row for the stat-by-stat breakdown.'))}${thH('vpos', `vs ${esc(B.season.slice(2))} Pos`, 'num hm', tipText(`FP/G minus the ${B.season} average of ranked players at the same position, bonuses left out on both sides.`))}</tr></thead><tbody>
-  ${rows.map((r, i) => { const P = r.pg, cur = r.kind === 'a';
-    return `<tr class="${cur ? 'p cur' : 'hrow'}" ${cur ? `data-pid="${r.id}"` : `data-hid="${r.id}"`} tabindex="0"><td class="num rk0">${place.get(r)}</td><td><div class="pl">${cur ? avatar(r.x.p, 28) : `<span class="avw" style="width:28px;height:28px"><span class="ini" style="font-size:10px">${esc(initials(r.name))}</span></span>`}<span class="nm">${esc(r.name)}</span>${cur ? '<span class="bd">Now</span>' : r.miss.length ? `<span class="bd"${tipText('Some stats that count in your scoring were not tracked yet this season; tap the row for which.')}>era</span>` : ''}</div></td><td class="num">${esc(r.season)}</td><td class="hm">${esc(r.team)}</td><td class="hm">${esc(r.pos)}</td><td class="num hm">${r.gp}</td><td class="num hm">${pg1(P.min)}</td><td class="num">${pg1(P.pts)}</td><td class="num">${pg1(P.reb)}</td><td class="num">${pg1(P.ast)}</td><td class="num hm">${pg1(P.stl)}</td><td class="num hm">${pg1(P.blk)}</td><td class="num hm">${pg1(P.tov)}</td><td class="num hm">${pg1(P.tpm)}</td><td class="num hm">${pctH(P.fgm, P.fga)}</td><td class="num hm">${pctH(P.ftm, P.fta)}</td><td class="num"><b>${f1(r.fpg)}</b></td><td class="num hm ${r.vpos == null ? '' : r1(r.vpos) >= 0 ? 'up' : 'dn'}">${r.vpos == null ? '–' : sd(r.vpos)}</td></tr>${cur ? '' : `<tr class="bk" hidden data-hbk="${r.id}"><td colspan="18">${splitHTML(r, pnb)}<p><a href="#compare" data-hcmp="${r.id}">Compare ${esc(r.name)} ${esc(r.season)} with an active player →</a></p></td></tr>`}`; }).join('')}</tbody></table>${rows.length ? '' : '<div class="empty">No seasons match these filters.</div>'}</div>
-  <p class="mute" style="margin-top:12px">Per-game regular-season averages as published by Basketball-Reference. Stats the NBA had not started tracking count as 0 (3-pointers from 1979-80; steals, blocks and offensive rebounds from 1973-74; turnovers from 1977-78), so older seasons are marked "era". Double-double, triple-double and 40/50-point bonuses need game logs, so they are left out for every row, active players included, to keep the comparison fair.</p>`;
+  ${podium(byFpg.slice(0, 3))}
+  <div class="hbar"><div class="seg" id="hgrp"${tipText('Filter by primary position: guards, forwards or centers.')}>${[['', 'All'], ['G', 'Guards'], ['F', 'Forwards'], ['C', 'Centers']].map(([v, l]) => `<button data-v="${v}" class="${HF.grp === v ? 'on' : ''}" aria-pressed="${HF.grp === v}">${l}</button>`).join('')}</div>
+  <span class="hvr" aria-hidden="true"></span>
+  <span class="hera"${tipText('Filter by the decade each season started in.')}><span class="hl">Era:</span>${dd('hera', { label: 'Era', value: HF.era, opts: ERAS.map(([v, text]) => ({ v, text })) })}</span>
+  <label class="tog"${tipText(`Adds every ranked ${B.season} player's season so far.`)}><input type="checkbox" id="hact" ${HF.active ? 'checked' : ''}>Include current season</label>
+  <span class="fsp"></span><span class="mute hcount"${tipText('Seasons matching the filters and the search box.')}>${rows.length} season${rows.length === 1 ? '' : 's'}</span>
+  <button type="button" class="btn hdl" id="hcsv"${tipText('Download the table as shown (these rows, this order, your scoring) as a spreadsheet file.')}>${dlIcon()}Download (CSV)</button></div>
+  <div class="tw"><table class="ht"><thead><tr>${thH('rk', '#', 'num', tipText('Place by FP/G among the rows shown.'))}${thH('name', 'Player')}${thH('season', 'Season')}${thH('team', 'Team', 'hm')}${thH('pos', 'Pos', 'hm', abbr('Pos'))}${thH('gp', 'GP', 'num hm', abbr('GP'))}${thH('min', 'MIN', 'num hm', abbr('MIN'))}${thH('pts', 'PTS', 'num', abbr('PTS'))}${thH('reb', 'REB', 'num', abbr('REB'))}${thH('ast', 'AST', 'num', abbr('AST'))}${thH('stl', 'STL', 'num hm', abbr('STL'))}${thH('blk', 'BLK', 'num hm', abbr('BLK'))}${thH('tov', 'TOV', 'num hm', abbr('TOV'))}${thH('tpm', '3PM', 'num hm', abbr('3PM'))}${thH('fgp', 'FG%', 'num hm', abbr('FG%'))}${thH('ftp', 'FT%', 'num hm', abbr('FT%'))}${thH('fpg', 'FP/G', 'num', tipText('Fantasy points per game with your scoring, bonuses left out (historical seasons have no game logs). Tap a row for the stat-by-stat breakdown.'))}${thH('vpos', `vs ${esc(cs)} pos. avg`, 'num hm', tipText(`FP/G minus the ${B.season} average of ranked players at the same position, bonuses left out on both sides.`))}</tr></thead><tbody>
+  ${rows.map((r) => { const P = r.pg, cur = r.kind === 'a', v = r.vpos == null ? null : r1(r.vpos);
+    return `<tr class="${cur ? 'p cur' : 'hrow'}" ${cur ? `data-pid="${r.id}"` : `data-hid="${r.id}"`} tabindex="0"><td class="num rk0">${place.get(r)}</td><td><div class="pl">${avatar(rowP(r), 28)}<span class="nm">${esc(r.name)}</span></div></td><td class="num">${esc(r.season)}</td><td class="hm">${esc(r.team)}</td><td class="hm">${esc(r.pos)}</td><td class="num hm">${r.gp}</td><td class="num hm">${pg1(P.min)}</td><td class="num">${pg1(P.pts)}</td><td class="num">${pg1(P.reb)}</td><td class="num">${pg1(P.ast)}</td><td class="num hm">${pg1(P.stl)}</td><td class="num hm">${pg1(P.blk)}</td><td class="num hm">${pg1(P.tov)}</td><td class="num hm">${pg1(P.tpm)}</td><td class="num hm">${pctH(P.fgm, P.fga)}</td><td class="num hm">${pctH(P.ftm, P.fta)}</td><td class="num hfp"><b>${f1(r.fpg)}</b></td><td class="num hm">${v == null ? '<span class="mute">–</span>' : `<span class="dbg ${v >= 0 ? 'up' : 'dn'}"${tipText(`${f1(r.fpg)} FP/G vs ${f1(posNB[r.pos].fpg)}, the ${B.season} average for ranked ${GROUP_NAME[r.pos] ?? r.pos} (bonuses left out).`)}>${sd(r.vpos)}</span>`}</td></tr>${cur ? '' : `<tr class="bk" hidden data-hbk="${r.id}"><td colspan="18">${splitHTML(r, pnb)}<p><a href="#compare" data-hcmp="${r.id}">Compare ${esc(r.name)} ${esc(r.season)} with an active player →</a></p></td></tr>`}`; }).join('')}</tbody></table>${rows.length ? '' : '<div class="empty">No seasons match these filters.</div>'}</div>
+  <p class="mute" style="margin-top:12px">Per-game regular-season averages as published by Basketball-Reference. Stats the NBA had not started tracking count as 0 (3-pointers from 1979-80; steals, blocks and offensive rebounds from 1973-74; turnovers from 1977-78); tap an older season to see which. Double-double, triple-double and 40/50-point bonuses need game logs, so they are left out for every row, active players included, to keep the comparison fair.</p>`;
   const re = () => { saveHF(); route(true); };
   view.querySelectorAll('#hgrp button').forEach((b) => (b.onclick = () => { HF.grp = b.dataset.v; re(); }));
+  bindDD('hera', (v) => { HF.era = v; re(); });
   $('#hact').onchange = (e) => { HF.active = e.target.checked; re(); };
+  // The table as shown: these rows, this order, these figures.
+  $('#hcsv').onclick = () => {
+    const pc = (m, a) => (a ? r1((m / a) * 100) : ''), n1 = (x) => (x == null ? '' : r1(x));
+    const out = [['#', 'Player', 'Season', 'Team', 'Pos', 'GP', 'MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'TOV', '3PM', 'FG%', 'FT%', 'FP/G', `vs ${B.season} pos avg`, 'Scoring'],
+      ...rows.map((r) => [place.get(r), r.name, r.season, r.team, r.pos, r.gp, ...['min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'tpm'].map((s) => n1(r.pg[s])), pc(r.pg.fgm, r.pg.fga), pc(r.pg.ftm, r.pg.fta), r1(r.fpg), n1(r.vpos), `${scoreName()}, bonuses left out`])];
+    download('sportsdata-all-time-seasons.csv', new Blob([toCSV(out)], { type: 'text/csv;charset=utf-8' }));
+  };
   view.querySelectorAll('th[data-hsort]').forEach((t) => {
     const go = () => { const key = t.dataset.hsort; HF.dir = HF.sort === key ? (hDir() === 'asc' ? 'desc' : 'asc') : null; HF.sort = key; re(); view.querySelector(`th[data-hsort="${key}"]`)?.focus(); };
     t.onclick = go; t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
   });
+  const flip = (r, open) => { const b = view.querySelector(`[data-hbk="${r.dataset.hid}"]`); b.hidden = open == null ? !b.hidden : !open; r.setAttribute('aria-expanded', String(!b.hidden)); };
   view.querySelectorAll('tr[data-hid]').forEach((r) => {
-    const flip = () => { const b = view.querySelector(`[data-hbk="${r.dataset.hid}"]`); b.hidden = !b.hidden; r.setAttribute('aria-expanded', String(!b.hidden)); };
     r.setAttribute('aria-expanded', 'false');
-    r.onclick = flip; r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
+    r.onclick = () => flip(r); r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(r); } };
   });
+  // A historical podium card opens its row's breakdown and scrolls to it.
+  view.querySelectorAll('[data-hpod]').forEach((b) => (b.onclick = () => { const r = view.querySelector(`tr[data-hid="${b.dataset.hpod}"]`); if (!r) return; flip(r, true); r.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); r.focus({ preventScroll: true }); }));
   view.querySelectorAll('[data-hcmp]').forEach((a) => (a.onclick = () => { const [, b] = cmpPair(); cmp = ['h:' + a.dataset.hcmp, b && !b.legend ? b.p.id : null]; store.set('sl-cmp', cmp); }));
   bindPreset();
 }
@@ -1847,12 +1894,12 @@ function pageHead(x, d) {
   <div class="pphbg" aria-hidden="true">${t ? logo(t.id, 320) : ''}</div>
   <div class="pphimg" aria-hidden="true">${img}</div>
   <div class="pphtx"><p class="ppl">NBA player profile</p>
-    <h1>${esc(p.name)} <span class="pprk${x.n.eligible ? '' : ' no'}" title="Rest-of-season rank">${x.n.eligible ? `Rank #${x.nRank}` : 'Not ranked'}</span></h1></div>
+    <h1>${esc(p.name)} <span class="pprk${x.n.eligible ? '' : ' no'}"${tipText(x.n.eligible ? `Rest-of-season rank with ${scoreName()} scoring (value ${f1(x.n.value)}).` : 'Not ranked: fewer than 5 games or under 15 minutes per game.')}>${x.n.eligible ? `Rank #${x.nRank}` : 'Not ranked'}</span></h1></div>
   <div class="pphpk">${pick}${favBtn(p)}</div>
   <div class="pphin">${t ? `<p class="ppteam">${logo(t.id, 28)}<span>${esc(t.name)}</span></p>` : ''}
     ${meta.length ? `<p class="ppmeta">${meta.map((m) => `<span>${m}</span>`).join('')}</p>` : ''}
     ${stchip(x.st) || dchip(x.delta) ? `<div class="row pprow">${stchip(x.st)}${dchip(x.delta)}</div>` : ''}</div>
-  <dl class="ppstat" aria-label="${esc(d?.season ?? B.season)} per game">${stats.map(([l, v]) => `<div><dd class="num">${v}</dd><dt>${l}</dt></div>`).join('')}</dl>
+  <dl class="ppstat" aria-label="${esc(d?.season ?? B.season)} per game">${stats.map(([l, v]) => `<div${abbr(l)}><dd class="num">${v}</dd><dt>${l}</dt></div>`).join('')}</dl>
 </section>`;
 }
 const pageTabs = () => `<nav class="ppt" aria-label="Player sections"><div class="ppts" role="tablist">${PTABS.map(([k, l]) => `<button type="button" role="tab" data-ptab="${k}" aria-selected="${PG.tab === k}" class="${PG.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${exportBar()}</nav>`;
@@ -1932,9 +1979,9 @@ function shotCard(d, big = false) {
     return pcard('Shot Chart', seasonLbl(d), `<p class="mute">${d.season === d.cur ? 'Shot locations fill in as games are read from the NBA play-by-play (on file from 2026-27).' : 'Shot locations are on file from the 2026-27 season only.'}</p><div class="ppmini">${[['FG%', shareOf(S.fgm, S.fga), `${S.fgm}-${S.fga}`], ['3P%', shareOf(S.tpm, S.tpa), `${S.tpm}-${S.tpa}`], ['FT%', shareOf(S.ftm, S.fta), `${S.ftm}-${S.fta}`]].map(([l, v, s]) => `<div><small>${l}</small><b class="num">${pp1(v)}</b><small class="num">${s}</small></div>`).join('')}</div>`, { cls: big ? 'ppshot big' : 'ppshot' });
   }
   const made = list.filter((s) => s[2]).length, z = zoneRows(list);
-  const dots = list.filter(([, y]) => y <= 422).map(([x, y, m, t]) => { const tt = `<title>${m ? 'Made' : 'Missed'} ${t ? '3' : '2'} · ${ftIn(Math.hypot(x, y))} from the rim</title>`; return m ? `<circle class="mk" cx="${x}" cy="${y}" r="5">${tt}</circle>` : `<path class="ms" d="M${x - 4} ${y - 4}l8 8m0-8l-8 8">${tt}</path>`; }).join('');
+  const dots = list.filter(([, y]) => y <= 422).map(([x, y, m, t]) => { const tt = tipText(`${m ? 'Made' : 'Missed'} ${t ? '3' : '2'} · ${ftIn(Math.hypot(x, y))} from the rim`); return m ? `<circle class="mk" cx="${x}" cy="${y}" r="5"${tt}></circle>` : `<path class="ms" d="M${x - 4} ${y - 4}l8 8m0-8l-8 8"${tt}></path>`; }).join('');
   const legend = `<span class="pplg"><i class="mk"></i>Made (${pp1(shareOf(made, list.length))})</span><span class="pplg"><i class="ms">×</i>Missed (${pp1(shareOf(list.length - made, list.length))})</span>`;
-  const rows = ZONES.map(([k, l]) => { const [m, a] = z[k], v = shareOf(m, a); return `<tr><td>${l}</td><td class="num mute">${m}-${a}</td><td class="num" title="${m} of ${a} made">${pp1(v)}</td><td class="ppzb"><span style="width:${v == null ? 0 : Math.min(100, v)}%"></span></td></tr>`; }).join('');
+  const rows = ZONES.map(([k, l]) => { const [m, a] = z[k], v = shareOf(m, a); return `<tr${tipText(`${l}: ${ZONE_TIP[k]} ${m} of ${a} made.`)}><td>${l}</td><td class="num mute">${m}-${a}</td><td class="num">${pp1(v)}</td><td class="ppzb"><span style="width:${v == null ? 0 : Math.min(100, v)}%"></span></td></tr>`; }).join('');
   return pcard('Shot Chart', `${seasonLbl(d)} · ${list.length} shots${PG.shots === 'l10' ? ', last 10 games' : ''}`, `<div class="ppsc"><div class="ppcourt"><svg viewBox="-316 -100 590 524" role="img" aria-label="Shot chart: ${made} made and ${list.length - made} missed field goals">${COURT}${RULER}${dots}</svg><div class="pplgs">${legend}</div></div>
     <div class="ppzone"><table><caption>Shooting by area</caption><tbody>${rows}<tr class="tot"><td>Total FG%</td><td class="num mute">${made}-${list.length}</td><td class="num">${pp1(shareOf(made, list.length))}</td><td></td></tr></tbody></table></div></div>`, { cls: big ? 'ppshot big' : 'ppshot', ctl });
 }
@@ -1948,9 +1995,9 @@ function shootProfCard(d) {
   let mix = '';
   if (list?.length) {
     const z = zoneRows(list);
-    mix = `<h4 class="pph4">Shot mix${PG.shots === 'l10' ? ', last 10 games' : ''}</h4><div class="ppbars">${ZONES.map(([k, l]) => { const [m, a] = z[k], sh = Math.round(shareOf(a, list.length) ?? 0); return `<div class="ppbar"><span>${l}</span><span class="ppbt"><span style="width:${sh}%"></span></span><b class="num">${sh}%</b></div><p class="ppbsub mute">${a} attempts · ${pp1(shareOf(m, a))} FG</p>`; }).join('')}</div>`;
+    mix = `<h4 class="pph4">Shot mix${PG.shots === 'l10' ? ', last 10 games' : ''}</h4><div class="ppbars">${ZONES.map(([k, l]) => { const [m, a] = z[k], sh = Math.round(shareOf(a, list.length) ?? 0); return `<div class="ppbar"${tipText(`${l}: ${ZONE_TIP[k]} ${sh}% of his shots.`)}><span>${l}</span><span class="ppbt"><span style="width:${sh}%"></span></span><b class="num">${sh}%</b></div><p class="ppbsub mute">${a} attempts · ${pp1(shareOf(m, a))} FG</p>`; }).join('')}</div>`;
   }
-  return pcard('Shooting Profile', `${seasonLbl(d)} · per-game shooting and shot mix`, `<div class="ppmini six">${tiles.map(([l, v, sub]) => `<div><small>${l}</small><b class="num">${pp1(v)}</b><small>${sub}</small></div>`).join('')}</div>${mix}`);
+  return pcard('Shooting Profile', `${seasonLbl(d)} · per-game shooting and shot mix`, `<div class="ppmini six">${tiles.map(([l, v, sub]) => `<div${abbr(l)}><small>${l}</small><b class="num">${pp1(v)}</b><small>${sub}</small></div>`).join('')}</div>${mix}`);
 }
 
 // Percentiles against the players the rankings count (5+ games, 15+ MPG),
@@ -1967,12 +2014,12 @@ const PCT_M = [
 const pctPool = (x) => R.filter((z) => z.n.eligible && z.wins.Season?.gp && (PG.pctl === 'all' || !x.bm?.group || z.bm?.group === x.bm.group));
 // Share of the pool this value beats (lower: true when a smaller number is better).
 const pctile = (pool, f, v, lower = false) => { if (v == null || !Number.isFinite(v) || !pool.length) return null; const vs = pool.map(f).filter((q) => q != null && Number.isFinite(q)); return vs.length ? Math.min(99, Math.round((100 * vs.filter((q) => (lower ? q > v : q < v)).length) / vs.length)) : null; };
-const pbar = (l, p, extra = '') => `<div class="ppbar"><span>${l}</span><span class="ppbt"><span style="width:${p ?? 0}%"></span></span><b class="num">${p == null ? '–' : ord(p)}</b>${extra}</div>`;
+const pbar = (l, p, extra = '', t = '') => `<div class="ppbar"${t}><span>${l}</span><span class="ppbt"><span style="width:${p ?? 0}%"></span></span><b class="num">${p == null ? '–' : ord(p)}</b>${extra}</div>`;
 function ppctCard(x, d) {
   const g = GROUP[x.bm?.group], ctl = g ? pseg('pctl', PG.pctl, [['all', 'All NBA'], ['pos', `${g[0].toUpperCase()}${g.slice(1)}`]], 'Compare with') : '';
   if (!isCur(d)) return pcard('Percentile Rankings', `${seasonLbl(d)}`, `<p class="mute">Percentiles compare this season's ranked players. Pick ${esc(B.season)} in the season menu to see them.</p>`);
   const pool = pctPool(x);
-  return pcard('Percentile Rankings', `Among ${pool.length} ranked ${PG.pctl === 'all' ? 'NBA players' : g} (${esc(B.season)}, 5+ games, 15+ MPG)`, `<div class="ppbars">${PCT_M.map(([l, f]) => pbar(l, pctile(pool, f, f(x)))).join('')}</div>`, { ctl });
+  return pcard('Percentile Rankings', `Among ${pool.length} ranked ${PG.pctl === 'all' ? 'NBA players' : g} (${esc(B.season)}, 5+ games, 15+ MPG)`, `<div class="ppbars">${PCT_M.map(([l, f]) => { const p = pctile(pool, f, f(x)); return pbar(l, p, '', p == null ? '' : tipText(`${l}: better than ${p}% of the ${pool.length} players compared.`)); }).join('')}</div>`, { ctl });
 }
 // Season summary: per-game numbers and shooting, plus a fantasy line.
 function sumCard(x, d) {
@@ -1981,7 +2028,7 @@ function sumCard(x, d) {
   const T = [['PPG', pf1(perG(S, 'pts'))], ['RPG', pf1(perG(S, 'reb'))], ['APG', pf1(perG(S, 'ast'))], ['MPG', pf1(perG(S, 'min'))], ['SPG', pf1(perG(S, 'stl'))], ['BPG', pf1(perG(S, 'blk'))], ['TOV', pf1(perG(S, 'tov'))], ['3PM', pf1(perG(S, 'tpm'))], ['FG%', pp1(shareOf(S?.fgm, S?.fga))], ['3P%', pp1(shareOf(S?.tpm, S?.tpa))], ['FT%', pp1(shareOf(S?.ftm, S?.fta))], ['TS%', pp1(tsOf(S))]];
   const foot = isCur(d) ? [`FP/G <b class="num">${pf1(fpS)}</b>`, `Rank <b class="num">${x.n.eligible ? '#' + x.nRank : '–'}</b>`, `Value <b class="num">${f1(x.n.value)}</b>`, a ? `Played <b class="num">${a[1]} of ${a[0]}</b>` : '', x.av ? `${riskChip(x)}` : ''] : [`FP/G <b class="num">${pf1(fpS)}</b>`, `${S?.gp ?? 0} games`];
   const last = gs?.length ? ` (through ${dlabel(gs.at(-1).date)})` : '';
-  return pcard('Season Summary', `${seasonLbl(d)}${last}`, `<div class="ppsum">${T.map(([l, v]) => `<div><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div><p class="ppfoot">${foot.filter(Boolean).join('<span aria-hidden="true">·</span>')}</p>`);
+  return pcard('Season Summary', `${seasonLbl(d)}${last}`, `<div class="ppsum">${T.map(([l, v]) => `<div${abbr(l)}><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div><p class="ppfoot">${foot.filter(Boolean).join('<span aria-hidden="true">·</span>')}</p>`);
 }
 // Recent games: the last 6 on the log (newest first), with the result.
 function recentCard(d) {
@@ -1990,7 +2037,7 @@ function recentCard(d) {
   const row = (g) => { const o = `<span class="ppopp">${g.home ? 'vs' : '@'} ${logo(g.oppId, 18)}${esc(g.opp)}${g.type !== 'regular' ? ` <span class="bd role">${g.type === 'playoffs' ? 'Playoffs' : 'Play-in'}</span>` : ''}</span>`;
     return g.dnp ? `<tr class="dnp"><td>${dlabel(g.date)}</td><td>${o}</td><td>${resultTxt(g)}</td><td colspan="11">Did not play</td></tr>`
       : `<tr><td>${dlabel(g.date)}</td><td>${o}</td><td>${resultTxt(g)}</td><td class="num">${Math.round(g.minutes)}</td><td class="num">${g.pts}</td><td class="num">${g.reb}</td><td class="num">${g.ast}</td><td class="num">${g.stl}</td><td class="num">${g.blk}</td><td class="num">${g.fgm}-${g.fga}</td><td class="num">${g.tpm}-${g.tpa}</td><td class="num">${g.ftm}-${g.fta}</td><td class="num">${pp1(tsOf(lineSums([g])))}</td><td class="num"><b>${fmt(lineFP(g, prof))}</b></td></tr>`; };
-  return pcard('Recent Games', `Last ${gs.length} on the log · ${esc(scoreName())} scoring`, gs.length ? `<div class="pptw"><table class="gl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th class="num">MIN</th><th class="num">PTS</th><th class="num">REB</th><th class="num">AST</th><th class="num">STL</th><th class="num">BLK</th><th class="num">FG</th><th class="num">3P</th><th class="num">FT</th><th class="num">TS%</th><th class="num">FP</th></tr></thead><tbody>${gs.map(row).join('')}</tbody></table></div>` : '<p class="mute">No games this season.</p>', { ctl: `<button type="button" class="lnk" data-ptab="log">Full game log</button>` });
+  return pcard('Recent Games', `Last ${gs.length} on the log · ${esc(scoreName())} scoring`, gs.length ? `<div class="pptw"><table class="gl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th>${['MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'FG', '3P', 'FT', 'TS%', 'FP'].map((h) => `<th class="num"${abbrG(h)}>${h}</th>`).join('')}</tr></thead><tbody>${gs.map(row).join('')}</tbody></table></div>` : '<p class="mute">No games this season.</p>', { ctl: `<button type="button" class="lnk" data-ptab="log">Full game log</button>` });
 }
 // Advanced metrics: efficiency and role figures from the box scores, with
 // percentiles (current season). USG% and AST% need team totals (the API).
@@ -2023,7 +2070,7 @@ function splitsCard(d) {
   if (!d) return pcard('Season Splits', '', wait(d), { cls: 'full', ctl });
   const head = ['GP', 'MIN', 'PPG', 'RPG', 'APG', 'SPG', 'BPG', 'FG%', '3P%', 'FT%', 'TS%', 'FP/G'];
   const body = splitRows(d).map(([l, gs, top]) => { const S = lineSums(gs); return `<tr class="${top ? 'ovr' : ''}"><td>${l}</td><td class="num">${S.gp}</td><td class="num">${pf1(perG(S, 'min'))}</td><td class="num">${pf1(perG(S, 'pts'))}</td><td class="num">${pf1(perG(S, 'reb'))}</td><td class="num">${pf1(perG(S, 'ast'))}</td><td class="num">${pf1(perG(S, 'stl'))}</td><td class="num">${pf1(perG(S, 'blk'))}</td><td class="num">${pp1(shareOf(S.fgm, S.fga))}</td><td class="num">${pp1(shareOf(S.tpm, S.tpa))}</td><td class="num">${pp1(shareOf(S.ftm, S.fta))}</td><td class="num">${pp1(tsOf(S))}</td><td class="num"><b>${gs.length ? f1(avg(gs, (g) => lineFP(g, prof))) : '–'}</b></td></tr>`; }).join('');
-  return pcard('Season Splits', `${seasonLbl(d)} averages · shown, not used in the rank`, `<div class="pptw"><table class="gl ppsp"><thead><tr><th>Split</th>${head.map((h) => `<th class="num">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`, { cls: 'full', ctl });
+  return pcard('Season Splits', `${seasonLbl(d)} averages · shown, not used in the rank`, `<div class="pptw"><table class="gl ppsp"><thead><tr><th>Split</th>${head.map((h) => `<th class="num"${abbr(h)}>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`, { cls: 'full', ctl });
 }
 // The older sections, folded into cards.
 const outlookCard = (x) => pcard('Fantasy Outlook', `Rank ${x.n.eligible ? '#' + x.nRank : '–'} · value ${f1(x.n.value)} · ${esc(scoreName())} scoring, ${esc(B.season)}`, `<h4 class="pph4">Why it moved</h4>${whyHTML(x)}<h4 class="pph4">Fantasy points by window</h4>${winGrid(x)}`);
