@@ -5,7 +5,7 @@ All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). 
 ## v1.7.1 (2026-12-08)
 
 ### Changed
-- **Rating card shows only the score and grade** (e.g. `52 D` on My team, `63 C+` on a mock draft). The sub-score bars, tier label, team risk block and takeaways around it are gone; the tooltip still explains how the score is made. The mock draft's status-bar chip is likewise just the score and grade. Per-player risk pills and dots, the Roster health table and the Saved drafts Rating and Injury risk columns are unchanged.
+- **Rating shows only the score and grade, as a tile in the summary row.** On My team (Weekly lineup) it sits beside Active starters, Projected points and Benched with a game as **Roster strength**: a ring filled to the 0–100 score with the score inside, and the letter grade beside it (green for A, white for B, amber for C, red for D/F). The mock draft Breakdown shows the same **Draft rating** tile as the first of its five summary tiles, and the status-bar chip is just the score and grade. The sub-score bars, tier label, team risk block and takeaways that used to surround it are gone; hovering the tile still explains the score. Per-player risk pills and dots, the Roster health table and the Saved drafts Rating and Injury risk columns are unchanged.
 
 ## v1.7.0 (2026-12-08)
 
