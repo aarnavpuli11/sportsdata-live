@@ -2,6 +2,25 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.4.2 (2026-12-07)
+
+### Changed
+- **Compare page redesign.** One header row (title, L3–Season pills, Copy summary / CSV / Snapshot with icons). A single hero banner replaces the two player cards: large headshots at the outer edges, jersey number and rank, the name on two lines, position and full team name, the player picker, and the team logo in full colour beside each player, mirrored so the VS badge sits centred with equal space on both sides. In the middle, a round VS badge over a "leads N of 7" pill the same size as the pickers (green when someone leads).
+- **Head-to-head (window)** card: the same seven rows, a "higher (winner) / lower" legend, and each row's gap from Player 1 in green (ahead) or red (behind).
+- Below it, a three-card grid (two, then one, on narrower screens):
+  - **Rolling fantasy point performance**: the chart now has a pill with each line's latest average at its end (on the Board too) and a legend with each player's window average.
+  - **Player profile** radar: six axes, each a percentile among this season's ranked players over the chosen window: Scoring (PPG), Rebounding (RPG), Playmaking (APG), Efficiency (TS%), Shooting (3PM per game) and Versatility (the average of his PTS, REB, AST, STL, BLK and 3PM percentiles). Hover a label for both numbers.
+  - **Efficiency breakdown**: eFG% and TS% over the window; USG%, AST% and REB% for the season (they need team totals), with green / red difference badges.
+- An all-time season on either side keeps working: whole seasons, the radar and efficiency cards side by side (no USG%, AST% or REB% for old seasons), then the points breakdown table.
+- Holds together at every window width and browser zoom: names scale to fit instead of being cut off, the team logo shrinks rather than covering text (hidden only on phones), photos never crop a face, and the two pickers stay level when one team name wraps.
+
+### Added
+- **REB% (rebound rate)** in the player detail data, from team and opponent box-score totals, next to USG% and AST%.
+
+### Checked (Dec 7)
+- Box scores are complete through Dec 6 (every finished game); the last ranking run was 5:23 PM MST.
+- USG%, AST% and REB% for Wembanyama and Jokić (36.9 / 27.8, 19.8 / 40.4, 20.9 / 17.2) match an independent query over the box scores; eFG% and TS% over L5, L14 and Season match the last-N-games box scores; all twelve L5 radar percentiles match an independent query; the chart pills, legend and head-to-head fantasy points agree in every window.
+
 ## v1.4.1 (2026-12-07)
 
 ### Added
