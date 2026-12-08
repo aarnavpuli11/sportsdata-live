@@ -2,6 +2,11 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.7.3 (2026-12-08)
+
+### Fixed
+- **Pages fill the screen at any zoom.** The main column stopped at 1600px (1840px with the sidebar collapsed), so on wide screens or when zoomed out (e.g. 67%) a blank strip showed on the right. The column now always fills the space beside the sidebar. Checked on My team, Board, Rankings, Mock draft, All-time, Durability, Trends and News at widths up to 3840px, with no sideways scrolling.
+
 ## v1.7.2 (2026-12-08)
 
 ### Fixed

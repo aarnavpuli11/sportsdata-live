@@ -66,7 +66,7 @@ a{color:var(--blue-ink);text-underline-offset:2px}
 .burger{display:grid;place-items:center;flex:none;background:none;border:1px solid transparent;width:36px;height:36px;margin-left:-8px;cursor:pointer;color:var(--sec);border-radius:6px;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .burger:hover{background:var(--card);border-color:var(--line);color:var(--ink)}
 /* collapsed navigation (wide screens): the content takes the full width */
-@media(min-width:1001px){.navc main{max-width:1840px}}  /* the rest of the collapsed state: v1.1.1 block at the end */
+/* main fills the whole column at any width or zoom (v1.7.3: the old 1600px / 1840px caps left blank space at low zoom) */
 .shell{display:grid;grid-template-columns:240px minmax(0,1fr)}
 /* sidebar HUD: labelled groups on top, utility rail pinned to the bottom */
 .side{background:var(--bg);border-right:1px solid var(--line);padding:12px;position:sticky;top:56px;height:calc(100vh - 56px);height:calc(100dvh - 56px);overflow:hidden;display:flex;flex-direction:column}
@@ -107,7 +107,7 @@ a{color:var(--blue-ink);text-underline-offset:2px}
 @media(max-width:620px){.sync span{display:none}.sync{padding:0 9px}}
 .sync{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-color:var(--glass-line);box-shadow:inset 0 1px 0 var(--spec)}
 #view.enter{animation:fade .16s var(--ease)}
-main{padding:24px 32px 0;min-height:calc(100vh - 56px);max-width:1600px;width:100%}
+main{padding:24px 32px 0;min-height:calc(100vh - 56px);width:100%;min-width:0}
 @media(max-width:1000px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:fixed;left:0;top:0;bottom:0;height:100%;height:100dvh;width:256px;z-index:30;transform:translateX(-100%);transition:transform var(--mid) var(--ease),box-shadow var(--mid) var(--ease);will-change:transform}.side.on{transform:none;box-shadow:var(--shadow-lg)}.burger{display:grid;place-items:center}.srch{width:auto;flex:1}main{padding:20px 16px 0}.top{padding:0 16px}}
 
 /* ---------- page parts ---------- */
