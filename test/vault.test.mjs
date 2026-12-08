@@ -17,8 +17,9 @@ test('Tracked-Sources note -> source tiers', () => {
 test('the migration seed matches the vault note today', async () => {
   const mig = await readFile(new URL('../supabase/migrations/20261209000000_news.sql', import.meta.url), 'utf8');
   const seeded = [...mig.matchAll(/\('(\w+)', ([123])\)/g)].map(([, h, t]) => `${h}:${t}`).sort();
-  const vault = await readFile("C:/Users/Aarnav Puli/Desktop/aarnav's vault/01-Projects/Fantasy-Basketball/Tracked-Sources.md", 'utf8').catch(() => null);
-  if (vault == null) return; // vault not on this machine
+  const dir = process.env.STATLINE_VAULT;
+  const vault = dir ? await readFile(`${dir}/01-Projects/Fantasy-Basketball/Tracked-Sources.md`, 'utf8').catch(() => null) : null;
+  if (vault == null) return; // vault not on this machine (set STATLINE_VAULT to check it)
   assert.deepEqual(parseSourcesDoc(vault).map((s) => `${s.label}:${s.tier}`).sort(), seeded);
 });
 

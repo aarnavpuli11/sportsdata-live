@@ -98,9 +98,9 @@ How statuses are decided (`resolveStatus`):
 - `Players/<Name>.md`: create a note named after any player (e.g. `Players/Nikola Jokić.md`); the script keeps rank, status, FP/G windows and tags current between `<!-- fbb:start -->` and `<!-- fbb:end -->`. Your own text around that block is left alone. (Stars on the site live only in your browser, so the vault uses its own list.)
 - Setup, once the site is deployed:
   ```
-  powershell -ExecutionPolicy Bypass -File scripts\install-vault-sync.ps1 -Url https://sportsdata-live.vercel.app
+  powershell -ExecutionPolicy Bypass -File scripts\install-vault-sync.ps1 -Url https://sportsdata-live.vercel.app -Vault "<your vault folder>"
   ```
-  It saves the site address and a new sync token in your Windows user environment variables, schedules the task hourly, and prints the token: add it to Vercel as `SYNC_TOKEN`. Log: `data/vault-sync.log`. Try it first with `npm run vault-sync -- --dry-run`.
+  It saves the site address, the vault folder (`STATLINE_VAULT`) and a new sync token in your Windows user environment variables, schedules the task hourly, and prints the token: add it to Vercel as `SYNC_TOKEN`. Log: `data/vault-sync.log`. Try it first with `npm run vault-sync -- --dry-run`.
 
 ## Security and legal (build step 8)
 - **Audit, Dec 7, 2026:** penetration test plus a responsive/zoom audit at 7 screen sizes and 6 zoom levels; results and fixes in [docs/SECURITY-AUDIT.md](SECURITY-AUDIT.md). Re-run: `npm test`, then `scripts/audit/` (fuzz, XSS, layout) against `npx next start -p 3100`.
@@ -146,7 +146,7 @@ Existing dev databases pick up the migration on the next `npm run dev:db`; run `
 | `app/globals.css` | Dark (default) and light token sets; glass recipe (translucent fill, backdrop blur, 1px hairline + top specular edge) on the drawer, dropdown menus, quick search, shortcuts dialog, tooltips, chart readouts and the header status badge; 150–200 ms transform/opacity motion, off under `prefers-reduced-motion`. Chart SVGs keep their attribute colours and CSS remaps them per theme. |
 | `lib/et.mjs` | Two kinds of time. League dates (slates, game dates, back-to-backs, the lock-in week) stay on the NBA's Eastern calendar. Every time of day shown (tip-offs, "updated", "reported", "ran") prints in the visitor's own zone with its label, e.g. "Today 5:00 PM MST" (`localClock`, `localStamp`, `localGameWhen`). Countdowns are instant-to-instant. Tests pin explicit zones, so they pass on any machine. |
 | `app/LocalTime.jsx` | Admin page timestamps: rendered in Eastern on the server, switched to the viewer's zone in the browser. `scripts/vault-sync.mjs` writes times in the laptop's own zone. |
-| `lib/contact.mjs` + `#contact` | Contact page: email and phone with copy buttons, and a composer that opens the visitor's own mail app (`mailto:`); nothing is sent to or stored by the site. `/contact` redirects to `/#contact`. Works even when the rankings fail to load. |
+| `lib/contact.mjs` + `#contact` | Contact page: email with a copy button, and a composer that opens the visitor's own mail app (`mailto:`); nothing is sent to or stored by the site. `/contact` redirects to `/#contact`. Works even when the rankings fail to load. |
 
 Shortcuts added: `t` switches theme, `g e` opens Contact.
 

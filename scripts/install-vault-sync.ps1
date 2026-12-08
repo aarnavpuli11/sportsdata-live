@@ -1,15 +1,16 @@
 # Sets up the hourly Obsidian vault sync (build step 7) for the current
 # Windows user. Run once from the project folder in PowerShell:
-#   powershell -ExecutionPolicy Bypass -File scripts\install-vault-sync.ps1 -Url https://sportsdata-live.vercel.app
+#   powershell -ExecutionPolicy Bypass -File scripts\install-vault-sync.ps1 -Url https://sportsdata-live.vercel.app -Vault "<your vault folder>"
 # Without -Token it makes a new random sync token and prints it: paste that
 # into Vercel as SYNC_TOKEN (Project -> Settings -> Environment Variables).
 # Remove later with:  Unregister-ScheduledTask -TaskName "StatLine vault sync"
 param(
   [Parameter(Mandatory = $true)][string]$Url,
   [string]$Token,
-  [string]$Vault = (Join-Path $env:USERPROFILE "Desktop\aarnav's vault")
+  [string]$Vault = $env:STATLINE_VAULT
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Vault) { throw 'Pass -Vault with your Obsidian vault folder.' }
 $project = Split-Path -Parent $PSScriptRoot
 $node = (Get-Command node).Source
 if (-not (Test-Path (Join-Path $Vault '01-Projects\Fantasy-Basketball'))) { throw "Vault project folder not found under $Vault" }

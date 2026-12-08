@@ -11,11 +11,10 @@
 // Settings (Windows user environment variables):
 //   STATLINE_URL         the site, e.g. https://sportsdata-live.vercel.app
 //   STATLINE_SYNC_TOKEN  same value as SYNC_TOKEN on Vercel (two-way notes)
-//   STATLINE_VAULT       vault folder (default: Desktop\aarnav's vault)
+//   STATLINE_VAULT       your Obsidian vault folder (required, or pass --vault)
 //   node scripts/vault-sync.mjs [--dry-run] [--vault <dir>] [--now-notes]
 import { readFile, writeFile, readdir, stat, mkdir, appendFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
-import { homedir } from 'node:os';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { SYNCED_DOCS, decide, hash, norm, logConflict, replaceBlock, rankBoard, snapshotNote, digestNote, playerBlock } from '../lib/vault.mjs';
@@ -26,7 +25,8 @@ import { localStamp } from '../lib/et.mjs';   // this laptop's time zone
 const { values: o } = parseArgs({ options: { 'dry-run': { type: 'boolean' }, vault: { type: 'string' }, 'now-notes': { type: 'boolean' }, state: { type: 'string' } } });
 const SITE = (process.env.STATLINE_URL || 'http://localhost:3000').replace(/\/$/, '');
 const TOKEN = process.env.STATLINE_SYNC_TOKEN;
-const VAULT = resolve(o.vault || process.env.STATLINE_VAULT || join(homedir(), 'Desktop', "aarnav's vault"));
+if (!o.vault && !process.env.STATLINE_VAULT) { console.error('Set STATLINE_VAULT to your Obsidian vault folder, or pass --vault <dir>.'); process.exit(1); }
+const VAULT = resolve(o.vault || process.env.STATLINE_VAULT);
 const DIR = join(VAULT, '01-Projects', 'Fantasy-Basketball');
 const DATA = fileURLToPath(new URL('../data/', import.meta.url));
 const STATE = o.state || join(DATA, 'vault-sync-state.json');
