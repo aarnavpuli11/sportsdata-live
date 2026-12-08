@@ -903,7 +903,9 @@ svg [fill="#71717a"]{fill:var(--chartB)}
 .lnw li:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .lnw .avw{border-radius:10px}
 .lnw li>div{display:grid;gap:1px;min-width:0}
-.lnw b{display:flex;align-items:center;gap:6px;font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden}
+.lnw b{display:flex;align-items:center;gap:6px;font-weight:500;font-size:13px;white-space:nowrap;min-width:0}
+.lnw .lnn{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lnw b .cf{flex:none}
 .lnw span{font-size:13px;color:var(--sec);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .lnw small{font:11px var(--mono);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* entrance: tiles and widgets rise one after another */
@@ -1322,7 +1324,8 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
 .stt td{padding:6px 8px}
 .lgtn{display:inline-block;max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .lgst .lgtn{max-width:24ch}
-.lgperf{width:100%;height:150px;flex:1;overflow:visible}
+.lgperf{width:100%;height:150px;flex:1 0 150px;min-height:150px}
+.lgperf svg{overflow:visible}
 .lgperf polyline{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .lgperf polyline.me{stroke:var(--chartA)}.lgperf polyline.avg{stroke:var(--chartB);stroke-dasharray:4 4}
 .lgperf circle.me{fill:var(--chartA)}.lgperf circle.avg{fill:var(--chartB)}
@@ -1919,3 +1922,32 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
 @media(max-width:1180px){.nru,.nrside{grid-column:1/-1}.nrs{grid-template-columns:1fr}.nrc{min-height:168px;grid-template-columns:150px minmax(0,1fr)}}
 @media(max-width:620px){.nrst{flex-wrap:wrap;gap:4px 8px}.nrst small{white-space:normal}.nrsrch{flex:1}.nrsrch input{width:100%}.nrc{grid-template-columns:110px minmax(0,1fr)}.nri h3{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.nrph img{transition:none}.nrc:hover .nrph img{transform:none}}
+/* League activity (#activity) and the Board card that opens it */
+.wact.actgo{cursor:pointer}
+.wact.actgo:hover{border-color:var(--edge)}
+.actq{width:200px;max-width:100%}
+.actnote{margin:0 0 12px}
+.actc{padding:6px 20px 14px}
+.actd{font-size:12px;font-weight:600;color:var(--mute);margin:16px 0 4px;letter-spacing:0}
+.actl{list-style:none;margin:0;padding:0}
+.actm{display:grid;grid-template-columns:minmax(140px,240px) minmax(0,1fr);gap:6px 20px;padding:10px 0;border-top:1px solid var(--line)}
+.actd+.actl .actm:first-child{border-top:0}
+.acth{display:grid;align-content:start;min-width:0}
+.acth b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.acth small{font:11px var(--mono);color:var(--faint)}
+.actm ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.actm ul li{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px}
+.actm ul li b,.actm ul li .lnk{margin:0;display:inline;text-align:left;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actm ul li span{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actm i{flex:none;width:22px;height:22px;border-radius:999px;display:grid;place-items:center;font:600 12px var(--mono);font-style:normal;border:1px solid var(--edge);background:var(--tile);color:var(--sec)}
+.actm i.add{color:var(--up)}.actm i.drop{color:var(--q)}
+@media (max-width:700px){.actm{grid-template-columns:1fr}.actc{padding:4px 14px 12px}}
+/* Board standings: fixed columns so Record and Pts always fit inside the card
+   (any zoom, any card width); long team names get an ellipsis instead. */
+.wst .stt{table-layout:fixed;width:100%}
+.wst .stt th:nth-child(1),.wst .stt td:nth-child(1){width:2.4em;padding-right:0}
+.wst .stt th:nth-child(3),.wst .stt td:nth-child(3){width:4.6em}
+.wst .stt th:nth-child(4),.wst .stt td:nth-child(4){width:5.6em}
+.wst .stt td:nth-child(2){overflow:hidden}
+.wst .lgtn{display:block;max-width:100%}
+.wst .stt th,.wst .stt td{padding-left:6px;padding-right:6px}

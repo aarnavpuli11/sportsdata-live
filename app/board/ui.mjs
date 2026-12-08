@@ -1137,6 +1137,7 @@ const lgState = (V) => (!V ? 'none' : V.d.state === 'ok' ? 'ok' : V.d.state);
 // Widget bodies for the Board.
 function perfChart(V) {
   const weeks = [...new Set(V.lg.schedule.filter((m) => m.week < (V.lg.week ?? Infinity) && m.pa != null).map((m) => m.week))].sort((a, b) => a - b).slice(-10);
+  PERF = null;
   if (!weeks.length || !V.me) return '<p class="mute nol1">No finished weeks yet.</p>';
   const mine = [], avg = [];
   for (const w of weeks) {
@@ -1145,11 +1146,35 @@ function perfChart(V) {
     for (const m of ms) { if (m.pa != null) pts.push(m.pa); if (m.b != null && m.pb != null) pts.push(m.pb); if (String(m.a) === String(V.me.id)) me = m.pa; if (String(m.b) === String(V.me.id)) me = m.pb; }
     mine.push(me); avg.push(pts.length ? pts.reduce((a, b) => a + b, 0) / pts.length : null);
   }
-  const all = [...mine, ...avg].filter((v) => v != null), lo = Math.min(...all) * 0.95, hi = Math.max(...all) * 1.02 || 1;
-  const W = 600, H = 150, x = (i) => (weeks.length === 1 ? W / 2 : 8 + (i * (W - 16)) / (weeks.length - 1)), y = (v) => H - 8 - ((v - lo) / (hi - lo || 1)) * (H - 16);
-  const line = (a, cls) => { const p = a.map((v, i) => (v == null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean); return p.length ? `<polyline class="${cls}" points="${p.join(' ')}"/>${p.map((q) => `<circle class="${cls}" cx="${q.split(',')[0]}" cy="${q.split(',')[1]}" r="3"/>`).join('')}` : ''; };
+  PERF = { weeks, mine, avg };
   const label = weeks.map((w, i) => `Week ${w}: ${mine[i] == null ? 'bye' : f1(mine[i])} vs league average ${avg[i] == null ? '–' : f1(avg[i])}`).join('; ');
-  return `<svg class="lgperf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">${line(avg, 'avg')}${line(mine, 'me')}</svg><div class="pfx" aria-hidden="true">${weeks.map((w) => `<span>W${w}</span>`).join('')}</div>`;
+  return `<div class="fig lgperf" id="lgperf" role="img" aria-label="${esc(label)}"></div><div class="pfx" aria-hidden="true">${weeks.map((w) => `<span>W${w}</span>`).join('')}</div>`;
+}
+// The Team Performance chart, drawn in pixels once it is on the page (and again
+// when its card changes size) so the crosshair readout can sit on each week.
+let PERF = null;
+function drawPerf() {
+  const el = $('#lgperf'); if (!el || !PERF) return;
+  const { weeks, mine, avg } = PERF;
+  const draw = () => {
+    const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
+    const all = [...mine, ...avg].filter((v) => v != null), lo = Math.min(...all) * 0.95, hi = Math.max(...all) * 1.02 || 1;
+    const pad = 8, x = (i) => (weeks.length === 1 ? W / 2 : pad + (i * (W - 2 * pad)) / (weeks.length - 1)), y = (v) => H - pad - ((v - lo) / (hi - lo || 1)) * (H - 2 * pad);
+    const line = (arr, cls) => { const p = arr.map((v, i) => (v == null ? null : [x(i), y(v)])).filter(Boolean); return p.length ? `<polyline class="${cls}" points="${p.map((q) => q.map((n) => n.toFixed(1)).join(',')).join(' ')}"/>${p.map((q) => `<circle class="${cls}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3"/>`).join('')}` : ''; };
+    el.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${line(avg, 'avg')}${line(mine, 'me')}</svg>`;
+    const css = getComputedStyle(el), cA = css.getPropertyValue('--chartA').trim(), cB = css.getPropertyValue('--chartB').trim();
+    crosshair(el, weeks.map((w, i) => {
+      const d = mine[i] != null && avg[i] != null ? mine[i] - avg[i] : null;
+      return {
+        x: x(i),
+        dots: [...(avg[i] != null ? [{ y: y(avg[i]), c: cB }] : []), ...(mine[i] != null ? [{ y: y(mine[i]), c: cA }] : [])],
+        html: `<header>Week ${w}</header><div><i style="background:${cA}"></i>My team <b>${mine[i] == null ? 'bye' : f1(mine[i])}</b></div><div><i style="background:${cB}"></i>League avg <b>${avg[i] == null ? '–' : f1(avg[i])}</b></div>${d == null ? '' : `<div><small class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : '−'}${f1(Math.abs(d))} vs avg</small></div>`}`,
+      };
+    }), 0, 0);
+  };
+  draw();
+  let w0 = el.clientWidth;
+  obs(el, () => { if (el.clientWidth !== w0) { w0 = el.clientWidth; draw(); } });
 }
 function matchupBody(V) {
   const me = V.me, c = me ? V.proj?.current?.find((z) => String(z.a) === String(me.id) || String(z.b) === String(me.id)) : null;
@@ -1173,6 +1198,78 @@ function activityBody(V) {
   const list = V.lg.activity.slice(0, 5);
   if (!list.length) return '<p class="mute nol1">No recent adds, drops or trades.</p>';
   return `<ul class="lga">${list.map((a) => { const nm = a.name ?? 'Unknown player', team = V.team(a.team)?.name ?? 'a team'; return `<li><i class="${a.kind}" aria-hidden="true">${ACT_ICON[a.kind]}</i><div>${a.pid && PL.has(a.pid) ? `<button type="button" class="lnk" data-open="${a.pid}">${esc(nm)}</button>` : `<b>${esc(nm)}</b>`}<span>${ACT_L[a.kind]} ${a.kind === 'trade' ? '' : 'by '}${esc(team)}</span></div><small>${a.at ? ago(a.at) : ''}</small></li>`; }).join('')}</ul>`;
+}
+
+// ---------- League activity page (#activity) ----------
+// Every add, drop and trade in the active league this season. The league load
+// carries only the last week or two; the whole season comes from
+// /api/league?…&history=1 when this page opens (once per league per visit).
+// Until it arrives the page shows what the league load already has.
+const ACTH = new Map();   // league key -> { state: 'loading'|'ok'|'err', list?, err? }
+const AF = { kind: '', team: '', q: '' };
+function loadHistory(l) {
+  const k = lgKey(l), have = ACTH.get(k);
+  if (have && have.state !== 'err') return;
+  ACTH.set(k, { state: 'loading' });
+  lgFetch({ src: l.src, id: l.id, history: '1' })
+    .then((d) => ACTH.set(k, { state: 'ok', list: d.activity }))
+    .catch((e) => ACTH.set(k, { state: 'err', err: e.message }))
+    .finally(() => { if (location.hash === '#activity' && lgActive === k) route(true); });
+}
+// Items of one transaction together (a waiver claim is an add and a drop; a
+// trade is several players). Without a transaction id: same time + team.
+function groupMoves(list) {
+  const out = [], by = new Map();
+  for (const a of list) {
+    const k = a.tx ?? `${a.at}|${a.kind === 'trade' ? 'trade' : a.team}`;
+    let g = by.get(k);
+    if (!g) { g = { at: a.at, items: [] }; by.set(k, g); out.push(g); }
+    g.items.push(a);
+  }
+  return out;
+}
+function leagueActivity() {
+  const V = leagueView(), st = lgState(V);
+  const head = (sub) => `<div class="ph"><div><h1>League activity</h1><p>${sub}</p></div><div class="row"><a class="btn sm" href="#dashboard">← Board</a></div></div>`;
+  if (st !== 'ok') {
+    view.innerHTML = `${head('Every add, drop and trade in your league this season.')}<div class="card">${st === 'none' ? nol('Connect a Sleeper or public ESPN league to see its adds, drops and trades.') : st === 'loading' ? '<p class="mute nol1">Loading your league…</p>' : `<div class="nol">${dic('link', 20)}<b>League did not load</b><span>${esc(V.d.err)}</span>${lgOpenBtn('Open leagues')}</div>`}</div>`;
+    return;
+  }
+  const l = V.l; loadHistory(l);
+  const h = ACTH.get(lgKey(l)), full = h?.state === 'ok' && h.list != null;
+  const src = full ? h.list : V.lg.activity;
+  const tname = (id) => V.team(id)?.name ?? 'a team';
+  if (AF.team && !V.team(AF.team)) AF.team = '';
+  const q = AF.q.trim().toLowerCase();
+  const moves = groupMoves(src ?? []).map((g) => ({ ...g, items: g.items.filter((a) => (!AF.kind || a.kind === AF.kind) && (!q || (a.name ?? '').toLowerCase().includes(q))) }))
+    .filter((g) => g.items.length && (!AF.team || g.items.some((a) => String(a.team) === AF.team || String(a.from) === AF.team)));
+  const count = (k) => groupMoves(src ?? []).filter((g) => g.items.some((a) => a.kind === k)).length;
+  const note = h?.state === 'loading' ? `<p class="mute actnote" role="status">Loading the whole season from ${SRC_NAME[l.src]}… showing the latest moves meanwhile.</p>`
+    : h?.state === 'err' ? `<p class="lgerr actnote">Could not load the whole season (${esc(h.err)}). Showing the latest moves. <button type="button" class="lnk" id="actretry">Try again</button></p>` : '';
+  const pl = (a) => (a.pid && PL.has(a.pid) ? `<button type="button" class="lnk" data-open="${a.pid}">${esc(a.name ?? 'Unknown player')}</button>` : `<b>${esc(a.name ?? 'Unknown player')}</b>`);
+  const move = (g) => {
+    const trade = g.items.some((a) => a.kind === 'trade'), kind = trade ? 'trade' : g.items.some((a) => a.kind === 'add') ? 'add' : 'drop';
+    const teams = trade ? [...new Set(g.items.flatMap((a) => [a.from, a.team]).filter((t) => t != null).map(String))] : [String(g.items[0].team)];
+    const who = trade ? teams.map((t) => esc(tname(t))).join(' ⇄ ') : esc(tname(teams[0]));
+    const lines = g.items.map((a) => `<li><i class="${a.kind}" aria-hidden="true">${ACT_ICON[a.kind]}</i>${pl(a)}<span>${a.kind === 'trade' ? `to ${esc(tname(a.team))}${a.from != null ? ` from ${esc(tname(a.from))}` : ''}` : a.kind === 'add' ? 'added' : 'dropped'}</span></li>`).join('');
+    return `<li class="actm ${kind}"><div class="acth"><b>${who}</b><small>${trade ? 'Trade' : kind === 'add' ? (g.items.some((a) => a.kind === 'drop') ? 'Add / drop' : 'Add') : 'Drop'}${g.at ? ` · ${localClock(g.at)}` : ''}</small></div><ul>${lines}</ul></li>`;
+  };
+  // One heading per calendar day, in the visitor's own zone.
+  const days = [];
+  for (const g of moves) { const d = g.at ? localDay(g.at) : ''; if (days.at(-1)?.d !== d) days.push({ d, at: g.at, list: [] }); days.at(-1).list.push(g); }
+  const dayLbl = (x) => { if (!x.d) return 'Date unknown'; const today = localDay(); return x.d === today ? 'Today' : x.d === addDays(today, -1) ? 'Yesterday' : new Date(x.at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
+  const topts = [{ v: '', text: 'All teams' }, ...V.table.map((t) => ({ v: String(t.id), text: t.name + (t.owner ? ` ${t.owner}` : ''), html: `<span class="tn">${esc(t.name)}</span>` }))];
+  const total = groupMoves(src ?? []).length;
+  view.innerHTML = `${head(`${esc(V.lg.name)} · ${SRC_NAME[l.src]} · every add, drop and trade ${full ? 'this season' : 'so far loaded'}. Times in your time zone (${esc(localZone())}).`)}
+  <div class="fbar"><div class="seg" id="actk" aria-label="Show">${[['', `All <span class="num">${total}</span>`], ['add', `Adds <span class="num">${count('add')}</span>`], ['drop', `Drops <span class="num">${count('drop')}</span>`], ['trade', `Trades <span class="num">${count('trade')}</span>`]].map(([v, t]) => `<button type="button" data-v="${v}" class="${AF.kind === v ? 'on' : ''}" aria-pressed="${AF.kind === v}">${t}</button>`).join('')}</div>
+  ${dd('actt', { label: 'Team', value: AF.team, search: V.table.length > 8, opts: topts })}<input class="inp actq" id="actq" type="search" placeholder="Find a player" aria-label="Find a player" value="${esc(AF.q)}" autocomplete="off" spellcheck="false"><span class="mute">${moves.length} ${moves.length === 1 ? 'move' : 'moves'}</span></div>
+  ${note}
+  <section class="card actc">${src == null ? `<p class="mute nol1">${SRC_NAME[l.src]} did not share this league’s activity.</p>` : days.length ? days.map((x) => `<h3 class="actd">${dayLbl(x)}</h3><ul class="actl">${x.list.map(move).join('')}</ul>`).join('') : `<p class="mute nol1">${total ? 'No moves match these filters.' : 'No adds, drops or trades yet this season.'}</p>`}</section>`;
+  view.querySelectorAll('#actk button').forEach((b) => (b.onclick = () => { AF.kind = b.dataset.v; route(true); }));
+  bindDD('actt', (v) => { AF.team = v; route(true); });
+  const qi = $('#actq');
+  qi.oninput = () => { AF.q = qi.value; const at = qi.selectionStart; route(true); const n = $('#actq'); n.focus(); n.setSelectionRange(at, at); };
+  const rt = $('#actretry'); if (rt) rt.onclick = () => { ACTH.delete(lgKey(l)); route(true); };
 }
 
 // ---------- league panel (connect, switch, remove, full standings) ----------
@@ -1308,7 +1405,7 @@ function topWeek() {
 }
 function leagueNews() {
   const list = wireItems().slice(0, 3);
-  const body = list.length ? `<ul class="lnw">${list.map((i) => `<li data-pid="${i.x.p.id}" tabindex="0">${avatar(i.x.p, 44)}<div><b>${esc(i.x.p.name)} ${confChip(i.item ? i.item.conf : confOf(i.source, i.tier))}</b><span>${i.item ? esc(i.item.headline) : esc(statusLabel(i.st ?? { status: 'News' }))}</span><small>${esc(i.source ?? '')}${i.at ? ` · ${ago(i.at)}` : ''}</small></div></li>`).join('')}</ul>` : '<p class="mute nol1">No news right now.</p>';
+  const body = list.length ? `<ul class="lnw">${list.map((i) => `<li data-pid="${i.x.p.id}" tabindex="0">${avatar(i.x.p, 44)}<div><b><em class="lnn">${esc(i.x.p.name)}</em>${confChip(i.item ? i.item.conf : confOf(i.source, i.tier))}</b><span>${i.item ? esc(i.item.headline) : esc(statusLabel(i.st ?? { status: 'News' }))}</span><small>${esc(i.source ?? '')}${i.at ? ` · ${ago(i.at)}` : ''}</small></div></li>`).join('')}</ul>` : '<p class="mute nol1">No news right now.</p>';
   return `<section class="card wd wln"><header><h2>League News</h2>${more('#news', 'View All')}</header>${body}</section>`;
 }
 function overview() {
@@ -1323,7 +1420,7 @@ function overview() {
   <section class="card wd wmu"><header><h2>This Week’s Matchup</h2><span class="mute">${wkLabel}</span></header>${ok ? matchupBody(V) : `<div class="mu"><div><span class="kic">${dic('ball', 22)}</span><b>Your team</b><strong class="num">—</strong><small>Proj. Pts</small></div><i>VS</i><div><span class="kic">${dic('ball', 22)}</span><b>Opponent</b><strong class="num">—</strong><small>Proj. Pts</small></div></div><p class="mute nolp">${st === 'none' ? `${NOLEAGUE} ${lgOpenBtn('Connect a league', 'lnk')}` : st === 'loading' ? 'Loading your league…' : esc(V.d.err)}</p>`}</section>
   <section class="card wd wst"><header><h2>League Standings</h2>${fullBtn('View Full')}</header><table class="stt"><thead><tr><th>#</th><th>Team</th><th class="num">Record</th><th class="num">Pts</th></tr></thead>${ok ? `<tbody>${standRows(V, false)}</tbody>` : ''}</table>${ok ? '' : empty('Standings appear once a league is connected.')}</section>
   ${topWeek()}
-  <section class="card wd wact"><header><h2>Recent Activity</h2>${fullBtn('Leagues')}</header>${ok ? activityBody(V) : empty('Trades, adds and drops come from your league.')}</section>
+  <section class="card wd wact${ok ? ' actgo' : ''}"${ok ? ' data-href="#activity"' : ''}><header><h2>Recent Activity</h2>${ok ? more('#activity', 'View All') : more('', 'View All')}</header>${ok ? activityBody(V) : empty('Trades, adds and drops come from your league.')}</section>
   ${leagueNews()}
   </div></div>`;
 }
@@ -1331,7 +1428,7 @@ function dashboard() {
   view.innerHTML = `${overview()}<div class="ph"><div><h1>Rest-of-season board</h1><p>${esc(scoreName())} scoring · ranking run ${etTime(B.runs.now)}${IN[F.since] ? ` · moves vs ${F.since === 'd7' ? '7 days' : '24 hours'} ago` : ''}</p></div>
   <div class="row">${presetSelect()}<a class="btn" href="#scoring">Edit points</a></div></div>
   ${viewedStrip()}${trendCard(true)}${wire()}${nuggetStrip()}${playersSection('Top players', 'Ranked by rest-of-season value: projected FP/G × news × availability. Tap a card for game logs, bio and news.', 'grid', 25)}`;
-  bindSection(); bindViewed(); drawTrend();
+  bindSection(); bindViewed(); drawTrend(); drawPerf();
   bindPreset(); bindLeagueSwitch();
 }
 function rankings() {
@@ -2418,7 +2515,7 @@ function route(keep) {
   paintNav();
   view.classList.remove('enter'); void view.offsetWidth; if (!keep) view.classList.add('enter');
   if (h === 'contact') contact(); else if (h === 'rankings') rankings(); else if (h === 'lockin') lockin(); else if (h === 'compare') compare(); else if (h === 'favorites') favorites(); else if (h === 'news') news(); else if (h === 'scoring') scoring();
-  else if (h === 'legends') legends(); else if (h === 'durability') durability();
+  else if (h === 'legends') legends(); else if (h === 'durability') durability(); else if (h === 'activity') leagueActivity();
   else if (h === 'terms' || h === 'privacy') { location.replace('/' + h); return; }  // old links
   else if (h.startsWith('player-')) {
     const x = R.find((z) => z.p.id === +h.slice(7));
@@ -2960,6 +3057,8 @@ export async function start() {
   document.addEventListener('click', (e) => {
     const o = e.target.closest('[data-lgopen]'); if (o) { e.preventDefault(); openLeagues(false); return; }
     const f = e.target.closest('[data-lgfull]'); if (f) { e.preventDefault(); openLeagues(true); }
+    // The Recent Activity card: a click anywhere but a player or link opens League activity.
+    const card = e.target.closest('.actgo[data-href]'); if (card && !e.target.closest('a,button,input,[data-pid]')) { location.hash = card.dataset.href; return; }
     // A team name in any standings table: that team's players on My Team.
     const tm = e.target.closest('[data-lgteam]');
     if (tm) { e.preventDefault(); LT = { k: lgActive, id: tm.dataset.lgteam }; myView = 'league'; store.set('sl-myteam', myView); closeLeagues(); if (location.hash === '#favorites') route(true); else location.hash = '#favorites'; }
