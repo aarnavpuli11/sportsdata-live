@@ -1,4 +1,4 @@
-import { sleeperUser, sleeperLeague, espnLeague, LeagueError } from '../../../lib/server/league.mjs';
+import { sleeperUser, sleeperLeague, espnLeague, sleeperHistory, espnHistory, LeagueError } from '../../../lib/server/league.mjs';
 import { SLEEPER_USER, SLEEPER_LEAGUE, espnLeagueId } from '../../../lib/league.mjs';
 import { allow, tooMany } from '../../../lib/server/ratelimit.mjs';
 
@@ -6,6 +6,7 @@ import { allow, tooMany } from '../../../lib/server/ratelimit.mjs';
 //   ?src=sleeper&user=NAME   a Sleeper user's NBA leagues this season
 //   ?src=sleeper&id=LEAGUE   one Sleeper league, normalised
 //   ?src=espn&id=LEAGUE      one public ESPN league, normalised
+//   &history=1               (with src + id) that league's adds, drops and trades all season
 // Nothing is stored. Answers are cached at the CDN for 5 minutes (the same
 // league is then one fetch for everyone), so Sleeper and ESPN see few calls.
 const CACHE = { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' };
@@ -24,12 +25,12 @@ export async function GET(req) {
     if (src === 'sleeper' && q.has('id')) {
       const id = q.get('id').trim();
       if (!SLEEPER_LEAGUE.test(id)) return bad('That does not look like a Sleeper league id.');
-      return Response.json(await sleeperLeague(id), { headers: CACHE });
+      return Response.json(await (q.has('history') ? sleeperHistory(id) : sleeperLeague(id)), { headers: CACHE });
     }
     if (src === 'espn' && q.has('id')) {
       const id = espnLeagueId(q.get('id'));
       if (!id) return bad('Enter the number after leagueId= in your ESPN league’s web address.');
-      return Response.json(await espnLeague(id), { headers: CACHE });
+      return Response.json(await (q.has('history') ? espnHistory(id) : espnLeague(id)), { headers: CACHE });
     }
     return bad('Unknown request.');
   } catch (e) {

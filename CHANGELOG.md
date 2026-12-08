@@ -2,6 +2,16 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.5.2 (2026-12-07)
+
+### Added
+- **League activity page.** The Board's Recent Activity card (click anywhere on it, or View All) opens a full page of every add, drop and trade in your connected league this season, instead of the Leagues panel's standings. Moves are grouped by day in your own time zone, a waiver claim shows as one Add / drop and a trade shows both teams; filter by All / Adds / Drops / Trades (with counts), by team, or by player name. The whole season loads when the page opens (Sleeper: every week; ESPN: every scoring day), with the latest moves shown meanwhile.
+- **Team Performance hover.** Pointing at the chart (or ← → with it focused) shows that week's score for your team, the league average and the difference.
+
+### Fixed
+- **Board League Standings at any zoom:** fixed columns sized to the text, so Record and Pts always stay inside the card and long team names end in "…".
+- **League News:** a long player name no longer pushes the Official / Reported chip outside the card.
+
 ## v1.5.1 (2026-12-07)
 
 ### Added
