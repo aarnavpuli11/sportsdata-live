@@ -1669,3 +1669,63 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
   .pfav .pfadd{display:none}
   .drawer .ppstat div:nth-child(4){border-left:0}
 }
+
+/* All-time seasons: top-3 podium, one control bar, table with round
+   headshots and delta pills. Same glass tokens as every other card. */
+.hpod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.hpc,.hbar{background:var(--surface);background-image:var(--sheen);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--spec),var(--edge-lo,0 0 #0000),var(--surf);border-radius:16px}
+.hpc{position:relative;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);align-items:stretch;height:172px;padding:0;overflow:hidden;isolation:isolate;color:var(--ink);text-align:left;font:inherit;cursor:pointer;transition:border-color var(--mid) var(--ease),background-color var(--mid) var(--ease)}
+.hpc:hover{border-color:var(--edge-hov)}
+.hpc:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+/* oversized outline place number behind the photo */
+.hpn{position:absolute;left:14px;top:-14px;z-index:-1;font:600 150px/1 var(--font-text),sans-serif;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1.5px var(--line2);pointer-events:none;user-select:none}
+.hpp{position:relative;align-self:end;height:100%;-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
+.hpp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;filter:drop-shadow(0 10px 22px rgba(0,0,0,.45));transition:transform var(--mid) var(--ease);transform-origin:bottom center}
+.hpc:hover .hpp img{transform:scale(1.03)}
+.hpp .ini{position:absolute;inset:0;display:grid;place-items:center;font:600 46px var(--font-text),sans-serif;letter-spacing:-.03em;color:var(--faint)}
+.hpp.ok .ini{display:none}
+.hpi{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:16px 18px 16px 6px}
+.hpnm{position:relative;display:flex;flex-direction:column;font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1.12}
+.hpnm:has(.hnow){padding-right:46px}
+.hpnm>span:not(.hnow){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hnow{position:absolute;right:0;top:1px;font:600 10.5px var(--mono);letter-spacing:.04em;padding:2px 7px;border-radius:999px;border:1px solid var(--pill-line,var(--line2));background:var(--pill,var(--tile));color:var(--ink)}
+.hpsub{display:flex;gap:8px;align-items:center;margin-top:8px;padding-bottom:10px;border-bottom:1px solid var(--line2);font:13px var(--mono);color:var(--sec)}
+.hpsub i{font-style:normal;color:var(--faint)}
+.hpv{margin-top:10px;font-size:15px;color:var(--sec);white-space:nowrap}
+.hpv b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-right:2px}
+/* control bar */
+.hbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:8px 10px;margin-bottom:16px}
+.hvr{width:1px;align-self:stretch;margin:4px 2px;background:var(--line2)}
+.hera{display:flex;align-items:center;gap:10px}
+.hera .hl{font-size:13px;color:var(--sec)}
+.hera .dd .ddb{min-width:170px;justify-content:space-between}
+.hbar .hcount{font:12px var(--mono)}
+.hdl{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:10px}
+.hdl svg{flex:none;opacity:.85}
+/* table */
+.ht .pl .avw{border-radius:50%}
+.ht td.hfp b{color:var(--ink);font-weight:600}
+.ht .dbg{min-width:0;padding:2px 9px;border-radius:999px;font:500 12.5px var(--mono)}
+@media(min-width:1181px) and (max-width:1560px){
+  .hpc{grid-template-columns:minmax(0,36%) minmax(0,1fr)}
+  .hpn{font-size:128px}
+  .hpnm{font-size:18px}
+  .hpv b{font-size:26px}
+}
+@media(max-width:1180px){
+  .hpod{grid-template-columns:minmax(0,1fr)}
+  .hpc{height:150px;grid-template-columns:minmax(0,38%) minmax(0,1fr)}
+  .hpn{font-size:132px}
+}
+@media(max-width:760px){
+  .hvr{display:none}
+  .hbar .fsp{display:none}
+  .hpod{gap:10px}
+  .hpc{height:118px;grid-template-columns:minmax(0,34%) minmax(0,1fr)}
+  .hpn{font-size:104px;top:-8px;left:8px}
+  .hpi{padding:10px 14px 10px 6px}
+  .hpnm{font-size:17px}
+  .hpsub{margin-top:5px;padding-bottom:6px;font-size:12px}
+  .hpv{margin-top:6px}.hpv b{font-size:24px}
+}
+@media(prefers-reduced-motion:reduce){.hpp img{transition:none}.hpc:hover .hpp img{transform:none}}
