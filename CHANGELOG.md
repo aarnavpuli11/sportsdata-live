@@ -2,6 +2,14 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.6.0 (2026-12-08)
+
+### Added
+- **Practice mock draft** (Scouting & edge → Mock draft). A snake draft against bots: 8, 10, 12 or 14 teams, 10–15 rounds, any draft slot or Random, scored with your active preset or any other preset for that draft only. Bots take the best available player weighted by what their roster still needs, so every bot fills its starting lineup. Players drop into PG, SG, G, SF, PF, F, C, UTIL and bench slots automatically (the NBA lists G/F/C, so a guard covers PG, SG and G).
+- **Draft room:** round and pick status with a YOUR TURN badge, a ticker of the picks around the current one, the available players (search, position pills, sortable Rank / Player / Team / Pos / Proj. FPPG, Draft buttons; click a player for his profile), your roster by slot and the latest picks.
+- **Breakdown:** your drafted team the way a connected league's weekly lineup shows it: projected points this week or any day (each day your best players with a game start; bench does not count), active starters playing, benched with a game, roster and starter FP/G, a week-at-a-glance grid, positional balance, top projected, best-value picks and reaches against the board, injury flags, and one button to star the roster into My team.
+- **Full board** (every pick, rounds × teams) and **Saved drafts:** save, name, rename, load and delete up to 30 drafts and compare roster FP/G, starter FP/G and this week's projected points side by side. Drafts are saved only in your browser (Privacy Policy updated); nothing is written to our database.
+
 ## v1.5.4 (2026-12-08)
 
 ### Changed
