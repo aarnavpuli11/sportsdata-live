@@ -2103,6 +2103,12 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
 .luc b{font:600 11px var(--mono);color:var(--sec)}
 .luc span{color:var(--sec)}
 .luc small{display:block;font-size:11px;color:var(--mute);margin-top:1px}
+/* Day points sit right under their matchup (left, not in the far corner), in the
+   same column line as the day's total in the footer (v1.7.5). */
+.luc small.num{text-align:left;font:600 12.5px/1.2 var(--mono);color:var(--sec);margin-top:4px;letter-spacing:-.01em}
+.luc.on small.num{color:var(--ink)}
+.lumx tfoot td.lud{text-align:left;font-weight:600;color:var(--sec)}
+.lumx tfoot td.lud.z{color:var(--faint);font-weight:400}
 .luc.on b,.luc.on span{color:var(--ink)}
 .luc.out span,.luc.out b{color:var(--dn);text-decoration:line-through;text-decoration-thickness:1px}
 .luc.warn{background:color-mix(in srgb,var(--q) 10%,transparent)}
