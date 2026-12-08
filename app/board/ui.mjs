@@ -7,7 +7,7 @@ import { COLS, LINE_COLS, unpack, unpackInput, unpackLine } from '../../lib/boar
 import { ZONES, zoneOf } from '../../lib/shots.mjs';
 import { etDay, localDay, addDays, dayDiff, weekOf, countdown, localStamp, localShort, localClock, localZone, localGameWhen, gameDayName } from '../../lib/et.mjs';
 import { nextUpdate } from '../../lib/schedule.mjs';
-import { standings, winPct, projectLeague, leagueProfile, espnLeagueId, SLEEPER_USER } from '../../lib/league.mjs';
+import { standings, winPct, projectLeague, leagueProfile, espnLeagueId, SLEEPER_USER, lineupWeek, slotRank } from '../../lib/league.mjs';
 import { playProbs, fpSamples, lockCall } from '../../lib/lockin.mjs';
 import { LEGENDS, LEGEND_BY_ID, legendSums, noBonus, untracked, perGameBreakdown } from '../../lib/history.mjs';
 import { BRAND, THEME_KEY } from '../../lib/brand.mjs';
@@ -1686,7 +1686,7 @@ function legends() {
 
 function favorites() {
   const V = leagueView(), st = lgState(V);
-  const seg = V ? `<div class="seg" id="myv" role="group" aria-label="Show">${[['stars', 'Starred'], ['league', 'League roster']].map(([v, l]) => `<button type="button" data-v="${v}" class="${myView === v ? 'on' : ''}" aria-pressed="${myView === v}">${l}</button>`).join('')}</div>` : '';
+  const seg = V ? `<div class="seg" id="myv" role="group" aria-label="Show">${[['stars', 'Starred'], ['league', 'Weekly lineup']].map(([v, l]) => `<button type="button" data-v="${v}" class="${myView === v ? 'on' : ''}" aria-pressed="${myView === v}">${l}</button>`).join('')}</div>` : '';
   const head = (sub) => `<div class="ph"><div><h1>My Team</h1><p>${sub}</p></div><div class="row">${seg}${leagueSwitch()}</div></div>`;
   const bind = () => { bindLeagueSwitch(); view.querySelectorAll('#myv button').forEach((b) => (b.onclick = () => { myView = b.dataset.v; store.set('sl-myteam', myView); route(true); })); };
   if (V && myView === 'league') {
@@ -1695,17 +1695,7 @@ function favorites() {
     // standings). The picker lists every team in standings order.
     const T = (LT.k === lgActive && V.team(LT.id)) || V.me;
     if (!T) { view.innerHTML = `${head(esc(V.lg.name))}<div class="card empty">Your team is not in this league any more. ${lgOpenBtn('Open leagues', 'lnk')}</div>`; bind(); return; }
-    const mineT = V.me && String(T.id) === String(V.me.id);
-    const on = T.players.map((p) => p.pid != null && R.find((x) => x.p.id === p.pid)).filter(Boolean).sort((a, b) => b.n.value - a.n.value);
-    const off = T.players.filter((p) => p.pid == null || !R.some((x) => x.p.id === p.pid));
-    const ids = on.map((x) => x.p.id), allOn = ids.length && ids.every((id) => stars.has(id));
-    const topts = V.table.map((t) => { const me = V.me && String(t.id) === String(V.me.id); return { v: String(t.id), text: `${t.name} ${t.owner ?? ''}`, html: `<span class="tn">${esc(t.name)}${me ? ' <small class="mute">· you</small>' : ''}<small class="mute"> · ${record(t)}</small></span>`, bhtml: `<span class="tn"><span class="tc">Team</span> ${esc(t.name)}</span>` }; });
-    const bar = `<div class="fbar lgrb">${dd('lgtm', { label: 'Team', value: String(T.id), search: V.table.length > 8, opts: topts })}${mineT || !V.me ? '' : '<button type="button" class="btn sm" id="lgmine">Back to my team</button>'}<span class="fsp"></span>${ids.length ? `<button type="button" class="btn sm${allOn ? '' : ' pri'}" id="lgstarall"${tipText(allOn ? 'Remove every player on this roster from My team.' : 'Add every player on this roster to My team, so the rest of the site (News favorites, lock-in watchlist) follows them.')}>${allOn ? 'Unstar all' : `★ Star all ${ids.length}`}</button>` : ''}</div>`;
-    view.innerHTML = `${head(`${esc(T.name)}${mineT ? ' (you)' : T.owner ? ` · ${esc(T.owner)}` : ''} in ${esc(V.lg.name)} (${SRC_NAME[V.lg.src]}) · <span class="num">${record(T)}</span> · ranked with your scoring (${esc(scoreName())}).`)}${bar}${on.length ? `<div class="grid">${on.map(card).join('')}</div>` : '<div class="card empty">None of this roster is on the board.</div>'}${off.length ? `<p class="mute" style="margin-top:12px">Not on the board (no single match, or not in the NBA data): ${off.map((p) => esc(p.name ?? `${SRC_NAME[V.lg.src]} player ${p.ext}`)).join(', ')}.</p>` : ''}`;
-    bind();
-    bindDD('lgtm', (v) => { LT = { k: lgActive, id: v }; route(true); });
-    const mb = $('#lgmine'); if (mb) mb.onclick = () => { LT = { k: '', id: '' }; route(true); };
-    const sa = $('#lgstarall'); if (sa) sa.onclick = () => { starRoster(ids, !allOn); route(true); $('#lgstarall')?.focus(); };
+    weeklyLineup(V, T, head, bind);
     return;
   }
   const mine = R.filter((x) => stars.has(x.p.id)).sort((a, b) => b.n.value - a.n.value);
@@ -1714,6 +1704,137 @@ function favorites() {
   const gone = [...stars].filter((id) => !PL.has(id) || !R.some((x) => x.p.id === id)).length;
   view.innerHTML = `${head(`Players you starred, saved in this browser.${mine.length ? ` <span class="num">${mine.length}</span> player${mine.length === 1 ? '' : 's'}.` : ''}`)}${mine.length ? `<div class="grid">${mine.map(card).join('')}</div>` : '<div class="card empty">Tap the ★ on any player to add them here.</div>'}${gone ? `<p class="mute" style="margin-top:12px">${gone} starred player${gone === 1 ? ' is' : 's are'} not on the current board.</p>` : ''}`;
   bind();
+}
+// ---------- weekly lineup (My team, league view; lib/league.mjs lineupWeek) ----------
+// Each day of the Monday–Sunday matchup week: who is in a starting slot, who
+// is on the bench or IR, and whose NBA team plays. Only starters with a game
+// that day score. Days already played use his real box score under the
+// league's scoring; days to come use his projection (league scoring, news)
+// × the chance he plays (injury status, durability), as on the lock-in page.
+// ESPN keeps a lineup per day (fetched once per league per visit); Sleeper
+// shares only the lineup set now, used for every day.
+const LUD = new Map();   // league key -> { state: 'loading'|'ok'|'err', days?: Map date -> { teamId: { ext: slot } } }
+let LUDAY = '';          // '' = today, 'week' = the whole week, or a date (this visit only)
+function loadLineups(l) {
+  const k = lgKey(l), have = LUD.get(k);
+  if (l.src !== 'espn' || (have && have.state !== 'err')) return;
+  LUD.set(k, { state: 'loading' });
+  lgFetch({ src: 'espn', id: l.id, lineup: '1' })
+    .then((d) => LUD.set(k, { state: 'ok', days: new Map((d.days ?? []).filter((x) => x.slots).map((x) => [x.date, x.slots])) }))
+    .catch((e) => LUD.set(k, { state: 'err', err: e.message }))
+    .finally(() => {
+      if (lgActive !== k) return;
+      if (location.hash === '#favorites') route(true);
+      else if (openId != null && DRW.id === openId) { const x = R.find((z) => z.p.id === openId); if (x) loadView($('#drawer .pdw'), x, DRW); }
+    });
+}
+// Everything lineupWeek needs for one team in the active league.
+function lineupCtx(V, T) {
+  const wk = weekOf(TODAY), dates = DOW.map((_, i) => addDays(wk.start, i));
+  const lu = V.lg.lineups === 'daily' ? LUD.get(lgKey(V.l)) : null;
+  const daily = lu?.state === 'ok' ? lu.days : null;
+  const slotOf = (p, d) => { const m = daily?.get(d)?.[T.id]; return m ? m[p.ext] ?? null : p.slot ?? null; };
+  const gameOf = (p, d) => (SCHED.get(PL.get(p.pid)?.teamId) ?? []).find((g) => g.date === d) ?? null;
+  const pointsOf = (p, d, g) => {
+    const pl = PL.get(p.pid), e = V.evals.get(p.pid);
+    const line = (pl?.recent || []).find((l) => l.date === d);
+    if (line) return { pts: lineFP(line, V.lprof), actual: true, played: true };
+    if (g.status === 3 || d < TODAY) return { pts: 0, actual: true, played: false };
+    const left = (SCHED.get(pl?.teamId) ?? []).filter((x) => x.date >= TODAY && x.status !== 3);
+    const chance = playProbs(e?.status, left.length, IN.now.get(p.pid)?.r)[Math.max(0, left.findIndex((x) => x.date === d))] ?? 1;
+    return { pts: (e ? e.proj * (1 + e.adj) : 0) * chance, actual: false, played: false, chance };
+  };
+  const known = T.players.filter((p) => p.pid != null && PL.has(p.pid));
+  return { dates, wk, daily, lu, known, off: T.players.filter((p) => !known.includes(p)), W: lineupWeek(known, dates, { slotOf, gameOf, pointsOf, slots: V.lg.slots }) };
+}
+const slotBadge = (slot) => `<span class="lus${slot === 'BE' ? ' be' : slot === 'IR' ? ' ir' : ''}">${esc(slot ?? '–')}</span>`;
+const luGame = (r) => (!r.game ? '<span class="luoff">Off</span>' : `<span class="nxc">${oppTxt(r.game)} <small>${r.actual ? 'Final' : isLive(r.game) ? 'Live' : gameWhen(r.game, TODAY)}</small></span>`);
+// The note after the points (DNP or the chance he plays) always takes the same
+// width, so the numbers line up on every day.
+const luPts = (r, pts) => {
+  if (!pts) return '';
+  const v = !r.game ? '<span class="mute num">0.0</span>' : r.actual ? `<b class="num">${f1(r.pts)}</b>` : `<span class="num">${f1(r.pts)}</span>`;
+  const note = !r.game ? '' : r.actual ? (r.played ? '' : 'DNP') : r.chance < 0.995 ? `${Math.round(r.chance * 100)}%` : '';
+  return `${v}<small class="mute lupc">${note}</small>`;
+};
+function weeklyLineup(V, T, head, bind) {
+  loadLineups(V.l);
+  const { dates, wk, daily, lu, known, off, W } = lineupCtx(V, T);
+  const mineT = V.me && String(T.id) === String(V.me.id);
+  const pts = Object.values(V.lg.scoring.w).some((v) => v !== 0);   // categories leagues: games only
+  const sel = LUDAY === 'week' ? 'week' : dates.includes(LUDAY) ? LUDAY : TODAY;
+  const D = sel === 'week' ? null : W.days[dates.indexOf(sel)];
+  const xOf = (pid) => R.find((x) => x.p.id === pid);
+  const ids = known.map((p) => p.pid).filter((id) => xOf(id)), allOn = ids.length && ids.every((id) => stars.has(id));
+  // This week's opponent, marked in the team picker.
+  const mu = V.lg.schedule.find((m) => m.week === V.lg.week && V.me && (String(m.a) === String(V.me.id) || String(m.b) === String(V.me.id)));
+  const oppId = mu ? String(String(mu.a) === String(V.me.id) ? mu.b : mu.a) : null;
+  const topts = V.table.map((t) => { const me = V.me && String(t.id) === String(V.me.id); return { v: String(t.id), text: `${t.name} ${t.owner ?? ''}`, html: `<span class="tn">${esc(t.name)}${me ? ' <small class="mute">· you</small>' : String(t.id) === oppId ? ' <small class="mute">· this week’s opponent</small>' : ''}<small class="mute"> · ${record(t)}</small></span>`, bhtml: `<span class="tn">${/^team\b/i.test(t.name) ? '' : '<span class="tc">Team</span> '}${esc(t.name)}</span>` }; });   // no "Team Team 7"
+  const isOpp = String(T.id) === oppId;
+  const quick = mineT ? (oppId ? '<button type="button" class="btn sm" id="lgopp">View opponent</button>' : '') : V.me ? '<button type="button" class="btn sm" id="lgmine">Back to my team</button>' : '';
+  const dayTabs = `<div class="seg lutabs" id="ludays" role="group" aria-label="Day">${[['week', 'Full week'], ...dates.map((d, i) => [d, DOW[i]])].map(([v, l]) => `<button type="button" data-d="${v}" class="${sel === v ? 'on' : ''}${v === TODAY ? ' now' : ''}" aria-pressed="${sel === v}"${v === 'week' ? '' : tipText(`${dlabel(v)}${v === TODAY ? ' (today)' : ''}`)}>${l}</button>`).join('')}</div>`;
+  const bar = `<div class="fbar lgrb">${dd('lgtm', { label: 'Team', value: String(T.id), search: V.table.length > 8, opts: topts })}${quick}${dayTabs}<span class="fsp"></span>${ids.length ? `<button type="button" class="btn sm" id="lgstarall"${tipText(allOn ? 'Remove every player on this roster from My team.' : 'Add every player on this roster to My team, so the rest of the site (News favorites, lock-in watchlist) follows them.')}>${allOn ? 'Unstar all' : `★ Star all ${ids.length}`}</button>` : ''}</div>`;
+  // Summary strip.
+  const kpi = (ic, label, val, sub, t) => `<div class="kpi"${tipText(t)}><span class="kic">${dic(ic)}</span><div><small>${label}</small><b class="num">${val}</b><em>${sub}</em></div></div>`;
+  const dayName = (d) => (d === TODAY ? 'today' : `${DOW[dates.indexOf(d)]} ${dlabel(d)}`);
+  const S = D ?? W.week;
+  const strip = `<section class="lwk luk" aria-label="Lineup summary">
+    ${kpi('users', 'Active starters playing', `${S.active} / ${S.slots ?? '–'}`, D ? `starting slots with a game ${dayName(sel)}` : 'starter games across the week', 'Starters whose NBA team plays that day and who are not ruled out, out of the league’s starting slots. Full week: the same, added up over Monday to Sunday.')}
+    ${pts ? kpi('trend', 'Projected points', f1(S.proj), S.actual ? `${f1(S.actual)} scored · ${f1(S.proj - S.actual)} still to come` : D ? `starters with a game ${dayName(sel)}` : 'starters with games, Mon–Sun', `Only players in a starting slot whose team plays that day count; bench, IR and off days add nothing. Played games use the real box score, games to come the projection under this league’s scoring × the chance he plays.`) : kpi('trend', 'Starter games', S.active, 'categories league: games, not points', 'This league scores categories, so points are not projected.')}
+    ${kpi('warn', 'Benched with a game', S.benchGames, S.benchGames && pts ? `≈ ${f1(S.benchPts)} pts left on the bench` : S.benchGames ? 'could start instead' : 'nobody wasted on the bench', 'Players in a bench (BE) slot whose team plays that day: their points do not count unless they are moved into the lineup.')}
+  </section>`;
+  const status = (pid) => { const x = xOf(pid); return x ? stPill(x.st) : ''; };
+  const pcell = (p) => { const pl = PL.get(p.pid); return `<div class="pl">${avatar(pl, 28)}<span class="nm">${esc(pl.name)}</span><small class="mute">${esc(pl.team ?? '')}</small></div>`; };
+  const rowHTML = (r) => `<tr class="p${r.slot && !r.starter && r.plays ? ' luwarn' : ''}${r.slot == null ? ' luna' : ''}" data-pid="${r.p.pid}" tabindex="0"><td>${slotBadge(r.slot)}</td><td>${pcell(r.p)}</td><td class="hm">${status(r.p.pid)}</td><td class="lug">${luGame(r)}${!r.starter && r.plays && r.slot ? ` <span class="lubad">${r.slot === 'IR' ? 'Playing on IR' : 'Playing on bench'}</span>` : ''}</td>${pts ? `<td class="num">${r.starter ? luPts(r, true) : r.game ? `<span class="mute num">${f1(r.pts)}</span><small class="lupc"></small>` : ''}</td>` : ''}</tr>`;
+  const thead = (first) => `<thead><tr><th class="lc-s">Slot</th><th>${first}</th><th class="hm lc-st">Status</th><th class="lc-g">Game</th>${pts ? '<th class="num lc-n">Pts</th>' : ''}</tr></thead>`;
+  let body;
+  if (D) {
+    const order = (a, b) => slotRank(a.slot) - slotRank(b.slot) || (b.pts - a.pts);
+    const st = D.rows.filter((r) => r.starter).sort(order), bn = D.rows.filter((r) => !r.starter && r.slot != null).sort(order), gone = D.rows.filter((r) => r.slot == null);
+    const empty = Math.max(0, (D.slots ?? 0) - st.length);
+    body = `<section class="card lut"><header><h2>Active lineup</h2><p class="mute">${st.length} starter${st.length === 1 ? '' : 's'}${empty ? ` · ${empty} empty slot${empty === 1 ? '' : 's'}` : ''} · ${dayName(sel)}</p></header><div class="tw"><table class="lkt lutb">${thead('Starter')}<tbody>${st.map(rowHTML).join('') || `<tr><td colspan="5" class="mute">No starters set for this day.</td></tr>`}</tbody>${pts ? `<tfoot><tr><td colspan="2">Counted (starters with a game)</td><td class="hm"></td><td></td><td class="num"><b>${f1(D.proj)}</b></td></tr></tfoot>` : ''}</table></div></section>
+    <section class="card lut"><header><h2>Bench &amp; IR</h2><p class="mute">Not counted${D.benchGames ? ` · ${D.benchGames} on the bench with a game` : ''}</p></header><div class="tw"><table class="lkt lutb">${thead('Player')}<tbody>${bn.map(rowHTML).join('') || `<tr><td colspan="5" class="mute">Nobody on the bench or IR.</td></tr>`}</tbody></table></div></section>
+    ${gone.length ? `<p class="mute">Not on this roster ${dayName(sel)}: ${gone.map((r) => esc(PL.get(r.p.pid)?.name ?? '')).join(', ')}.</p>` : ''}`;
+  } else {
+    // Full week: one row per player, a cell per day (slot + opponent).
+    const today = W.days[dates.indexOf(TODAY)] ?? W.days[0];
+    const rowsT = [...today.rows].sort((a, b) => slotRank(a.slot) - slotRank(b.slot) || b.pts - a.pts);
+    const cell = (d, p) => {
+      const r = W.days[dates.indexOf(d)].rows.find((z) => z.p === p);
+      if (!r || r.slot == null) return '<td class="luc luna"><span class="mute">–</span></td>';
+      if (!r.game) return `<td class="luc"><span class="mute">${r.starter ? `${esc(r.slot)} · off` : '—'}</span></td>`;
+      const cls = r.starter ? (r.plays ? 'on' : 'out') : r.slot === 'BE' && r.plays ? 'warn' : '';
+      return `<td class="luc ${cls}"${tipText(`${DOW[dates.indexOf(d)]} ${dlabel(d)}: ${r.slot} ${r.game.home ? 'vs' : '@'} ${triOf(r.game.opp)}${pts && r.starter ? ` · ${f1(r.pts)} pts${r.actual ? '' : ' projected'}` : ''}${r.starter ? '' : ' · not counted'}`)}><b>${esc(r.slot)}</b> <span>${oppTxt(r.game)}</span>${pts && r.starter && r.actual && !r.played ? '<small>DNP</small>' : pts && r.starter && (r.actual || r.plays) ? `<small class="num">${f1(r.pts)}</small>` : r.starter && !r.plays ? '<small>Out</small>' : ''}</td>`;
+    };
+    const wkPts = (p) => W.days.reduce((a, d) => { const r = d.rows.find((z) => z.p === p); return a + (r?.starter && r.game ? r.pts : 0); }, 0);
+    body = `<section class="card lut"><header><h2>Week at a glance</h2><p class="mute">${wkLabel(wk)} · slot and opponent each day; amber = on the bench with a game</p></header><div class="tw"><table class="lkt lumx"><thead><tr><th class="lc-p">Player</th>${dates.map((d, i) => `<th class="${d === TODAY ? 'now' : ''}">${DOW[i]} <small>${dlabel(d).split(' ')[1]}</small></th>`).join('')}${pts ? '<th class="num lc-w">Week</th>' : ''}</tr></thead><tbody>${rowsT.map((r) => `<tr class="p" data-pid="${r.p.pid}" tabindex="0"><td>${pcell(r.p)}</td>${dates.map((d) => cell(d, r.p)).join('')}${pts ? `<td class="num"><b>${f1(wkPts(r.p))}</b></td>` : ''}</tr>`).join('')}</tbody>${pts ? `<tfoot><tr><td>Counted</td>${W.days.map((d) => `<td class="num">${f1(d.proj)}</td>`).join('')}<td class="num"><b>${f1(W.week.proj)}</b></td></tr></tfoot>` : ''}</table></div></section>`;
+  }
+  const src = V.lg.lineups === 'daily'
+    ? (lu?.state === 'ok' ? 'Lineups day by day from ESPN: past days as they were set, later days as set now.' : lu?.state === 'err' ? `ESPN’s daily lineups did not load (${esc(lu.err)}); every day shows the lineup set now.` : 'Loading ESPN’s daily lineups; until then every day shows the lineup set now.')
+    : 'Sleeper shares only the lineup set now, so every day of the week uses it.';
+  view.innerHTML = `${head(`${esc(T.name)}${mineT ? ' (you)' : isOpp ? ' (this week’s opponent)' : T.owner ? ` · ${esc(T.owner)}` : ''} in ${esc(V.lg.name)} (${SRC_NAME[V.lg.src]}) · <span class="num">${record(T)}</span> · week of ${wkLabel(wk)}`)}${bar}${strip}${known.length ? body : '<div class="card empty">None of this roster is on the board.</div>'}
+  ${off.length ? `<p class="mute" style="margin-top:12px">Not on the board (no single match, or not in the NBA data), so not counted: ${off.map((p) => esc(p.name ?? `${SRC_NAME[V.lg.src]} player ${p.ext}`)).join(', ')}.</p>` : ''}
+  <p class="mute" style="margin-top:12px">${src} Points use this league’s scoring. Only starters whose team plays that day count; bench and IR never do. Played games use the box score; games to come use the projection × the chance he plays (the % shown), from his injury status and durability.</p>`;
+  bind();
+  bindDD('lgtm', (v) => { LT = { k: lgActive, id: v }; route(true); });
+  const mb = $('#lgmine'); if (mb) mb.onclick = () => { LT = { k: '', id: '' }; route(true); };
+  const ob = $('#lgopp'); if (ob) ob.onclick = () => { LT = { k: lgActive, id: oppId }; route(true); };
+  view.querySelectorAll('#ludays button').forEach((b) => (b.onclick = () => { LUDAY = b.dataset.d === TODAY ? '' : b.dataset.d; route(true); view.querySelector(`#ludays [data-d="${b.dataset.d}"]`)?.focus(); }));
+  const sa = $('#lgstarall'); if (sa) sa.onclick = () => { starRoster(ids, !allOn); route(true); $('#lgstarall')?.focus(); };
+}
+// Player view: his Monday–Sunday in the active league (first team that has him).
+function lineupCard(x) {
+  const V = leagueView(); if (!V || V.d.state !== 'ok') return '';
+  const T = V.lg.teams.find((t) => t.players.some((p) => p.pid === x.p.id)); if (!T) return '';
+  loadLineups(V.l);
+  const { dates, W } = lineupCtx({ ...V }, { ...T, players: T.players.filter((p) => p.pid === x.p.id) });
+  const pts = Object.values(V.lg.scoring.w).some((v) => v !== 0);
+  const cells = W.days.map((d, i) => {
+    const r = d.rows[0]; if (!r) return '';
+    const cls = r.slot == null ? 'luna' : !r.game ? '' : r.starter ? (r.plays ? 'on' : 'out') : r.slot === 'BE' && r.plays ? 'warn' : '';
+    return `<div class="lud ${cls}${dates[i] === TODAY ? ' now' : ''}"><small>${DOW[i]} ${dlabel(dates[i]).split(' ')[1]}</small>${r.slot == null ? '<span class="mute">–</span>' : slotBadge(r.slot)}<span>${r.game ? oppTxt(r.game) : '<span class="mute">Off</span>'}</span>${r.game && r.actual && !r.played ? '<small>DNP</small>' : pts && r.game && r.starter && (r.actual || r.plays) ? `<b class="num">${f1(r.pts)}</b>` : r.game && !r.plays ? '<small>Out</small>' : ''}</div>`;
+  }).join('');
+  return pcard('This Week in Your League', `${esc(T.name)}${V.me && String(T.id) === String(V.me.id) ? ' (you)' : ''} · ${esc(V.lg.name)} · slot and opponent, Mon–Sun`, `<div class="ludays">${cells}</div>`);
 }
 // Star / unstar one player: saved at once, every star button for that player
 // on the page (card, table row, drawer, compare) updated in place, the My Team
@@ -2491,7 +2612,8 @@ function pageBody(x, d) {
   if (PG.tab === 'adv') return r('1fr 1fr', advCard(x, d), ppctCard(x, d)) + r('1fr 1fr', outlookCard(x), availCard(x));
   if (PG.tab === 'shoot') return r('1fr', shotCard(d, true)) + r('1fr', shootProfCard(d));
   if (PG.tab === 'splits') return r('1fr', splitsCard(d)) + r('1fr', pastCard(x, d));
-  return r('1fr 1fr', perfCard(d), shotCard(d)) + r('1.15fr 1fr', ppctCard(x, d), sumCard(x, d)) + r('1.45fr 1fr', recentCard(d), advCard(x, d)) + r('1fr', splitsCard(d))
+  const lu = lineupCard(x);
+  return (lu ? r('1fr', lu) : '') + r('1fr 1fr', perfCard(d), shotCard(d)) + r('1.15fr 1fr', ppctCard(x, d), sumCard(x, d)) + r('1.45fr 1fr', recentCard(d), advCard(x, d)) + r('1fr', splitsCard(d))
     + r('1fr 1fr', outlookCard(x), availCard(x)) + r('1fr 1fr', profileCard(x, d), newsCard(x));
 }
 // Draw a player view into root with its state st (PAGE or DRW); d: the detail

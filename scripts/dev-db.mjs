@@ -64,6 +64,9 @@ if (!ready || opt.update) {
   const { loadNbaIndex } = await import('../ingest/nba-index.mjs');
   console.log('  nba-index', JSON.stringify(await loadNbaIndex(sql).catch((e) => ({ error: String(e.message) }))));
   console.log('  rank', JSON.stringify(await rankRun(sql, { kind: 'manual' })));
+  // Sleeper player ids, so a connected Sleeper league maps to players locally too.
+  const { loadSleeperIds } = await import('../ingest/sleeper-ids.mjs');
+  console.log('  sleeper-ids', JSON.stringify(await loadSleeperIds(sql).catch((e) => ({ error: String(e.message) }))));
   await sql.end();
 }
 

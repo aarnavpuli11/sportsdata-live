@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSleeper, parseEspn, scoringFrom, SLEEPER_STAT, leagueProfile, standings, winPct, projectLeague, phi, espnLeagueId, teamWeek } from '../lib/league.mjs';
+import { parseSleeper, parseEspn, scoringFrom, SLEEPER_STAT, leagueProfile, standings, winPct, projectLeague, phi, espnLeagueId, teamWeek, sleeperSlot, startingSlots, espnSlots, espnSlot, espnAnchor, espnPeriod, lineupWeek, isStarter, slotRank, sleeperName } from '../lib/league.mjs';
+import { etDay, dayDiff } from '../lib/et.mjs';
 import { sleeperRows } from '../ingest/sleeper-ids.mjs';
 import { fromPreset } from '../lib/scoring.mjs';
 
@@ -148,4 +149,77 @@ test('Sleeper player list maps by name, team only for ties, never guesses', () =
     d: { active: false, full_name: 'Retired Guy' },
   }, players, teams);
   assert.deepEqual(rows.map((r) => [r.ext_id, r.player_id]), [['a', 1], ['b', 3], ['c', null]]);
+});
+
+// ---------- weekly lineups ----------
+test('Sleeper slots: starters in roster_positions order, reserve is IR, the rest bench', () => {
+  const starting = startingSlots(['PG', 'SG', 'G', 'UTIL', 'BN', 'BN', 'IR']);
+  assert.deepEqual(starting, ['PG', 'SG', 'G', 'UTIL']);
+  const r = { starters: ['10', '0', '12', '13'], reserve: ['14'], players: ['10', '12', '13', '14', '15'] };
+  assert.deepEqual(r.players.map((x) => sleeperSlot(r, x, starting)), ['PG', 'G', 'UTIL', 'IR', 'BE']);
+  const lg = parseSleeper({ ...sleeperRaw, rosters: [{ ...sleeperRaw.rosters[0], starters: ['101', '100'], reserve: ['999'] }] }, sIds);
+  assert.deepEqual(lg.teams[0].players.map((p) => p.slot), ['SG', 'PG', 'IR']);
+  assert.equal(lg.lineups, 'current');
+});
+
+test('ESPN slots: ids to labels, per team, unknown starting ids kept as starters', () => {
+  assert.deepEqual([0, 5, 11, 12, 13, 99, null].map(espnSlot), ['PG', 'G', 'UTIL', 'BE', 'IR', 'FLEX', null]);
+  const day = espnSlots({ teams: [{ id: 3, roster: { entries: [{ playerId: 1966, lineupSlotId: 4 }, { playerId: 3112335, lineupSlotId: 12 }] } }] });
+  assert.deepEqual(day, { 3: { 1966: 'C', 3112335: 'BE' } });
+  assert.ok(isStarter('FLEX') && isStarter('UTIL') && !isStarter('BE') && !isStarter('IR') && !isStarter(null));
+  assert.ok(slotRank('PG') < slotRank('C') && slotRank('C') < slotRank('UTIL') && slotRank('UTIL') < slotRank('BE') && slotRank('BE') < slotRank('IR'));
+});
+
+test('ESPN scoring period of a day: one per calendar day from a known game', () => {
+  // Shape of ESPN's proTeamSchedules_wl: period 50 = a game on Dec 8, 2026 (7:30 PM ET).
+  const sched = { settings: { proTeams: [{ id: 0, proGamesByScoringPeriod: {} }, { id: 12, proGamesByScoringPeriod: { 50: [{ date: Date.parse('2026-12-09T00:30:00Z') }] } }] } };
+  const a = espnAnchor(sched, etDay);
+  assert.deepEqual(a, { period: 50, date: '2026-12-08' });
+  assert.equal(espnPeriod(a, '2026-12-07', dayDiff), 49);
+  assert.equal(espnPeriod(a, '2026-12-13', dayDiff), 55);   // a day with no games still has its number
+  assert.equal(espnAnchor({ settings: { proTeams: [] } }, etDay), null);
+});
+
+test('weekly lineup: only starters with a game count; bench with a game is points left', () => {
+  const dates = ['2026-12-07', '2026-12-08'];
+  const P = [
+    { id: 'a', slots: { '2026-12-07': 'PG', '2026-12-08': 'PG' }, games: ['2026-12-07', '2026-12-08'], fp: 40 },
+    { id: 'b', slots: { '2026-12-07': 'C', '2026-12-08': 'C' }, games: ['2026-12-08'], fp: 30 },           // off Monday
+    { id: 'c', slots: { '2026-12-07': 'BE', '2026-12-08': 'UTIL' }, games: ['2026-12-07', '2026-12-08'], fp: 20 },
+    { id: 'd', slots: { '2026-12-07': 'IR', '2026-12-08': 'IR' }, games: ['2026-12-07'], fp: 50 },          // IR: never counts
+    { id: 'e', slots: { '2026-12-07': 'SF', '2026-12-08': 'SF' }, games: ['2026-12-08'], fp: 25, out: true }, // ruled out
+  ];
+  const W = lineupWeek(P, dates, {
+    slots: 4,
+    slotOf: (p, d) => p.slots[d],
+    gameOf: (p, d) => (p.games.includes(d) ? { date: d } : null),
+    // Monday is over (real scores); Tuesday is projected × chance he plays.
+    pointsOf: (p, d) => (d === '2026-12-07' ? { pts: p.fp + 1, actual: true, played: true } : { pts: p.out ? 0 : p.fp * 0.9, actual: false, chance: p.out ? 0 : 0.9 }),
+  });
+  const [mon, tue] = W.days;
+  assert.equal(mon.starters, 3); assert.equal(mon.active, 1); assert.equal(mon.slots, 4);
+  assert.equal(mon.proj, 41);                       // only a: b is off, c benched, d on IR
+  assert.equal(mon.actual, 41);
+  assert.equal(mon.benchGames, 1); assert.equal(mon.benchPts, 21);   // c on the bench with a game
+  assert.equal(tue.starters, 4); assert.equal(tue.active, 3);         // e has a game but is out
+  assert.ok(Math.abs(tue.proj - (36 + 27 + 18)) < 1e-9);
+  assert.equal(tue.benchGames, 0);
+  assert.equal(W.week.active, 4); assert.ok(Math.abs(W.week.proj - (41 + 81)) < 1e-9); assert.equal(W.week.slots, 8);
+  assert.equal(W.days[0].rows.find((r) => r.p.id === 'b').pts, 0);   // off day: 0, never a projection
+  assert.equal(mon.rows.find((r) => r.p.id === 'a').played, true);    // box score: he played (not a DNP)
+  assert.equal(tue.rows.find((r) => r.p.id === 'a').played, false);   // future day: not played yet
+});
+
+test('Sleeper: blank league names and ownerless teams get clean fallbacks', () => {
+  assert.equal(sleeperName(null), 'Sleeper league');
+  assert.equal(sleeperName('   '), 'Sleeper league');
+  assert.equal(sleeperName(' Unnamed League '), 'Unnamed League');
+  // Real case (Dec 8): 9 of 10 rosters have no owner and no team name.
+  const raw = { state: { week: 8 }, league: { league_id: '1', name: '', roster_positions: ['PG', 'UTIL', 'BN'], settings: {}, scoring_settings: { pts: 1 } },
+    rosters: [{ roster_id: 1, owner_id: 'u1', players: [], starters: [] }, { roster_id: 2, owner_id: null, players: [], starters: [] }],
+    users: [{ user_id: 'u1', display_name: 'hoopsfan', metadata: { team_name: '  ' } }] };
+  const lg = parseSleeper(raw);
+  assert.equal(lg.name, 'Sleeper league');
+  assert.deepEqual(lg.teams.map((t) => t.name), ['hoopsfan', 'Team 2']);
+  assert.equal(lg.slots, 2);
 });
