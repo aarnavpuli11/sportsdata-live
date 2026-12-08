@@ -21,18 +21,97 @@ SportsData Live ranks every NBA player by rest-of-season fantasy value under *yo
 - **Connected leagues.** Enter a public Sleeper username or ESPN league ID to see standings, matchups, rosters and league activity. Data is read server-side from public endpoints; no logins.
 - **Polished UI.** Dark and light themes, keyboard shortcuts and quick search, and reduced-motion support. Layouts are checked from 320 px phones to 2560 px screens and at 75–200% zoom.
 
-## Architecture
+## System architecture
 
 ```mermaid
 flowchart LR
-  NBA[NBA.com CDN<br/>box scores, schedule,<br/>injury report] --> GHA
-  ESPN[ESPN public data<br/>injuries, bios] --> GHA
-  GHA[GitHub Actions<br/>ingest + nightly re-rank] --> DB[(Supabase Postgres<br/>private core schema)]
-  VS[Vercel schedule<br/>backup trigger] -. starts .-> GHA
-  DB -- read-only views --> APP[Next.js on Vercel<br/>cached pages + API routes]
-  APP --> B[Browser<br/>scoring, stars, leagues<br/>in localStorage]
-  APP -- public league data --> SL[Sleeper / ESPN leagues]
+  subgraph CLIENT["Visitor's browser"]
+    UI["SPA · app/board/ui.mjs<br/>Board · Rankings · Compare<br/>My team · News & injuries<br/>Sleeper lock-in · Durability<br/>All-time"]
+    ENGINE["Shared fantasy engine · lib/<br/>scoring.mjs · ranking.mjs<br/>lockin.mjs · benchmarks.mjs<br/>history.mjs<br/>news.mjs + news-items.mjs"]
+    LS[("localStorage<br/>scoring · stars<br/>leagues · theme")]
+    UI --> ENGINE
+    UI <--> LS
+  end
+
+  subgraph VERCEL["Vercel · Next.js"]
+    subgraph PUBLICAPI["Public read API · cached · rate-limited"]
+      BAPI["Board API<br/>/api/board"]
+      PAPI["Player API<br/>/api/player/[id]"]
+      LAPI["League API<br/>/api/league"]
+    end
+    SVC["Data service<br/>lib/server/board.mjs"]
+    LSVC["League data<br/>lib/server/league.mjs"]
+    subgraph ADMINSG["Admin console · 🔒 2FA Admin Session"]
+      REFRESH["Refresh trigger<br/>/api/admin/refresh"]
+      NEWS["News inbox<br/>/api/admin/news/*"]
+    end
+    BACKUP["Backup trigger<br/>/api/jobs/backup<br/>🔒 CRON_SECRET"]
+    SYNC["Vault sync<br/>/api/sync<br/>🔒 SYNC_TOKEN"]
+    BAPI --> SVC
+    PAPI --> SVC
+    LAPI --> LSVC
+  end
+
+  VSCHED(["Vercel schedule<br/>every 15 min"])
+  LAPTOP["Owner's laptop<br/>vault-sync.mjs"]
+  LEAGUES["Sleeper / ESPN<br/>league APIs"]
+
+  subgraph GHA["GitHub Actions · jobs.yml"]
+    CRON(["Cron<br/>live 15–30 min<br/>nightly 4 AM ET"])
+    SCHED["ingest/scheduled.mjs"]
+    RUN["Data ingestion<br/>run.mjs"]
+    INJ["Injury ingestion<br/>injuries.mjs"]
+    BIOS["Player bios<br/>bios.mjs"]
+    RANK["Re-rank<br/>rank.mjs"]
+    MORE["news-feed · signals<br/>photos · sleeper-ids"]
+    CRON --> SCHED
+    SCHED --> RUN & INJ & BIOS & RANK & MORE
+  end
+
+  subgraph SOURCES["Public sports data"]
+    NBA["NBA.com CDN<br/>box scores"]
+    OFFI["Official NBA<br/>injury report"]
+    ESPN["ESPN<br/>injuries · bios"]
+  end
+
+  subgraph SUPA["Supabase Postgres"]
+    VIEWS["public views<br/>SELECT-only · anon"]
+    CORE[("core tables<br/>RLS on · no public access")]
+    VIEWS --> CORE
+  end
+
+  UI -- "GET · every page" --> BAPI
+  UI -- "GET · drawer, Compare" --> PAPI
+  UI -- "GET · My team, Lock-in" --> LAPI
+  VSCHED --> BACKUP
+  LAPTOP -- "SYNC_TOKEN" --> SYNC
+  REFRESH -- "workflow_dispatch" --> SCHED
+  BACKUP -- "workflow_dispatch" --> SCHED
+  LSVC -- "public league data" --> LEAGUES
+  NBA --> RUN
+  OFFI --> INJ
+  ESPN --> INJ
+  ESPN --> BIOS
+
+  SVC -- "reads via public views<br/>(RLS enforced)" --> VIEWS
+  LSVC -- "player id map" --> VIEWS
+  NEWS -- "writes" --> CORE
+  SYNC -- "writes" --> CORE
+  RUN -- "upserts" --> CORE
+  INJ -- "upserts" --> CORE
+  BIOS -- "upserts" --> CORE
+  RANK -- "upserts" --> CORE
+  MORE -- "upserts" --> CORE
 ```
+
+How it fits together:
+- The browser runs the fantasy math and reads cached data from three public API routes, which query the database only through SELECT-only views.
+- GitHub Actions jobs pull NBA and ESPN data and write the private `core` tables.
+- The only other writers are the 2FA admin console and two token-protected endpoints.
+
+The full walkthrough is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+### Stack
 
 | Layer | What it uses |
 | --- | --- |
@@ -67,6 +146,7 @@ flowchart LR
 
 ## More
 
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): system diagram and data flows
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): how every part works and how to run it locally
 - [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md): how the project was planned and built
 - [CHANGELOG.md](CHANGELOG.md): every release
