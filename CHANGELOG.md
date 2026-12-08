@@ -2,6 +2,13 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.7.0 (2026-12-08)
+
+### Added
+- **Roster & Draft Intelligence** (`lib/roster-insights.mjs`), one engine for connected league rosters and mock drafts. Per player: an **injury risk** tier (Low / Moderate / High, the Durability page's rules) with the reason (current status, 3-season miss rate, back-to-back rest, this season's games played, rookie default, or a durable record) and **estimated games missed** over the rest of the season (the rankings' own estimate: current injury plus durability). Per roster: **team injury risk** (starters and better players weigh more, bench half, IR little) and total games missed; a **0–100 rating** with a letter grade from value against the rest of the league, durability, positional balance and (drafts only) pick value; and short takeaways: best value pick and biggest reach, injured starters to bench or move to IR, the most injury-prone player and the durability anchor, thin or crowded positions, bench games that won't count, and players with no return date (waiver watch).
+- **My team** (Weekly lineup): a Roster Health & Insights card (roster strength 0–100, team injury risk, est. games missed, takeaways), and a risk pill or dot on every rostered player.
+- **Mock draft:** the draft rating and team risk in the status bar (click for the breakdown); the rating card and a Roster health table (risk, reason, est. games missed) in Breakdown; a risk dot on each player in your roster; Rating and Injury risk columns in Saved drafts to compare drafts.
+
 ## v1.6.0 (2026-12-08)
 
 ### Added
