@@ -2,6 +2,17 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.5.3 (2026-12-07)
+
+### Changed
+- **Durability & rookies redesign.** Header with Season and Scoring pickers; four summary cards; an **Availability overview** (Low / Medium / High risk with counts, shares and bars) and a **Rookie spotlight** (the two rookies with 5+ games and the most adjusted FP/G × availability, with portrait, position, team, GP and availability; click for his profile); one control bar (team, position, Everyone / Rookies / Medium + high risk with counts, Include unranked, Download CSV). The table gains a sortable ★ column, team logos, status pills (Active, Questionable, Out…), an availability bar, risk pills, a sortable Haircut column and "—" for rookies' 3-yr miss (they use the 21% rookie default). Formulas are unchanged.
+- **Choose who the summary counts.** A **Count** picker: everyone shown in the table, Top 50 / 100 / 150 ranked, ★ My team, your connected league roster, or **Hand-picked** (a Count checkbox column, Add all shown, Clear picks; saved in this browser). It drives the summary cards and the risk overview.
+- **More useful summary cards.** Players tracked and Rookies are replaced by **Games missed so far** (with per-player average) and **Expected to miss** (games the rankings expect the counted players to miss the rest of the season, out of the games left). Medium & high risk also shows the share and how many are out now; the availability ring follows the Count choice.
+
+### Fixed
+- Rookie spotlight portraits are fitted to the card's height and centred, so faces are never cut off; text and photos stay in place at every screen size and zoom (checked 320–2560 px wide), and the cards stack when there is no room for two.
+- The Durability table fits a 1440 px window without scrolling sideways; on phones the cohort pills scroll within their row.
+
 ## v1.5.2 (2026-12-07)
 
 ### Added

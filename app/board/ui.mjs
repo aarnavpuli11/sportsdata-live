@@ -96,7 +96,10 @@ if ('every' in LF) { LF.fin = LF.idle = !!LF.every; delete LF.every; }
 let LW = 0, LD = '';
 const saveLF = () => store.set('sl-lockin', LF);
 // Durability & rookies page and All-time page: their own sorts and filters.
-const DF = Object.assign({ sort: 'risk', dir: null, show: '' }, store.get('sl-dur') || {});
+const DF = Object.assign({ sort: 'risk', dir: null, show: '', scope: 'all' }, store.get('sl-dur') || {});
+// Hand-picked players the Durability summary counts ('Count: Hand-picked').
+const DPICK = new Set((Array.isArray(store.get('sl-durpick')) ? store.get('sl-durpick') : []).filter(Number.isInteger));
+const saveDPICK = () => store.set('sl-durpick', [...DPICK]);
 const saveDF = () => store.set('sl-dur', DF);
 const HF = Object.assign({ sort: 'fpg', dir: null, grp: '', era: '', active: true }, store.get('sl-legends') || {});
 const saveHF = () => store.set('sl-legends', HF);
@@ -477,13 +480,14 @@ const SORTS = {
   availp: { l: 'Availability', dir: 'desc', f: (x) => x.av?.availPct },
   b2b: { l: 'B2B rest rate', dir: 'desc', f: (x) => x.av?.b2bRest },
   dur: { l: '3-season miss rate', dir: 'desc', f: (x) => x.inp.r },
+  hc: { l: 'Durability haircut', dir: 'desc', f: (x) => x.av?.haircut ?? null },
   risk: { l: 'Durability risk', dir: 'desc', f: (x) => ({ high: 2, med: 1, low: 0 })[x.av?.risk] ?? null },
   raw: { l: 'Raw FP/G', dir: 'desc', f: (x) => (x.wins.Season?.gp ? x.W.Season : null) },
   adj: { l: 'Adjusted FP/G', dir: 'desc', f: (x) => (x.wins.Season?.gp ? x.W.Season * (1 - x.av.haircut) : null) },
 };
 // Sorts that only make sense on the Durability page stay out of the Board's
 // "Sort by" menu.
-const DUR_SORTS = new Set(['gp', 'missed', 'availp', 'b2b', 'dur', 'risk', 'raw', 'adj', 'star', 'wst']);
+const DUR_SORTS = new Set(['hc', 'gp', 'missed', 'availp', 'b2b', 'dur', 'risk', 'raw', 'adj', 'star', 'wst']);
 // st: the sort state (F for Board/Rankings, LF for the Lock-in page).
 const sortDir = (st = F) => (st.dir === 'asc' || st.dir === 'desc' ? st.dir : SORTS[st.sort]?.dir ?? 'desc');
 function sortList(list, st = F) {
@@ -1027,6 +1031,8 @@ const DI = {
   cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   live: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
   chl: '<path d="m15 6-6 6 6 6"/>',
+  cap: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5M22 9v6"/>',
+  warn: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
   chr: '<path d="m9 6 6 6-6 6"/>',
 };
 const dic = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DI[k]}</svg>`;
@@ -1502,25 +1508,74 @@ function lockin() {
 // Durability & rookies: games played and missed, availability, back-to-back
 // rest, 3-season miss rate and a risk badge, with raw vs durability-adjusted
 // FP/G side by side (the haircut is the ranking engine's own durability term).
+// Durability page pieces.
+const ST_PILL = { Healthy: 'ok', Probable: 'ok', Questionable: 'q', Rest: 'q', 'Min restriction': 'q', Doubtful: 'dbt', Out: 'out' };
+const stPill = (s) => { const st = s?.status ?? 'Healthy'; return `<span class="stp ${ST_PILL[st] ?? 'q'}"${st === 'Healthy' ? tipText('No injury designation.') : stTip(s)}>${esc(st === 'Healthy' ? 'Active' : st === 'Min restriction' ? 'Min cap' : st)}</span>`; };
+const availBar = (v) => (v == null ? '<span class="mute">–</span>' : `<span class="avb"><span class="num">${pctTxt(v)}</span><i aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, v * 100)).toFixed(1)}%"></i></i></span>`);
+// League availability ring: share of team games the players shown played.
+const ring = (v, s = 64) => { const r = (s - 8) / 2, c = 2 * Math.PI * r; return `<svg class="ring" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><circle cx="${s / 2}" cy="${s / 2}" r="${r}"/><circle class="on" cx="${s / 2}" cy="${s / 2}" r="${r}" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${s / 2} ${s / 2})"/><text x="50%" y="50%" dy=".35em" text-anchor="middle">${Math.round(v * 100)}%</text></svg>`; };
 function durability() {
-  const all = filtered(DF), rk = all.filter((x) => x.rookie).length, risky = all.filter((x) => x.av.risk !== 'low').length;
-  const list = DF.show === 'rookies' ? all.filter((x) => x.rookie) : DF.show === 'risk' ? all.filter((x) => x.av.risk !== 'low') : all;
+  const all = filtered(DF), rook = all.filter((x) => x.rookie), risky = all.filter((x) => x.av.risk !== 'low');
+  const list = DF.show === 'rookies' ? rook : DF.show === 'risk' ? risky : all;
   const th = (...a) => thS(DF, ...a), dash = '<span class="mute">–</span>';
+  // Which players the summary cards and the risk overview count: the table's
+  // rows (team, position, unranked filters), the top of the rankings, starred
+  // players, the connected league roster, or players picked by hand.
+  const V = leagueView(), lgIds = lgState(V) === 'ok' && V.me ? new Set(boardIds(V.me)) : null;
+  if (DF.scope === 'league' && !lgIds) DF.scope = 'all';
+  const topN = (k) => R.filter((x) => x.n.eligible && x.nRank <= k);
+  const SCOPES = [
+    ['all', 'Everyone shown', () => all, 'The players in the table below (team, position and “Include unranked” filters).'],
+    ['top50', 'Top 50 ranked', () => topN(50)], ['top100', 'Top 100 ranked', () => topN(100)], ['top150', 'Top 150 ranked', () => topN(150)],
+    ['mine', `★ My team (${R.filter((x) => stars.has(x.p.id)).length})`, () => R.filter((x) => stars.has(x.p.id)), 'Your starred players.'],
+    ...(lgIds ? [['league', `League roster: ${V.me.name}`, () => R.filter((x) => lgIds.has(x.p.id))]] : []),
+    ['pick', `Hand-picked (${R.filter((x) => DPICK.has(x.p.id)).length})`, () => R.filter((x) => DPICK.has(x.p.id)), 'Tick players in the table’s Count column.'],
+  ];
+  const sc = SCOPES.find((z) => z[0] === DF.scope) ?? SCOPES[0], cnt = sc[2](), picking = sc[0] === 'pick';
+  const scopeName = sc[0] === 'all' ? 'players shown' : sc[1].replace(/ \(\d+\)$/, '').replace(/^★ /, '');
+  let tg = 0, pl = 0, missed = 0, ahead = 0, left = 0;
+  for (const x of cnt) { const a = B.avail?.[x.p.id]; if (a) { tg += a[0]; pl += a[1]; missed += x.av.missed; } ahead += x.n.E ?? 0; left += x.n.G ?? 0; }
+  const lav = tg ? pl / tg : null, n = cnt.length || 1, cRisky = cnt.filter((x) => x.av.risk !== 'low').length;
+  const outNow = cnt.filter((x) => x.st.status === 'Out').length;
+  const tiers = [['low', 'Low risk'], ['med', 'Medium risk'], ['high', 'High risk']].map(([k, l]) => { const c = cnt.filter((x) => x.av.risk === k).length; return { k, l, c, p: c / n }; });
+  const pc1 = (v) => `${(v * 100).toFixed(1)}%`;
+  // Rookie spotlight: the two rookies with the most adjusted FP/G × availability
+  // (5+ games), so a productive rookie who also plays every night leads.
+  const spot = rook.filter((x) => (B.avail?.[x.p.id]?.[1] ?? 0) >= 5 && x.wins.Season?.gp)
+    .map((x) => ({ x, s: x.W.Season * (1 - x.av.haircut) * (x.av.availPct ?? 0) })).sort((a, b) => b.s - a.s).slice(0, 2).map((z) => z.x);
+  const kpi = (ic, val, label, t, sub = '') => `<div class="kpi dk"${tipText(t)}><span class="kic">${dic(ic, 22)}</span><div><b class="num">${val}</b><small>${label}</small>${sub ? `<em>${sub}</em>` : ''}</div></div>`;
+  const rcard = (x) => { const a = B.avail?.[x.p.id]; return `<button type="button" class="rsp" data-open="${x.p.id}" aria-label="${esc(x.p.name)}: open profile"><span class="rspp">${HEADSHOTS && x.p.photo !== false ? `<img src="${shot(x.p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="ini">${esc(initials(x.p.name))}</span>`}</span><span class="rspi"><span class="rspn"><b>${esc(x.p.name)}</b><em>Rookie</em></span><span class="rspm">${esc(x.p.pos.join('/'))}<i aria-hidden="true">|</i>${logo(x.p.teamId, 14)}${esc(x.p.team)}</span><span class="rsps num"><span>GP: <b>${a ? a[1] : 0}</b></span><span>Availability: <b>${pctTxt(x.av.availPct)}</b></span></span></span></button>`; };
   const row = (x) => {
     const p = x.p, a = B.avail?.[p.id], av = x.av, has = x.wins.Season?.gp > 0;
-    return `<tr class="p" data-pid="${p.id}" tabindex="0"><td class="num rk0">${x.n.eligible ? x.nRank : '–'}</td><td><div class="pl">${starBtn(p)}${avatar(p, 28)}<span class="nm">${esc(p.name)}</span>${x.rookie ? `<span class="bd"${tipText('Rookie: no past NBA seasons on file, so durability uses the 25+ MPG median miss rate (about 21%).')}>R</span>` : ''}</div></td><td>${esc(p.team)}</td><td class="hm">${esc(p.pos.join('/'))}</td><td>${stchip(x.st)}</td>
-    <td class="num">${a ? a[1] : dash}</td><td class="num">${a ? av.missed : dash}</td><td class="num">${pctTxt(av.availPct)}</td><td class="num hm"${a?.[2] ? tipText(`Sat ${a[2] - a[3]} of ${a[2]} second nights of back-to-backs.`) : ''}>${pctTxt(av.b2bRest)}</td><td class="num hm">${pctTxt(x.inp.r)}${x.rookie ? '<small class="mute">*</small>' : ''}</td><td class="num hm">−${(av.haircut * 100).toFixed(1)}%</td><td>${riskChip(x)}</td>
-    <td class="num">${has ? f1(x.W.Season) : dash}</td><td class="num"><b>${has ? f1(x.W.Season * (1 - av.haircut)) : dash}</b></td></tr>`;
+    return `<tr class="p${picking && DPICK.has(p.id) ? ' dpk-on' : ''}" data-pid="${p.id}" tabindex="0">${picking ? `<td class="dpk"><input type="checkbox" data-dpick="${p.id}"${DPICK.has(p.id) ? ' checked' : ''} aria-label="Count ${esc(p.name)}"></td>` : ''}<td class="num rk0">${x.n.eligible ? x.nRank : '–'}</td><td class="dst">${starBtn(p)}</td><td><div class="pl">${avatar(p, 28)}<span class="nm">${esc(p.name)}</span>${x.rookie ? `<span class="bd"${tipText('Rookie: no past NBA seasons on file, so durability uses the 25+ MPG median miss rate (about 21%).')}>R</span>` : ''}</div></td><td><span class="dtm">${logo(p.teamId, 18)}${esc(p.team)}</span></td><td class="hm">${esc(p.pos.join('/'))}</td><td>${stPill(x.st)}</td>
+    <td class="num">${a ? a[1] : dash}</td><td class="num">${a ? av.missed : dash}</td><td>${availBar(av.availPct)}</td><td class="num hm"${a?.[2] ? tipText(`Sat ${a[2] - a[3]} of ${a[2]} second nights of back-to-backs.`) : ''}>${pctTxt(av.b2bRest)}</td><td class="num hm"${x.rookie ? tipText(`No past seasons: durability uses the rookie default miss rate (${pctTxt(x.inp.r)}).`) : ''}>${x.rookie ? '<span class="mute">—</span>' : pctTxt(x.inp.r)}</td><td class="num hm">${av.haircut ? `−${(av.haircut * 100).toFixed(1)}%` : '0%'}</td><td>${riskChip(x)}</td>
+    <td class="num">${has ? f1(x.W.Season) : dash}</td><td class="num dadj"><b>${has ? f1(x.W.Season * (1 - av.haircut)) : dash}</b></td></tr>`;
   };
-  view.innerHTML = `<div class="ph"><div><h1>Durability &amp; rookies</h1><p>Games played and missed this regular season, back-to-back rest and 3-season miss rates · ${esc(scoreName())} scoring. Adjusted FP/G applies the same durability haircut the rankings use.</p></div><div class="row">${presetSelect()}</div></div>
-  <div class="fbar">${teamPicker()}<div class="seg" id="grp">${[['', 'All'], ['g', 'G'], ['f', 'F'], ['c', 'C']].map(([v, l]) => `<button data-v="${v}" class="${F.grp === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-  <div class="seg" id="dshow" aria-label="Show">${[['', 'Everyone'], ['rookies', `Rookies <span class="num">${rk}</span>`], ['risk', `Medium + high risk <span class="num">${risky}</span>`]].map(([v, l]) => `<button data-v="${v}" class="${DF.show === v ? 'on' : ''}" aria-pressed="${DF.show === v}">${l}</button>`).join('')}</div>
-  <label class="tog"><input type="checkbox" id="all" ${F.all ? 'checked' : ''}>Include unranked</label><span class="mute">${list.length} players</span><span class="fsp"></span><button type="button" class="btn hdl" id="dcsv"${tipText('Download the table as shown (these rows, this order, your scoring) as a spreadsheet file.')}>${dlIcon()}Download (CSV)</button></div>
-  <div class="tw"><table class="dut"><thead><tr>${th('rank', '#', 'num', tip('rank'))}${th('name', 'Player')}${th('team', 'Team')}${th('pos', 'Pos', 'hm')}${th('status', 'Status', '', tip('status'))}${th('gp', 'GP', 'num', tip('gpd'))}${th('missed', 'Missed', 'num', tip('missed'))}${th('availp', 'Avail', 'num', tip('availp'))}${th('b2b', 'B2B rest', 'num hm', tip('b2bp'))}${th('dur', '3-yr miss', 'num hm', tip('dur'))}<th class="num hm"${tip('hc')}>Haircut</th>${th('risk', 'Risk', '', tip('risk'))}${th('raw', 'Raw FP/G', 'num', tip('raw'))}${th('adj', 'Adj FP/G', 'num', tip('adj'))}</tr></thead><tbody>
+  const season = dd('dur-season', { label: 'Season', value: B.season, opts: [{ v: B.season, text: `${B.season.replace('-', '–')}`, bhtml: `<span class="tn">Season: ${esc(B.season.replace('-', '–'))}</span>` }] });
+  view.innerHTML = `<div class="ph"><div><h1>Durability &amp; rookies</h1><p>Player availability, games missed and rookie development · ${esc(scoreName())} scoring</p></div><div class="row">${season}${presetSelect()}</div></div>
+  <div class="dscope">${dd('dur-scope', { label: 'Stats count', value: sc[0], opts: SCOPES.map(([v, t]) => ({ v, text: t })), show: `<span class="tn">Count: ${esc(sc[1])}</span>` })}<span class="mute">${cnt.length} player${cnt.length === 1 ? '' : 's'} counted in the cards and risk overview${sc[3] ? ` · ${esc(sc[3])}` : ''}</span>${picking ? `<span class="fsp"></span><button type="button" class="btn sm" id="dpkall"${tipText('Tick every player the table shows right now.')}>Add all shown (${list.length})</button><button type="button" class="btn sm" id="dpkclr"${DPICK.size ? '' : ' disabled'}>Clear picks</button>` : ''}</div>
+  <section class="kpis dkpis" aria-label="Summary">
+  ${kpi('cal', missed.toLocaleString('en-US'), 'Games missed so far', `Games missed this season by the ${cnt.length} ${scopeName}, counting team games while on the roster.`, cnt.length ? `${f1(missed / n)} per player` : 'no players counted')}
+  ${kpi('trend', Math.round(ahead).toLocaleString('en-US'), 'Expected to miss', `Games the rankings expect the ${cnt.length} ${scopeName} to miss the rest of the season: current injuries (out with no return date = the rest of the season) plus the durability haircut.`, left ? `of ${Math.round(left).toLocaleString('en-US')} games left (${pc1(ahead / left)})` : cnt.length ? 'no games left' : 'no players counted')}
+  ${kpi('warn', cRisky, 'Medium &amp; high risk', TIPS.risk, cnt.length ? `${pc1(cRisky / n)} · ${outNow} out now` : 'no players counted')}
+  <div class="kpi dk dlav"${tipText(`Games played out of team games while on the roster, summed over the ${cnt.length} ${scopeName}.`)}>${lav == null ? '' : ring(lav)}<div><b>${sc[0] === 'all' ? 'League availability' : 'Availability'}</b><small>${lav == null ? 'No games yet' : `${pc1(lav)} of games played`}</small><small>${lav == null ? '' : `${pc1(1 - lav)} missed`}</small></div></div>
+  </section>
+  <div class="dmid">
+  <section class="card dov"><header><h2>Availability overview</h2><p class="mute">Durability risk distribution (${sc[0] === 'all' ? `${cnt.length} players` : `${esc(sc[1].replace(/ \(\d+\)$/, '').replace(/^★ /, ''))}: ${cnt.length} players`})</p></header><ul class="dtier">${tiers.map((t) => `<li${tipText(`${t.l}: ${t.c} of ${cnt.length} players. ${TIPS.risk}`)}><span class="dtl"><i class="rk-${t.k}" aria-hidden="true"></i>${t.l}</span><span class="mute num dtc">${t.c} players (${pc1(t.p)})</span><span class="dtb" aria-hidden="true"><i class="rk-${t.k}" style="width:${(t.p * 100).toFixed(1)}%"></i></span><span class="num dtp">${pc1(t.p)}</span></li>`).join('')}</ul></section>
+  <section class="card drk"><header><h2>Rookie spotlight</h2><p class="mute">Top rookies by availability and production</p></header>${spot.length ? `<div class="rspg">${spot.map(rcard).join('')}</div>` : '<p class="mute nol1">No rookies with 5+ games under these filters.</p>'}</section>
+  </div>
+  <div class="fbar dbar">${teamPicker()}<div class="seg" id="grp" aria-label="Position">${[['', 'All'], ['g', 'G'], ['f', 'F'], ['c', 'C']].map(([v, l]) => `<button data-v="${v}" class="${F.grp === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="seg" id="dshow" aria-label="Show">${[['', `Everyone <span class="num">(${all.length})</span>`], ['rookies', `Rookies <span class="num">(${rook.length})</span>`], ['risk', `Medium + high risk <span class="num">(${risky.length})</span>`]].map(([v, l]) => `<button data-v="${v}" class="${DF.show === v ? 'on' : ''}" aria-pressed="${DF.show === v}">${l}</button>`).join('')}</div>
+  <span class="fsp"></span><label class="tog"><input type="checkbox" id="all" ${F.all ? 'checked' : ''}>Include unranked</label><button type="button" class="btn hdl" id="dcsv"${tipText('Download the table as shown (these rows, this order, your scoring) as a spreadsheet file.')}>${dlIcon()}Download CSV</button></div>
+  <div class="tw"><table class="dut"><thead><tr>${picking ? `<th class="dpk"${tipText('Tick to count a player in the summary cards.')}>Count</th>` : ''}${th('rank', '#', 'num', tip('rank'))}${th('star', '<span aria-label="Starred">★</span>', 'dst')}${th('name', 'Player')}${th('team', 'Team')}${th('pos', 'Pos', 'hm')}${th('status', 'Status', '', tip('status'))}${th('gp', 'GP', 'num', tip('gpd'))}${th('missed', 'Missed', 'num', tip('missed'))}${th('availp', 'Avail', '', tip('availp'))}${th('b2b', 'B2B rest', 'num hm', tip('b2bp'))}${th('dur', '3-yr miss', 'num hm', tip('dur'))}${th('hc', 'Haircut', 'num hm', tip('hc'))}${th('risk', 'Risk', '', tip('risk'))}${th('raw', 'Raw FP/G', 'num', tip('raw'))}${th('adj', 'Adj FP/G', 'num', tip('adj'))}</tr></thead><tbody>
   ${list.map(row).join('')}</tbody></table>${list.length ? '' : '<div class="empty">No players match these filters.</div>'}</div>
-  <p class="mute" style="margin-top:12px">Adjusted FP/G = raw FP/G × (1 − haircut), haircut = min(15%, ½ × 3-season miss rate): the share of remaining games the rankings expect him to miss for durability alone. * Rookies have no past seasons, so they get the median miss rate of players averaging 25+ minutes (about 21%), a 10.5% haircut. B2B rest rate: second nights of his team’s back-to-backs he sat out. Games missed count team games he was on the roster for.</p>`;
+  <p class="mute" style="margin-top:12px">${list.length} players shown. Adjusted FP/G = raw FP/G × (1 − haircut), haircut = min(15%, ½ × 3-season miss rate): the share of remaining games the rankings expect him to miss for durability alone. Rookies have no past seasons (3-yr miss shows —), so they get the median miss rate of players averaging 25+ minutes (about 21%), a 10.5% haircut. B2B rest rate: second nights of his team’s back-to-backs he sat out. Games missed count team games he was on the roster for. Only the ${esc(B.season)} season has game-by-game availability so far.</p>`;
   bindSection();
   view.querySelectorAll('#dshow button').forEach((b) => (b.onclick = () => { DF.show = b.dataset.v; saveDF(); route(true); }));
+  bindDD('dur-scope', (v) => { DF.scope = v; saveDF(); route(true); });
+  view.querySelectorAll('[data-dpick]').forEach((c) => (c.onchange = () => { const id = +c.dataset.dpick; c.checked ? DPICK.add(id) : DPICK.delete(id); saveDPICK(); route(true); }));
+  const pa = $('#dpkall'); if (pa) pa.onclick = () => { list.forEach((x) => DPICK.add(x.p.id)); saveDPICK(); route(true); };
+  const pc = $('#dpkclr'); if (pc) pc.onclick = () => { DPICK.clear(); saveDPICK(); route(true); };
   // The table as shown: these rows, this order, these figures.
   $('#dcsv').onclick = () => {
     const pc = (v) => (v == null ? '' : Math.round(v * 100)), out = [['#', 'Player', 'Rookie', 'Team', 'Pos', 'Status', 'GP', 'Missed', 'Avail %', 'B2B rest %', '3-yr miss %', 'Haircut %', 'Risk', 'Raw FP/G', 'Adj FP/G', 'Scoring'],
@@ -3079,7 +3134,7 @@ export async function start() {
     }
     const o = e.target.closest('[data-open]'); if (o) { openDrawer(+o.dataset.open); return; }
     if (e.target.closest('#drawer')) return;
-    const r = e.target.closest('[data-pid]'); if (r && !e.target.closest('select,button,a')) openDrawer(+r.dataset.pid);
+    const r = e.target.closest('[data-pid]'); if (r && !e.target.closest('select,button,a,input,label')) openDrawer(+r.dataset.pid);
   });
   $('#burger').onclick = toggleNav; setupNav();
   let st; $('#gsearch').oninput = () => { clearTimeout(st); st = setTimeout(() => { const h = location.hash.slice(1); if (!['dashboard', 'rankings', 'legends', 'durability', ''].includes(h)) location.hash = 'rankings'; else route(true); }, 150); };
