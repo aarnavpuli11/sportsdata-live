@@ -2,6 +2,13 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.4.5 (2026-12-07)
+
+### Changed
+- **Player page tab bar, lighter still.** No box behind the bar any more: it sits straight on the page, and gets a soft backdrop only while it is pinned over content as you scroll.
+- **One Export button** (round, on the right) replaces the three icons: it opens a small menu with Copy summary, Download CSV and Download image (arrow keys, Home / End and Esc work; a click outside closes it). The bar is now one row everywhere, phones included, instead of the icons dropping to a second line.
+- The tab track's edge fade now updates when the window is resized.
+
 ## v1.4.4 (2026-12-07)
 
 ### Changed
