@@ -2222,26 +2222,9 @@ tr.luna td{opacity:.55}
 @media (max-width:1000px){.mdgrid2{grid-template-columns:minmax(0,1fr)}}
 /* Roster & Draft Intelligence (lib/roster-insights.mjs): rating card, risk pills */
 .ricard{margin-bottom:16px}
-.rihd{display:grid;grid-template-columns:auto minmax(220px,1fr) minmax(240px,1.1fr);gap:16px 28px;align-items:center}
-.riscore{display:flex;align-items:center;gap:14px}
+.riscore{display:flex;align-items:baseline;gap:12px}
 .riscore>b{font:600 44px/1 var(--mono);letter-spacing:-.03em}
-.riscore>span{display:flex;flex-direction:column;gap:2px}
-.riscore em{font-style:normal;font-weight:700;font-size:20px}
-.riscore small{font-size:12px;color:var(--mute)}
-.riparts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.riparts li{display:grid;grid-template-columns:110px minmax(0,1fr) 28px;align-items:center;gap:10px;font-size:12px;color:var(--sec)}
-.riparts b{text-align:right;font-size:12px;color:var(--ink)}
-.ririsk{display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:13px}
-.ririsk .stp{font-size:12px;padding:2px 10px}
-.ririsk b{font-size:16px}
-.riins{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
-.riins li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45}
-.riins li[data-pid]{cursor:pointer}.riins li[data-pid]:hover span{color:var(--ink)}
-.riins i{flex:none;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 11px var(--font-text),sans-serif;font-style:normal;margin-top:1px}
-.riins .ri-good i{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}
-.riins .ri-warn i{color:var(--q);background:color-mix(in srgb,var(--q) 14%,transparent)}
-.riins .ri-bad i{color:var(--dn);background:color-mix(in srgb,var(--dn) 14%,transparent)}
-.riins span{color:var(--sec)}
+.riscore em{font-style:normal;font-weight:700;font-size:24px}
 .rkd{flex:none;display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:2px}
 .rkd.rk-low{background:var(--up)}.rkd.rk-med{background:var(--q)}.rkd.rk-high{background:var(--dn)}
 .rkp{margin-left:2px}
@@ -2249,4 +2232,3 @@ tr.luna td{opacity:.55}
 .mdrate{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--tile);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 .mdrate:hover{border-color:var(--edge-hov)}
 .mdrate b{font-size:15px}
-@media (max-width:1100px){.rihd{grid-template-columns:minmax(0,1fr)}.riins{grid-template-columns:minmax(0,1fr)}}

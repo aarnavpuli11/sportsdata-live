@@ -2,6 +2,11 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.7.1 (2026-12-08)
+
+### Changed
+- **Rating card shows only the score and grade** (e.g. `52 D` on My team, `63 C+` on a mock draft). The sub-score bars, tier label, team risk block and takeaways around it are gone; the tooltip still explains how the score is made. The mock draft's status-bar chip is likewise just the score and grade. Per-player risk pills and dots, the Roster health table and the Saved drafts Rating and Injury risk columns are unchanged.
+
 ## v1.7.0 (2026-12-08)
 
 ### Added
