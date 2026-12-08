@@ -1780,12 +1780,13 @@ function weeklyLineup(V, T, head, bind) {
   const kpi = (ic, label, val, sub, t) => `<div class="kpi"${tipText(t)}><span class="kic">${dic(ic)}</span><div><small>${label}</small><b class="num">${val}</b><em>${sub}</em></div></div>`;
   const dayName = (d) => (d === TODAY ? 'today' : `${DOW[dates.indexOf(d)]} ${dlabel(d)}`);
   const S = D ?? W.week;
-  const strip = `<section class="lwk luk" aria-label="Lineup summary">
+  const intel = known.some((p) => xOf(p.pid)) ? leagueIntel(V, T, W) : null;
+  const strip = `<section class="lwk${intel ? '' : ' luk'}" aria-label="Lineup summary">
     ${kpi('users', 'Active starters playing', `${S.active} / ${S.slots ?? '–'}`, D ? `starting slots with a game ${dayName(sel)}` : 'starter games across the week', 'Starters whose NBA team plays that day and who are not ruled out, out of the league’s starting slots. Full week: the same, added up over Monday to Sunday.')}
     ${pts ? kpi('trend', 'Projected points', f1(S.proj), S.actual ? `${f1(S.actual)} scored · ${f1(S.proj - S.actual)} still to come` : D ? `starters with a game ${dayName(sel)}` : 'starters with games, Mon–Sun', `Only players in a starting slot whose team plays that day count; bench, IR and off days add nothing. Played games use the real box score, games to come the projection under this league’s scoring × the chance he plays.`) : kpi('trend', 'Starter games', S.active, 'categories league: games, not points', 'This league scores categories, so points are not projected.')}
     ${kpi('warn', 'Benched with a game', S.benchGames, S.benchGames && pts ? `≈ ${f1(S.benchPts)} pts left on the bench` : S.benchGames ? 'could start instead' : 'nobody wasted on the bench', 'Players in a bench (BE) slot whose team plays that day: their points do not count unless they are moved into the lineup.')}
+    ${intel ? ratingKpi({ rate: intel.rate, title: 'Roster strength', ctxLine: `Value compares this team’s best ${V.lg.slots || 10} projected FP/G (league scoring) with the other ${V.lg.teams.length - 1} teams.` }) : ''}
   </section>`;
-  const intel = known.some((p) => xOf(p.pid)) ? leagueIntel(V, T, W) : null;
   const rk = (pid) => intel?.risk.get(pid);
   const status = (pid) => { const x = xOf(pid), k = rk(pid); return x ? `${stPill(x.st)}${k ? ` ${riskPill(k, true)}` : ''}` : ''; };
   const pcell = (p) => { const pl = PL.get(p.pid), k = rk(p.pid); return `<div class="pl">${avatar(pl, 28)}<span class="nm">${esc(pl.name)}</span>${k ? riskDot(k) : ''}<small class="mute">${esc(pl.team ?? '')}</small></div>`; };
@@ -1816,7 +1817,7 @@ function weeklyLineup(V, T, head, bind) {
   const src = V.lg.lineups === 'daily'
     ? (lu?.state === 'ok' ? 'Lineups day by day from ESPN: past days as they were set, later days as set now.' : lu?.state === 'err' ? `ESPN’s daily lineups did not load (${esc(lu.err)}); every day shows the lineup set now.` : 'Loading ESPN’s daily lineups; until then every day shows the lineup set now.')
     : 'Sleeper shares only the lineup set now, so every day of the week uses it.';
-  view.innerHTML = `${head(`${esc(T.name)}${mineT ? ' (you)' : isOpp ? ' (this week’s opponent)' : T.owner ? ` · ${esc(T.owner)}` : ''} in ${esc(V.lg.name)} (${SRC_NAME[V.lg.src]}) · <span class="num">${record(T)}</span> · week of ${wkLabel(wk)}`)}${bar}${strip}${intel ? intelCard({ rate: intel.rate, title: 'Roster strength', ctxLine: `Value compares this team’s best ${V.lg.slots || 10} projected FP/G (league scoring) with the other ${V.lg.teams.length - 1} teams.` }) : ''}${known.length ? body : '<div class="card empty">None of this roster is on the board.</div>'}
+  view.innerHTML = `${head(`${esc(T.name)}${mineT ? ' (you)' : isOpp ? ' (this week’s opponent)' : T.owner ? ` · ${esc(T.owner)}` : ''} in ${esc(V.lg.name)} (${SRC_NAME[V.lg.src]}) · <span class="num">${record(T)}</span> · week of ${wkLabel(wk)}`)}${bar}${strip}${known.length ? body : '<div class="card empty">None of this roster is on the board.</div>'}
   ${off.length ? `<p class="mute" style="margin-top:12px">Not on the board (no single match, or not in the NBA data), so not counted: ${off.map((p) => esc(p.name ?? `${SRC_NAME[V.lg.src]} player ${p.ext}`)).join(', ')}.</p>` : ''}
   <p class="mute" style="margin-top:12px">${src} Points use this league’s scoring. Only starters whose team plays that day count; bench and IR never do. Played games use the box score; games to come use the projection × the chance he plays (the % shown), from his injury status and durability.</p>`;
   bind();
@@ -2758,12 +2759,14 @@ function mdViews(n) {
 function mdBreakdown(st, pool) {
   const P = mdProf(MDS.scoring), { wk, dates, players, W } = mdWeek(st, pool, P);
   if (!players.length) return '<div class="card empty">Draft a player to see your team’s projections.</div>';
-  const slots = draftRoster(st, pool), tot = rosterTotals(slots), dp = depth(players), intel = mdIntel(st, pool, W.week);
+  const slots = draftRoster(st, pool), tot = rosterTotals(slots), dp = depth(players);
   const sel = dates.includes(MDDAY) ? MDDAY : '', D = sel ? W.days[dates.indexOf(sel)] : null, S = D ?? W.week;
   const todayD = W.days[dates.indexOf(TODAY)];
   const dayName = (d) => (d === TODAY ? 'today' : `${DOW[dates.indexOf(d)]} ${dlabel(d)}`);
   const kpi = (ic, label, val, sub, t) => `<div class="kpi"${tipText(t)}><span class="kic">${dic(ic)}</span><div><small>${label}</small><b class="num">${val}</b><em>${sub}</em></div></div>`;
-  const strip = `<section class="lwk" aria-label="Team summary">
+  const intel = mdIntel(st, pool, W.week);
+  const strip = `<section class="lwk five" aria-label="Team summary">
+    ${ratingKpi({ rate: intel.rate, title: 'Draft rating', ctxLine: `Value compares your average projected FP/G per pick with the other ${st.teams - 1} teams in this draft.` })}
     ${kpi('trend', D ? `Projected points, ${dayName(sel)}` : 'Projected points this week', f1(S.proj), S.actual ? `${f1(S.actual)} scored · ${f1(S.proj - S.actual)} to come` : D ? 'starters with a game' : `starters with games, ${wkLabel(wk)}`, 'Only players in a starting slot whose team plays that day count; bench adds nothing. Each day your best players with a game start. Played games use the real box score, games to come the projection × the chance he plays.')}
     ${kpi('users', 'Active starters playing', `${S.active} / ${S.slots}`, D ? `starting slots with a game ${dayName(sel)}` : 'starter games across the week', 'Starters whose NBA team plays that day and who are not ruled out, out of the 8 starting slots. Full week: the same, added up over Monday to Sunday.')}
     ${kpi('warn', 'Benched with a game', S.benchGames, S.benchGames ? `≈ ${f1(S.benchPts)} pts left on the bench` : 'nobody wasted on the bench', 'Bench players whose team plays that day: more players with a game than starting slots that fit them.')}
@@ -2807,7 +2810,7 @@ function mdBreakdown(st, pool) {
   </section>`;
   const ids = players.map((p) => p.id), allOn = ids.every((id) => stars.has(id));
   return `<div class="fbar mdbbar">${dayTabs}<span class="fsp"></span><button type="button" class="btn sm" id="mdstar"${tipText(allOn ? 'Remove these players from My team (your starred players).' : 'Star every drafted player so My team, the News favorites and the lock-in watchlist follow them.')}>${allOn ? 'Unstar roster in My team' : `★ Add ${ids.length} to My team`}</button><a class="btn sm" href="#favorites">Open My team</a></div>
-  ${strip}${intelCard({ rate: intel.rate, title: 'Draft rating', ctxLine: `Value compares your average projected FP/G per pick with the other ${st.teams - 1} teams in this draft.` })}${body}${healthTable(intel.rate.risk.rows, (id) => pool.find((p) => p.id === id).x)}<div class="mdgrid2">${depthCard}${grades}</div>
+  ${strip}${body}${healthTable(intel.rate.risk.rows, (id) => pool.find((p) => p.id === id).x)}<div class="mdgrid2">${depthCard}${grades}</div>
   <p class="mute" style="margin-top:12px">Points use ${esc(mdScoreName(MDS.scoring))} scoring. Each day your best players with a game fill the 8 starting slots (PG, SG, G, SF, PF, F, C, UTIL); the rest sit on the bench and do not count. Played games use the box score; games to come use the projection × the chance he plays, from his injury status and durability, the same way a connected league’s weekly lineup does.</p>`;
 }
 // ---- Full board: rounds × teams ----
@@ -2858,8 +2861,12 @@ const gm = (v) => (v == null || !Number.isFinite(v) ? '–' : v >= 10 ? String(M
 const riskPill = (k, short = false) => `<span class="stp ${RK_CLS[k.tier]} rkp"${tipText(`${k.label} injury risk: ${k.reason}. Est. games missed: ${gm(k.missed)}${k.G != null ? ` of ${k.G} left` : ''} (rest of season: current injury plus durability, as in the rankings).`)}>${short ? k.label : `${k.label} risk`}</span>`;
 const riskDot = (k) => `<i class="rkd rk-${k.tier}"${tipText(`${k.label} injury risk: ${k.reason}. Est. ${gm(k.missed)} games missed.`)} aria-label="${k.label} injury risk"></i>`;
 // The summary card both pages use. title: 'Draft rating' or 'Roster strength'.
-function intelCard({ rate, title, ctxLine }) {
-  return `<section class="card ricard" aria-label="${esc(title)}: ${rate.score} out of 100, grade ${rate.grade}"><div class="riscore"${tipText(`${title} ${rate.score}/100, grade ${rate.grade}: ${Object.entries(rate.weights).map(([k, w]) => `${Math.round(w * 100)}% ${k}`).join(', ')}. ${ctxLine}`)}><b class="num">${rate.score}</b><em>${rate.grade}</em></div></section>`;
+// Rating tile for a summary strip: a ring filled to the score (0–100) with
+// the score inside, the letter grade beside it.
+const GRADE_CLS = (g) => (g[0] === 'A' ? 'ga' : g[0] === 'B' ? 'gb' : g[0] === 'C' ? 'gc' : 'gd');
+function ratingKpi({ rate, title, ctxLine }) {
+  const r = 22, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, rate.score)) / 100;
+  return `<div class="kpi rkpi ${GRADE_CLS(rate.grade)}"${tipText(`${title} ${rate.score}/100, grade ${rate.grade}: ${Object.entries(rate.weights).map(([k, w]) => `${Math.round(w * 100)}% ${k}`).join(', ')}. ${ctxLine}`)} aria-label="${esc(title)}: ${rate.score} out of 100, grade ${rate.grade}"><span class="rring" aria-hidden="true"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="${r}"/><circle class="on" cx="28" cy="28" r="${r}" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 28 28)"/></svg><b class="num">${rate.score}</b></span><div><small>${esc(title)}</small><b class="rgrade">${rate.grade}</b><em>out of 100</em></div></div>`;
 }
 // Mock draft: the user's team rated against the other teams in the draft.
 function mdIntel(st, pool, week = null) {
