@@ -2,6 +2,11 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.7.6 (2026-12-08)
+
+### Fixed
+- **Week at a glance: the "Counted" row is one row again.** In v1.7.5 the day totals reused a class name already taken by the day tiles, so each total became its own box and they stacked in a column under Monday. The totals now sit in one line, each under its own day, with the week total on the right.
+
 ## v1.7.5 (2026-12-08)
 
 ### Fixed

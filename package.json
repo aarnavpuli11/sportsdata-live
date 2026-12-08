@@ -1,6 +1,6 @@
 {
   "name": "sportsdata-live",
-  "version": "1.7.5",
+  "version": "1.7.6",
   "description": "SportsData Live: fantasy basketball rankings",
   "scripts": {
     "ingest": "node --env-file-if-exists=.env ingest/run.mjs",
