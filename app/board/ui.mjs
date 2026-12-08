@@ -11,7 +11,7 @@ import { standings, winPct, projectLeague, leagueProfile, espnLeagueId, SLEEPER_
 import { playProbs, fpSamples, lockCall } from '../../lib/lockin.mjs';
 import { LEGENDS, LEGEND_BY_ID, legendSums, noBonus, untracked, perGameBreakdown } from '../../lib/history.mjs';
 import { BRAND, THEME_KEY } from '../../lib/brand.mjs';
-import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_TEL, TOPICS, mailto } from '../../lib/contact.mjs';
+import { CONTACT_EMAIL, TOPICS, mailto } from '../../lib/contact.mjs';
 import { benchmarks, benchContext, availability, posGroup } from '../../lib/benchmarks.mjs';
 import { safeUrl } from '../../lib/links.mjs';
 import { ITEM_KIND, CONFIDENCE } from '../../lib/news-items.mjs';
@@ -2693,7 +2693,7 @@ function setupTheme() {
 }
 
 // ---------- contact ----------
-// Email and phone with one-click copy, and a composer that opens the
+// Email with one-click copy, and a composer that opens the
 // visitor's own mail app with the message filled in (mailto:). Nothing is
 // sent to or stored on this site's servers.
 const CF = { topic: TOPICS[0], name: '', message: '' };
@@ -2711,7 +2711,6 @@ function contact() {
   <div class="ct">
     <section class="card ctd" aria-label="Contact details">
       <div class="cline"><span class="clab">Email</span><a class="cval" href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a>${cpy(CONTACT_EMAIL, 'email address')}</div>
-      <div class="cline"><span class="clab">Phone</span><a class="cval" href="tel:${esc(CONTACT_TEL)}">${esc(CONTACT_PHONE)}</a>${cpy(CONTACT_PHONE, 'phone number')}</div>
       <p class="mute">Replies usually within a couple of days. For a wrong stat or status, include the player and the game date (ET).</p>
     </section>
     <form class="card cform" id="cform" novalidate>

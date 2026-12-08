@@ -37,3 +37,6 @@ audit-shots/
 
 # Windows folder settings
 desktop.ini
+
+# local notes for Claude Code (personal paths and workflow; not published)
+CLAUDE.md
