@@ -647,7 +647,7 @@ textarea.inp{height:auto;min-height:140px;padding:8px 10px;resize:vertical;font:
   :root[data-theme=light]{--surface:#ffffff;--surface-hov:#ffffff;--glass:#ffffff;--glass-solid:#f8f9fa}}
 
 /* canvas: fixed layer behind everything, so cards sit above real depth */
-html{background:var(--bg)}
+html{background:var(--bg);scrollbar-gutter:stable}
 body{background:transparent}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--arch) center/100% 100% no-repeat,var(--canvas),linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%)}
 :focus-visible{outline-color:var(--ring)}
@@ -2029,3 +2029,92 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
 .dut th.dpk,.dut td.dpk{width:44px;text-align:center}
 .dut td.dpk input{width:16px;height:16px;accent-color:var(--chartA);cursor:pointer}
 .dut tr.dpk-on td{background:var(--tile)}
+
+/* ---------- weekly lineup (My team, league view) ---------- */
+.lgrb{flex-wrap:wrap;row-gap:8px}
+.lutabs{max-width:100%;scrollbar-width:none}
+.lutabs::-webkit-scrollbar{display:none}
+.lutabs button{flex-shrink:0;white-space:nowrap}
+.lutabs button.now:not(.on){color:var(--ink)}
+.lutabs button.now::after{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:currentColor;margin-left:5px;vertical-align:middle;opacity:.7}
+.luk{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:820px){.luk{grid-template-columns:minmax(0,1fr)}}
+.lut{padding:0;margin-bottom:16px;overflow:hidden}
+.lut>header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px 10px}
+.lut>header h2{font-size:15px;margin:0}.lut>header p{margin:0;font-size:12px}
+.lut .tw{border:0;border-radius:0}
+.lus{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:22px;padding:0 6px;border-radius:6px;font:600 11px var(--mono);letter-spacing:.02em;color:var(--ink);background:var(--tile);border:1px solid var(--edge)}
+.lus.be,.lus.ir{color:var(--mute);background:none;border-style:dashed}
+.luoff{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:11px;color:var(--faint);border:1px solid var(--line)}
+.lubad{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;color:var(--q);background:color-mix(in srgb,var(--q) 12%,transparent);border:1px solid color-mix(in srgb,var(--q) 45%,transparent)}
+/* Fixed columns: every day (and both tables) keep the same widths and row
+   heights whatever is in them. The widths follow the card's own width
+   (container queries), so they hold at any screen size or zoom. */
+.lut .tw{container-type:inline-size}
+.lutb{table-layout:fixed;width:100%}
+.lutb tbody td{height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lutb tfoot td{white-space:nowrap;overflow:visible}
+.lutb .pl{min-width:0}
+.lutb .pl .nm{max-width:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lutb .pl small,.lutb .pl .avw{flex-shrink:0}
+.lupc{display:inline-block;width:3em;margin-left:4px;text-align:right;font-size:11px}
+/* narrow card (phones): opponent over time, bench badge shown as amber text */
+.lutb th.lc-s{width:50px}.lutb th.lc-st{width:124px}.lutb th.lc-g{width:120px}.lutb th.lc-n{width:80px}
+.lutb .lus{min-width:34px;padding:0 4px}
+.lutb .pl .avw{display:none}
+.lutb td.lug .nxc small{font-size:10px}
+.lutb .lupc{width:2.4em;font-size:10px}
+.lutb td.lug .nxc{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.3}
+.lutb td.lug .nxc small{margin:0}
+.lutb td.lug .lubad{display:none}
+.lutb tr.luwarn .nxc{color:var(--q)}
+.lutb .pl small{display:none}
+/* medium card (tablets, zoomed in, narrow windows): badge beside the game */
+@container (min-width:700px){
+  .lutb th.lc-s{width:68px}.lutb th.lc-g{width:240px}.lutb th.lc-n{width:104px}
+  .lutb .lus{min-width:42px;padding:0 6px}
+  .lutb td.lug .lubad{display:inline-flex;margin-left:8px;vertical-align:middle}
+  .lutb tr.luwarn .nxc{color:var(--sec)}
+  .lutb .pl small{display:inline}
+  .lutb .pl .avw{display:block}
+  .lutb td.lug .nxc small{font-size:11px}
+  .lutb .lupc{width:3em;font-size:11px}
+}
+/* wide card: everything on one line */
+@container (min-width:940px){
+  .lutb th.lc-s{width:84px}.lutb th.lc-st{width:140px}.lutb th.lc-g{width:320px}.lutb th.lc-n{width:120px}
+  .lutb td.lug .nxc{display:inline;line-height:inherit}
+  .lutb td.lug .nxc small{margin-left:4px}
+}
+.lumx{table-layout:fixed;width:100%;min-width:820px}
+.lumx th.lc-p{width:180px}.lumx th.lc-w{width:72px}
+@container (min-width:1100px){.lumx th.lc-p{width:220px}.lumx th.lc-w{width:84px}}
+.lumx .pl{min-width:0}.lumx .pl .nm{max-width:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lumx .pl small,.lumx .pl .avw{flex-shrink:0}
+.lumx tbody td{height:56px}
+.lumx .luc{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lutb tr.luwarn td:first-child{box-shadow:inset 2px 0 0 var(--q)}
+.lutb tfoot td,.lumx tfoot td{font-size:12px;color:var(--mute);border-top:1px solid var(--line)}
+.lutb tfoot b,.lumx tfoot b{color:var(--ink)}
+.lutb .pl small,.lumx .pl small{margin-left:6px;font-size:11px}
+.lumx th.now{color:var(--ink)}
+.lumx th small{font-weight:400;color:var(--faint);margin-left:2px}
+.luc{white-space:nowrap;font-size:12px;min-width:84px}
+.luc b{font:600 11px var(--mono);color:var(--sec)}
+.luc span{color:var(--sec)}
+.luc small{display:block;font-size:11px;color:var(--mute);margin-top:1px}
+.luc.on b,.luc.on span{color:var(--ink)}
+.luc.out span,.luc.out b{color:var(--dn);text-decoration:line-through;text-decoration-thickness:1px}
+.luc.warn{background:color-mix(in srgb,var(--q) 10%,transparent)}
+.luc.warn b,.luc.warn span{color:var(--q)}
+tr.luna td{opacity:.55}
+.ludays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.lud{display:grid;gap:4px;justify-items:center;text-align:center;padding:8px 4px;border-radius:10px;border:1px solid var(--edge);background:var(--tile);font-size:12px;color:var(--sec);min-width:0}
+.lud small{font-size:11px;color:var(--mute)}
+.lud.now{border-color:var(--ink)}
+.lud.on{color:var(--ink)}
+.lud.out{color:var(--dn)}
+.lud.warn{border-color:color-mix(in srgb,var(--q) 55%,transparent);background:color-mix(in srgb,var(--q) 10%,transparent);color:var(--q)}
+.lud.luna{opacity:.5}
+.lud b{font:600 12px var(--mono);color:var(--ink)}
+@media(max-width:560px){.ludays{grid-template-columns:repeat(4,minmax(0,1fr))}}
