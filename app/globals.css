@@ -1480,7 +1480,9 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
 /* One quiet row: the tabs in the same glass pill track as every other
    segmented control, the export actions as round icon buttons on the right.
    No rule underneath; a soft fade only once it sticks over content. */
-.ppt{display:flex;align-items:center;gap:12px;padding:8px 0;position:sticky;top:56px;z-index:5;background:linear-gradient(color-mix(in srgb,var(--bg) 88%,transparent) 70%,transparent);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.ppt{display:flex;align-items:center;gap:10px;padding:8px 0;position:sticky;top:56px;z-index:5;background:none;transition:background-color var(--mid) var(--ease)}
+/* only while pinned over content: a soft backdrop that fades out below */
+.ppt.stuck{background:linear-gradient(color-mix(in srgb,var(--bg) 90%,transparent) 72%,transparent);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .ppts{display:flex;gap:2px;min-width:0;max-width:max-content;flex:1 1 auto;overflow-x:auto;scrollbar-width:none;padding:3px;border-radius:999px;background:var(--seg-bg,var(--tile));border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--spec)}
 .ppts::-webkit-scrollbar{display:none}
 .ppts.mr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
@@ -1497,8 +1499,18 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
 .xio .xi svg{opacity:.85}
 .xio .xi:hover svg{opacity:1}
 /* "CSV downloaded." etc.: a small note under the buttons, gone when empty */
-.xio .xmsg{position:absolute;right:0;top:calc(100% + 6px);white-space:nowrap;padding:4px 8px;border-radius:8px;background:var(--glass-solid);border:1px solid var(--edge);color:var(--sec)}
+.xio .xmsg{position:absolute;right:0;top:calc(100% + 6px);z-index:21;white-space:nowrap;padding:4px 8px;border-radius:8px;background:var(--glass-solid);border:1px solid var(--edge);color:var(--sec)}
 .xio .xmsg:empty{display:none}
+.xmb[aria-expanded=true]{background:var(--pill,var(--hi));border-color:var(--pill-line,var(--line2))}
+.xmn{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:grid;gap:2px;min-width:184px;padding:5px;border-radius:12px;background:var(--th,var(--glass-solid));border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--spec),0 14px 34px rgba(0,0,0,.4);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);transform-origin:top right;animation:xmn .16s var(--ease)}
+.xmn[hidden]{display:none}
+:root[data-theme=light] .xmn{box-shadow:inset 0 1px 0 var(--spec),0 12px 28px rgba(15,18,24,.14)}
+.xmn button{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 13px var(--font-text),sans-serif;text-align:left;white-space:nowrap;cursor:pointer}
+.xmn button svg{flex:none;color:var(--mute)}
+.xmn button:hover,.xmn button:focus-visible{background:var(--tile-hov,var(--hi));outline:none}
+.xmn button:hover svg,.xmn button:focus-visible svg{color:var(--ink)}
+@keyframes xmn{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){.xmn{animation:none}.ppt{transition:none}}
 /* dashboard rows */
 .ppbody{display:grid;gap:16px}
 .pprow2{display:grid;gap:16px;grid-template-columns:var(--cols)}
@@ -1608,8 +1620,6 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
 @container pp (max-width:560px){
   .ppt{gap:8px}
   .ppts button{padding:0 11px;font-size:13px}
-  .xio{gap:4px}
-  .xio .xi{width:34px;height:34px}
 }
 @container pp (max-width:880px){
   .pprow2{grid-template-columns:minmax(0,1fr)!important}
@@ -1630,10 +1640,8 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
   .ppstat{padding:16px 20px 20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}
   .ppstat div:nth-child(4){border-left:0}
   .ppstat dd{font-size:20px}
-  .ppt{position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;flex-wrap:wrap;row-gap:8px}
-  .ppts{flex-basis:100%;max-width:100%}
+  .ppt,.ppt.stuck{position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;gap:8px}
   .ppts button{padding:0 9px;font-size:13px}
-  .ppt .xbar{margin-left:auto}
   .ppteam{padding-right:34%}
   .ppsum{grid-template-columns:repeat(3,minmax(0,1fr))}
   .ppsum div:nth-child(4n){border-right:1px solid var(--line)}.ppsum div:nth-child(3n){border-right:0}
@@ -1647,8 +1655,9 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
 .pdh{justify-content:space-between;height:56px;padding:0 12px 0 16px;gap:12px}
 .pdh .btn{text-decoration:none}
 .pdw{padding:16px 16px 32px}
-.drawer .ppt{top:56px;background:linear-gradient(var(--glass-solid) 70%,transparent)}
-.drawer .ppt{gap:8px}.drawer .ppts button{padding:0 9px;font-size:13px}.drawer .xio{gap:4px}.drawer .xio .xi{width:32px;height:32px}
+.drawer .ppt{top:56px}
+.drawer .ppt.stuck{background:linear-gradient(var(--glass-solid) 72%,transparent)}
+.drawer .ppt{gap:8px}.drawer .ppts button{padding:0 9px;font-size:13px}.drawer .xio .xi{width:34px;height:34px}
 .drawer .ppback{display:none}
 /* compact hero in the drawer: small photo beside the name, season picker in
    the corner, the six figures in one slim row (v1.4.0) */

@@ -1709,9 +1709,14 @@ function profileHTML(x, d) {
 // Built in the browser from the numbers on screen; nothing is uploaded.
 // icons: the Compare header's version, with an icon on each button.
 const XICON = { copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', csv: '<path d="M12 4v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>', png: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>' };
-const XTIP = { copy: 'Copy a text summary', csv: 'Download as CSV', png: 'Download a snapshot image' };
-// icons: true = icon and label (Compare); 'only' = round icon buttons with a tooltip (player tab bar).
-const exportBar = (icons = false) => `<div class="xbar${icons === 'only' ? ' xio' : icons ? ' xic' : ''}">${[['copy', 'Copy summary'], ['csv', 'CSV'], ['png', icons ? 'Snapshot' : 'Snapshot image']].map(([k, l]) => icons === 'only' ? `<button type="button" class="btn xi" data-xa="${k}" aria-label="${XTIP[k]}"${tipText(XTIP[k])}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${XICON[k]}</svg></button>` : `<button type="button" class="btn sm" data-xa="${k}"${icons && k === 'png' ? ' aria-label="Snapshot image"' : ''}>${icons ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${XICON[k]}</svg>` : ''}${l}</button>`).join('')}<span class="mute xmsg" role="status" aria-live="polite"></span></div>`;
+const svgI = (d, n = 16) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const XMENU = [['copy', 'Copy summary'], ['csv', 'Download CSV'], ['png', 'Download image']];
+const XSHARE = '<path d="M12 15V3m0 0-4 4m4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>';
+// icons: true = icon and label buttons (Compare); 'menu' = one round Export
+// button opening a small menu of the three actions (player tab bar).
+const exportBar = (icons = false) => icons === 'menu'
+  ? `<div class="xbar xio"><button type="button" class="btn xi xmb" aria-haspopup="menu" aria-expanded="false" aria-label="Export"${tipText('Export: copy a summary, or download a CSV or an image')}>${svgI(XSHARE)}</button><div class="xmn" role="menu" aria-label="Export" hidden>${XMENU.map(([k, l]) => `<button type="button" role="menuitem" tabindex="-1" data-xa="${k}">${svgI(XICON[k], 15)}${l}</button>`).join('')}</div><span class="mute xmsg" role="status" aria-live="polite"></span></div>`
+  : `<div class="xbar${icons ? ' xic' : ''}">${[['copy', 'Copy summary'], ['csv', 'CSV'], ['png', icons ? 'Snapshot' : 'Snapshot image']].map(([k, l]) => `<button type="button" class="btn sm" data-xa="${k}"${icons && k === 'png' ? ' aria-label="Snapshot image"' : ''}>${icons ? svgI(XICON[k], 15) : ''}${l}</button>`).join('')}<span class="mute xmsg" role="status" aria-live="polite"></span></div>`;
 const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const csvCell = (v) => { if (typeof v === 'number') return Number.isFinite(v) ? String(v) : ''; let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const toCSV = (rows) => '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
@@ -1793,8 +1798,21 @@ async function snapshot(spec) {
 function bindExport(root, make) {
   const bar = root?.querySelector('.xbar'); if (!bar) return;
   const msg = bar.querySelector('.xmsg'), say = (t) => { msg.textContent = t; clearTimeout(bar._t); bar._t = setTimeout(() => (msg.textContent = ''), 4000); };
+  const mb = bar.querySelector('.xmb'), mn = bar.querySelector('.xmn'), items = mn ? [...mn.querySelectorAll('[data-xa]')] : [];
+  const away = (e) => { if (!bar.contains(e.target)) shut(false); };
+  const shut = (focus = true) => { if (!mn || mn.hidden) return; mn.hidden = true; mb.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away); if (focus) mb.focus(); };
+  const open = () => { mn.hidden = false; mb.setAttribute('aria-expanded', 'true'); items[0]?.focus(); setTimeout(() => document.addEventListener('pointerdown', away), 0); };
+  if (mn) bar.onkeydown = (e) => {
+    if (mn.hidden) return;
+    const i = items.indexOf(document.activeElement);
+    if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') e.preventDefault(); shut(e.key === 'Escape'); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); items[e.key === 'Home' ? 0 : items.length - 1].focus(); }
+  };
   bar.onclick = async (e) => {
+    if (mb && e.target.closest('.xmb')) { mn.hidden ? open() : shut(); return; }
     const b = e.target.closest('[data-xa]'); if (!b) return;
+    shut();
     const s = make(); if (!s) return;
     if (b.dataset.xa === 'copy') navigator.clipboard?.writeText(s.text).then(() => say('Summary copied.'), () => say('The browser blocked copying.')) ?? say('The browser blocked copying.');
     else if (b.dataset.xa === 'csv') { download(`sportsdata-${s.name}.csv`, new Blob([toCSV(s.rows)], { type: 'text/csv;charset=utf-8' })); say('CSV downloaded.'); }
@@ -1904,7 +1922,7 @@ function pageHead(x, d) {
   <dl class="ppstat" aria-label="${esc(d?.season ?? B.season)} per game">${stats.map(([l, v]) => `<div${abbr(l)}><dd class="num">${v}</dd><dt>${l}</dt></div>`).join('')}</dl>
 </section>`;
 }
-const pageTabs = () => `<nav class="ppt" aria-label="Player sections"><div class="ppts" role="tablist">${PTABS.map(([k, l]) => `<button type="button" role="tab" data-ptab="${k}" aria-selected="${PG.tab === k}" class="${PG.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${exportBar('only')}</nav>`;
+const pageTabs = () => `<nav class="ppt" aria-label="Player sections"><div class="ppts" role="tablist">${PTABS.map(([k, l]) => `<button type="button" role="tab" data-ptab="${k}" aria-selected="${PG.tab === k}" class="${PG.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${exportBar('menu')}</nav>`;
 // Card frame: title, a short line under it, optional controls on the right.
 const pcard = (title, sub, body, { cls = '', ctl = '', id = '' } = {}) => `<section class="card ppc ${cls}"${id ? ` id="${id}"` : ''}><header class="ppch"><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${ctl}</header>${body}</section>`;
 const pseg = (id, cur, opts, label) => `<div class="seg" data-pseg="${id}" role="group" aria-label="${esc(label)}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
@@ -2111,6 +2129,12 @@ function fillPage(root, x, d, st) {
   // tabs lie past it (either side), and the chosen tab is kept in view.
   const trk = root.querySelector('.ppts'), more = () => { trk.classList.toggle('ml', trk.scrollLeft > 2); trk.classList.toggle('mr', trk.scrollLeft + trk.clientWidth < trk.scrollWidth - 2); };
   trk.onscroll = more;
+  new ResizeObserver(() => trk.isConnected && more()).observe(trk);
+  // The bar gets its backdrop only while pinned over content: then it sits
+  // further from the hero above it than the layout gap between them.
+  const nav = root.querySelector('.ppt'), above = nav.previousElementSibling;
+  const pin = () => { if (!nav.isConnected) { removeEventListener('scroll', pin, true); return; } const gap = (parseFloat(getComputedStyle(nav.parentElement).rowGap) || 0) + (parseFloat(getComputedStyle(nav).marginTop) || 0); nav.classList.toggle('stuck', !!above && nav.getBoundingClientRect().top - above.getBoundingClientRect().bottom > gap + 1); };
+  addEventListener('scroll', pin, { capture: true, passive: true }); requestAnimationFrame(pin);
   requestAnimationFrame(() => { if (!trk.isConnected) return; const on = trk.querySelector('.on'); if (on && trk.scrollWidth > trk.clientWidth) trk.scrollLeft = Math.max(0, on.offsetLeft + on.offsetWidth / 2 - trk.clientWidth / 2); more(); });
   trk.onkeydown = (e) => {
     const i = PTABS.findIndex(([k]) => k === st.tab), j = e.key === 'ArrowRight' ? (i + 1) % PTABS.length : e.key === 'ArrowLeft' ? (i + PTABS.length - 1) % PTABS.length : -1;
