@@ -2,6 +2,12 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.7.4 (2026-12-08)
+
+### Changed
+- **Roster and draft ratings are precise.** The rating is now an exact score to one decimal (0.0–100.0, e.g. 65.7) instead of a rounded whole number, and every part of it moves continuously: team strength and durability no longer hit a floor or ceiling (the old 85% / 115% strength and 25%-games-missed caps flattened big gaps into the same score), and pick value moves smoothly too.
+- **The letter follows the score.** Letters (A+ … D−, F) are now 13 even steps of about 7.7 points across the whole 0–100 range, so far-apart scores never share a letter (49 is C+, 15 is D−; before, everything under 45 was F). The ring and letter colour slide smoothly from red through amber to green with the exact score instead of four fixed colours. Shown on My team (Roster strength), the mock draft rating chip and breakdown, and the saved-drafts comparison; hover the tile for each part's figure.
+
 ## v1.7.3 (2026-12-08)
 
 ### Fixed

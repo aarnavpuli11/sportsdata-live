@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playerRisk, teamRisk, balance, rating, insights, grade } from '../lib/roster-insights.mjs';
+import { playerRisk, teamRisk, balance, rating, insights, grade, shade } from '../lib/roster-insights.mjs';
 
 const P = (o) => ({ id: o.id ?? 1, name: o.name ?? 'Player', pos: ['G'], slot: 'PG', proj: 40, r: 0.05, G: 60, tg: 20, gp: 20, ...o });
 
@@ -54,7 +54,7 @@ test('rating: 0–100, grade, picks only for drafts, stronger roster rates highe
   assert.equal(league.parts.picks, null); assert.equal(league.weights.value, 0.45);
   assert.equal(rating([]).score, 0);
   assert.ok(Math.abs(rating(team, { teamProj: NaN, baseline: 0 }).parts.value - 0.5) < 1e-9);
-  assert.equal(grade(95), 'A+'); assert.equal(grade(71), 'B'); assert.equal(grade(10), 'F');
+  assert.equal(grade(95), 'A+'); assert.equal(grade(5), 'F');
 });
 
 test('insights: value, reach, injuries, thin spots, bench games', () => {
@@ -72,4 +72,25 @@ test('insights: value, reach, injuries, thin spots, bench games', () => {
   assert.match(lg, /Waiver watch: Hurt/);
   assert.doesNotMatch(lg, /Best value/);
   assert.match(insights([P({ id: 1 }), P({ id: 2, pos: ['G'] })], {})[0].text, /./);
+});
+
+test('rating is granular: one decimal, no flat caps, letters never lump far-apart scores', () => {
+  const team = ['G', 'G', 'F', 'F', 'C', 'C', 'G', 'F'].map((pos, i) => P({ id: i, pos: [pos] }));
+  const at = (teamProj) => rating(team, { teamProj, baseline: 300 }).score;
+  // Strength keeps moving the score past the old 85% / 115% caps.
+  const s = [210, 240, 255, 270, 300, 345, 360, 390].map(at);
+  for (let i = 1; i < s.length; i++) assert.ok(s[i] > s[i - 1], `${s[i]} > ${s[i - 1]}`);
+  // Small differences still show (one decimal), not rounded away.
+  assert.notEqual(at(300), at(303));
+  for (const v of s) assert.equal(Math.round(v * 10) / 10, v);
+  // Durability keeps moving past the old 25% cap.
+  const hurt = (n) => rating(team.map((p, i) => (i < n ? { ...p, status: { status: 'Out' } } : p)), { teamProj: 300, baseline: 300 }).score;
+  assert.ok(hurt(3) > hurt(5) && hurt(5) > hurt(8));
+  // Letters: 49 and 15 differ, and so does every ~8-point gap; monotone.
+  assert.notEqual(grade(49), grade(15));
+  const L = ['A+', 'A', 'A−', 'B+', 'B', 'B−', 'C+', 'C', 'C−', 'D+', 'D', 'D−', 'F'];
+  let prev = 0;
+  for (let v = 100; v >= 0; v -= 0.5) { const k = L.indexOf(grade(v)); assert.ok(k >= prev); prev = k; }
+  for (let v = 0; v <= 92; v += 8) assert.notEqual(grade(v), grade(v + 8), `${v} vs ${v + 8}`);
+  assert.equal(grade(NaN), 'F'); assert.equal(shade(49), 0.49); assert.equal(shade(150), 1);
 });
