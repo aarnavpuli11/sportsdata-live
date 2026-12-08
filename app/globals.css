@@ -1951,3 +1951,78 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
 .wst .stt td:nth-child(2){overflow:hidden}
 .wst .lgtn{display:block;max-width:100%}
 .wst .stt th,.wst .stt td{padding-left:6px;padding-right:6px}
+/* Durability & rookies (v1.5.3): summary cards, overview + rookie spotlight,
+   one control bar, status / risk pills and an availability bar in the table. */
+.dkpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+@media(max-width:1100px){.dkpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.dkpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dlav{grid-column:1/-1}.kpi.dk{padding:12px}.kpi.dk b.num{font-size:22px}}
+.kpi.dk:hover{transform:none}
+.kpi.dk .kic{width:44px;height:44px;flex:none;color:var(--sec)}
+.kpi.dk b.num{font-size:26px}
+.kpi.dk small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlav b{font:600 15px var(--font-text),sans-serif;letter-spacing:-.01em}
+.ring{flex:none}
+.ring circle{fill:none;stroke:var(--line);stroke-width:6}
+.ring circle.on{stroke:var(--chartA);stroke-linecap:round}
+.ring text{font:600 14px var(--mono);fill:var(--ink)}
+.dmid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+@media(max-width:1100px){.dmid{grid-template-columns:1fr}}
+.dmid .card{border-radius:16px;background:var(--surface);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 var(--spec),var(--surf);display:flex;flex-direction:column;min-width:0}
+.dmid header{margin-bottom:14px}
+.dmid h2{font-size:17px;margin:0}
+.dmid header p{margin:2px 0 0;font-size:12px}
+.dtier{list-style:none;margin:auto 0;padding:0;display:grid;gap:14px}
+.dtier li{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,auto) minmax(60px,1fr) 52px;align-items:center;gap:8px 14px;font-size:13px}
+.dtl{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.dtl i{width:8px;height:8px;border-radius:50%;flex:none}
+.dtc{font-size:12px;white-space:nowrap}
+.dtb{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.dtb i{display:block;height:100%;border-radius:inherit}
+.dtp{text-align:right;font-size:12px}
+.dtl i.rk-low,.dtb i.rk-low{background:var(--up)}.dtl i.rk-med,.dtb i.rk-med{background:var(--q)}.dtl i.rk-high,.dtb i.rk-high{background:var(--dn)}
+@media(max-width:560px){.dtier li{grid-template-columns:1fr auto}.dtb{grid-column:1/-1;grid-row:2}.dtp{display:none}}
+.rspg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.rsp{display:grid;grid-template-columns:clamp(84px,32%,124px) minmax(0,1fr);align-items:center;gap:14px;min-height:112px;padding:0 14px 0 0;overflow:hidden;border-radius:12px;border:1px solid var(--edge);background:var(--tile);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color var(--fast) var(--ease),background-color var(--fast) var(--ease)}
+.rsp:hover{border-color:var(--edge-hov);background:var(--tile-hov)}
+.rsp:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+/* The NBA cut-out is wider than tall with the player centred: fit it to the
+   card's height and centre it, so the sides crop and the face never does. */
+.rspp{position:relative;align-self:stretch;min-height:112px;overflow:hidden;display:grid;place-items:center}
+.rspp img{position:absolute;bottom:0;left:50%;height:100%;width:auto;max-width:none;transform:translateX(-50%);display:block}
+.rspp .ini{font:600 22px var(--font-text),sans-serif;color:var(--mute)}
+.rspi{display:grid;gap:4px;padding:14px 0;min-width:0}
+.rspn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.rspn b{font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.rspn em{flex:none;font:500 10px var(--mono);font-style:normal;text-transform:uppercase;padding:1px 7px;border-radius:999px;border:1px solid var(--edge);color:var(--sec)}
+.rspm,.rsps{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:12px;color:var(--mute);white-space:nowrap;min-width:0}
+.rsps{font-family:var(--mono);font-size:11px;column-gap:12px}
+.rsps b{color:var(--ink);font-weight:500}
+.rspm i,.rsps i{font-style:normal;color:var(--faint)}
+.dbar .tog{margin-left:0}
+.dut td.dst,.dut th.dst{width:28px;padding-left:0;padding-right:0;text-align:center}
+.dtm{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.stp{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;border:1px solid transparent}
+.stp.ok{color:var(--up);background:color-mix(in srgb,var(--up) 12%,transparent);border-color:color-mix(in srgb,var(--up) 25%,transparent)}
+.stp.q{color:var(--q);background:color-mix(in srgb,var(--q) 12%,transparent);border-color:color-mix(in srgb,var(--q) 25%,transparent)}
+.stp.dbt{color:var(--dbt);background:color-mix(in srgb,var(--dbt) 12%,transparent);border-color:color-mix(in srgb,var(--dbt) 25%,transparent)}
+.stp.out{color:var(--dn);background:color-mix(in srgb,var(--dn) 12%,transparent);border-color:color-mix(in srgb,var(--dn) 25%,transparent)}
+.dut .bd.rk-low,.dut .bd.rk-med,.dut .bd.rk-high{border-radius:999px;padding:1px 8px;font:500 11px var(--font-text),sans-serif}
+.dut .bd.rk-low{color:var(--up);background:color-mix(in srgb,var(--up) 12%,transparent);border-color:color-mix(in srgb,var(--up) 25%,transparent)}
+.dut .bd.rk-med{background:color-mix(in srgb,var(--q) 12%,transparent);border-color:color-mix(in srgb,var(--q) 25%,transparent)}
+.dut .bd.rk-high{background:color-mix(in srgb,var(--dn) 12%,transparent)}
+.avb{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.avb .num{min-width:3.2em;text-align:right;font-size:12px}
+.avb>i{display:block;width:64px;height:5px;border-radius:999px;background:var(--line);overflow:hidden}
+.avb>i>i{display:block;height:100%;border-radius:inherit;background:var(--chartA);opacity:.85}
+.dadj b{color:var(--ink);font-weight:600}
+.dut th,.dut td{padding-left:6px;padding-right:6px}
+.avb>i{width:44px}
+.dbar #dshow{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.dbar #dshow button{flex:none}
+/* Durability: which players the summary counts */
+.dscope{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;font-size:12px}
+.dscope .fsp{flex:1}
+.kpi.dk em{font-size:11px;font-family:var(--mono);line-height:1.35}
+.dut th.dpk,.dut td.dpk{width:44px;text-align:center}
+.dut td.dpk input{width:16px;height:16px;accent-color:var(--chartA);cursor:pointer}
+.dut tr.dpk-on td{background:var(--tile)}
