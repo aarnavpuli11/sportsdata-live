@@ -17,7 +17,7 @@ export async function POST(req) {
   const admin = await getAdmin();
   if (!admin) return Response.json({ error: 'Sign in again.' }, { status: 401, headers: NO_STORE });
   if (!canDispatch()) {
-    return Response.json({ error: 'Refresh isn’t set up: add GITHUB_DISPATCH_TOKEN in Vercel (see README, Admin setup).' }, { status: 503, headers: NO_STORE });
+    return Response.json({ error: 'Refresh isn’t set up: add GITHUB_DISPATCH_TOKEN in Vercel (see docs/DEVELOPMENT.md, Admin setup).' }, { status: 503, headers: NO_STORE });
   }
 
   const sql = getSql();
