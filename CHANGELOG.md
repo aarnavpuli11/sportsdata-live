@@ -2,6 +2,15 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.5.1 (2026-12-07)
+
+### Added
+- **See every team in your league.** My Team › League roster has a team picker listing every team in standings order (yours marked "you"), and every team name in the standings (Board card and Leagues panel) opens that team's players. "Back to my team" returns to yours.
+- **Star a whole roster at once.** Connecting a league has **Star every player on my team** (on by default): your roster is added to My team as you connect, and the panel says how many. Any roster in League roster view has **★ Star all** / **Unstar all**.
+
+### Fixed
+- **Leagues panel:** the header is solid, so the league card no longer shows through it while scrolling; the standings table fits the panel (team and owner each on their own line, cut with "…"), so Record and Pts are always visible and the panel no longer scrolls sideways.
+
 ## v1.5.0 (2026-12-07)
 
 ### Added

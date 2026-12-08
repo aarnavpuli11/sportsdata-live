@@ -1053,6 +1053,19 @@ const okLeague = (l) => l && (l.src === 'sleeper' || l.src === 'espn') && /^\d{1
 let LEAGUES = (Array.isArray(store.get('sl-leagues')) ? store.get('sl-leagues') : []).filter(okLeague);
 let lgActive = LEAGUES.some((l) => lgKey(l) === store.get('sl-league')) ? store.get('sl-league') : '';
 let myView = store.get('sl-myteam') === 'league' ? 'league' : 'stars';
+// Which team's roster My Team shows in league view: any team in the league
+// (yours by default), for this visit only. k is the league it belongs to.
+let LT = { k: '', id: '' };
+// Star a whole roster at once: every player on it that is on the board. Already
+// all starred: unstar them instead. Returns how many changed.
+function starRoster(ids, on = !ids.every((id) => stars.has(id))) {
+  let n = 0;
+  for (const id of ids) if (on !== stars.has(id)) { on ? stars.add(id) : stars.delete(id); n++; }
+  if (n) { store.set('sl-stars', [...stars]); paintStars(); }
+  return n;
+}
+const boardIds = (team) => [...new Set((team?.players ?? []).map((p) => p.pid).filter((id) => id != null && R.some((x) => x.p.id === id)))];
+let lgNote = '';
 const saveLeagues = () => { store.set('sl-leagues', LEAGUES); store.set('sl-league', lgActive); };
 const curLeague = () => LEAGUES.find((l) => lgKey(l) === lgActive) ?? null;
 const LGDATA = new Map();   // key -> { state: 'loading'|'ok'|'err', lg?, err? }
@@ -1152,7 +1165,7 @@ function standRows(V, all) {
   const t = V.table, mine = V.me ? String(V.me.id) : null;
   let rows = all ? t : t.slice(0, 6);
   if (!all && mine && !rows.some((r) => String(r.id) === mine)) rows = [...rows.slice(0, 5), t.find((r) => String(r.id) === mine)];
-  return rows.map((r) => `<tr class="${String(r.id) === mine ? 'me' : ''}"><td class="num">${r.rank}</td><td><span class="lgtn">${esc(r.name)}</span>${all && r.owner ? `<small class="mute"> ${esc(r.owner)}</small>` : ''}</td><td class="num">${record(r)}</td><td class="num">${fmt(Math.round(r.pf)).toLocaleString('en-US')}</td></tr>`).join('');
+  return rows.map((r) => `<tr class="${String(r.id) === mine ? 'me' : ''}"><td class="num">${r.rank}</td><td><button type="button" class="lgtn lgtb" data-lgteam="${esc(r.id)}"${tipText(`See ${r.name}’s players`)}>${esc(r.name)}</button>${all && r.owner ? `<small class="lgow">${esc(r.owner)}</small>` : ''}</td><td class="num">${record(r)}</td><td class="num">${fmt(Math.round(r.pf)).toLocaleString('en-US')}</td></tr>`).join('');
 }
 const ACT_ICON = { add: '+', drop: '−', trade: '⇄' }, ACT_L = { add: 'Added', drop: 'Dropped', trade: 'Traded to' };
 function activityBody(V) {
@@ -1163,10 +1176,10 @@ function activityBody(V) {
 }
 
 // ---------- league panel (connect, switch, remove, full standings) ----------
-const P = { src: 'sleeper', step: 'start', busy: false, err: '', input: '', user: null, leagues: [], lg: null, team: null };
+const P = { src: 'sleeper', step: 'start', busy: false, err: '', input: '', user: null, leagues: [], lg: null, team: null, star: true };
 let panelBack = null;
 function openLeagues(focusStandings) {
-  panelBack = document.activeElement;
+  panelBack = document.activeElement; lgNote = '';
   const p = $('#lgpanel'); paintPanel();
   p.inert = false; p.classList.add('on'); $('#scrim').classList.add('on'); p.setAttribute('aria-hidden', 'false');
   requestAnimationFrame(() => (focusStandings ? p.querySelector('#lgfull') : p.querySelector('#lgin') ?? p.querySelector('.x'))?.focus({ preventScroll: !focusStandings }));
@@ -1178,7 +1191,7 @@ function closeLeagues() {
   if (!$('#drawer').classList.contains('on')) $('#scrim').classList.remove('on');
   panelBack?.focus?.();
 }
-function resetConnect(src = P.src) { Object.assign(P, { src, step: 'start', busy: false, err: '', input: '', user: null, leagues: [], lg: null, team: null }); }
+function resetConnect(src = P.src) { Object.assign(P, { src, step: 'start', busy: false, err: '', input: '', user: null, leagues: [], lg: null, team: null, star: P.star ?? true }); }
 function panelHTML() {
   const V = leagueView(), st = lgState(V);
   const xbtn = '<button class="x" id="lgx" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
@@ -1195,13 +1208,13 @@ function panelHTML() {
     if (P.step === 'teams') {
       const mineId = P.src === 'sleeper' && P.user ? P.lg.teams.find((t) => t.ownerId === P.user.id || (t.coOwners ?? []).includes(P.user.id))?.id : null;
       if (P.team == null && mineId != null) P.team = mineId;
-      return `${seg}<p class="mute">${esc(P.lg.name)} · pick your team:</p><div class="lgteams" role="radiogroup" aria-label="Your team">${P.lg.teams.map((t) => `<label><input type="radio" name="lgteam" value="${esc(t.id)}"${String(P.team) === String(t.id) ? ' checked' : ''}><span><b>${esc(t.name)}</b><small>${esc(t.owner ?? '')}${String(t.id) === String(mineId) ? ' · you' : ''}</small></span></label>`).join('')}</div>${err}<div class="row"><button type="button" class="btn pri sm" id="lgadd"${P.team == null ? ' disabled' : ''}>Connect</button><button type="button" class="btn sm" data-lgback>Back</button></div>`;
+      return `${seg}<p class="mute">${esc(P.lg.name)} · pick your team:</p><div class="lgteams" role="radiogroup" aria-label="Your team">${P.lg.teams.map((t) => `<label><input type="radio" name="lgteam" value="${esc(t.id)}"${String(P.team) === String(t.id) ? ' checked' : ''}><span><b>${esc(t.name)}</b><small>${esc(t.owner ?? '')}${String(t.id) === String(mineId) ? ' · you' : ''}</small></span></label>`).join('')}</div><label class="tog"${tipText('Adds every player on the team you pick to My team (saved in this browser), so News favorites and the lock-in watchlist follow them. Unstar anyone later.')}><input type="checkbox" id="lgstar"${P.star ? ' checked' : ''}>Star every player on my team</label>${err}<div class="row"><button type="button" class="btn pri sm" id="lgadd"${P.team == null ? ' disabled' : ''}>Connect</button><button type="button" class="btn sm" data-lgback>Back</button></div>`;
     }
     const sl = P.src === 'sleeper';
     return `${seg}<form id="lgform" class="lgform" novalidate><label for="lgin">${sl ? 'Sleeper username' : 'ESPN league ID or league web address'}</label><div class="row"><input class="inp" id="lgin" name="q" value="${esc(P.input)}" autocomplete="off" spellcheck="false" maxlength="${sl ? 40 : 200}" placeholder="${sl ? 'username' : 'e.g. 123456 or fantasy.espn.com/…leagueId=123456'}" aria-describedby="lghint"><button class="btn pri sm" type="submit"${P.busy ? ' disabled' : ''}>${P.busy ? 'Looking…' : sl ? 'Find leagues' : 'Find league'}</button></div><small id="lghint" class="mute">${sl ? 'Your Sleeper username, not your email. No password is ever asked for.' : 'Public ESPN leagues only. If yours is private, the league manager can make it viewable to the public in League settings. ESPN sign-in cookies are never asked for.'}</small></form>${err}`;
   })();
   return `<div class="dh"><div><h2>Leagues</h2><small>Saved in this browser only</small></div>${xbtn}</div><div class="lgbody">
-  ${LEAGUES.length ? `<section class="lgsec"><h3>Connected</h3><ul class="lgl">${rows}</ul>${scoringNote}</section>` : ''}
+  ${LEAGUES.length ? `<section class="lgsec"><h3>Connected</h3>${lgNote ? `<p class="lgok" role="status">${esc(lgNote)}</p>` : ''}<ul class="lgl">${rows}</ul>${scoringNote}</section>` : ''}
   <section class="lgsec"><h3>Connect a league</h3>${form}</section>
   ${st === 'ok' ? `<section class="lgsec" id="lgfull" tabindex="-1"><h3>Standings <span class="mute">${esc(V.lg.name)}</span></h3><table class="stt lgst"><thead><tr><th>#</th><th>Team</th><th class="num">Record</th><th class="num">Pts</th></tr></thead><tbody>${standRows(V, true)}</tbody></table></section>` : st === 'err' ? `<section class="lgsec"><p class="lgerr">${esc(V.d.err)}</p><button type="button" class="btn sm" id="lgretry">Try again</button></section>` : ''}
   <p class="lgpriv mute">Your Sleeper username or league ID is saved only in this browser. To show your league, this site passes it to Sleeper or ESPN and reads the league’s public data; nothing is stored on our server. <a href="/privacy">Privacy Policy</a></p></div>`;
@@ -1232,6 +1245,7 @@ function paintPanel() {
       .finally(() => { P.busy = false; paintPanel(); p.querySelector('input[name=lgteam]:checked,input[name=lgteam]')?.focus(); });
   }));
   p.querySelectorAll('input[name=lgteam]').forEach((r) => (r.onchange = () => { P.team = r.value; const a = $('#lgadd'); if (a) a.disabled = false; }));
+  const sc = $('#lgstar'); if (sc) sc.onchange = () => { P.star = sc.checked; };
   const add = $('#lgadd');
   if (add) add.onclick = () => {
     const t = P.lg.teams.find((x) => String(x.id) === String(P.team)); if (!t) return;
@@ -1239,6 +1253,9 @@ function paintPanel() {
     LEAGUES = [...LEAGUES.filter((x) => lgKey(x) !== lgKey(l)), l];
     lgActive = lgKey(l); saveLeagues(); lgMemo = null;
     LGDATA.set(lgKey(l), { state: 'ok', lg: P.lg });
+    const ids = P.star ? boardIds(t) : [], n = ids.length ? starRoster(ids, true) : 0;
+    lgNote = P.star ? (ids.length ? `Starred ${n} new player${n === 1 ? '' : 's'} from ${t.name} (${ids.length} on the board).` : `None of ${t.name}’s players are on the board yet, so none were starred.`) : '';
+    LT = { k: '', id: '' };
     resetConnect(); paintPanel(); route(true);
     $('#lgpanel').querySelector(`[data-lguse="${CSS.escape(lgActive)}"]`)?.focus();
   };
@@ -1522,11 +1539,22 @@ function favorites() {
   const bind = () => { bindLeagueSwitch(); view.querySelectorAll('#myv button').forEach((b) => (b.onclick = () => { myView = b.dataset.v; store.set('sl-myteam', myView); route(true); })); };
   if (V && myView === 'league') {
     if (st !== 'ok') { view.innerHTML = `${head('Your roster in a connected league.')}<div class="card empty">${st === 'loading' ? 'Loading your league…' : esc(V.d.err)}</div>`; bind(); return; }
-    if (!V.me) { view.innerHTML = `${head(esc(V.lg.name))}<div class="card empty">Your team is not in this league any more. ${lgOpenBtn('Open leagues', 'lnk')}</div>`; bind(); return; }
-    const on = V.me.players.map((p) => p.pid != null && R.find((x) => x.p.id === p.pid)).filter(Boolean).sort((a, b) => b.n.value - a.n.value);
-    const off = V.me.players.filter((p) => p.pid == null || !R.some((x) => x.p.id === p.pid));
-    view.innerHTML = `${head(`${esc(V.me.name)} in ${esc(V.lg.name)} (${SRC_NAME[V.lg.src]}) · <span class="num">${record(V.me)}</span> · ranked with your scoring (${esc(scoreName())}).`)}${on.length ? `<div class="grid">${on.map(card).join('')}</div>` : '<div class="card empty">None of this roster is on the board.</div>'}${off.length ? `<p class="mute" style="margin-top:12px">Not on the board (no single match, or not in the NBA data): ${off.map((p) => esc(p.name ?? `${SRC_NAME[V.lg.src]} player ${p.ext}`)).join(', ')}.</p>` : ''}`;
-    bind(); return;
+    // Any team's roster: yours unless another was picked (here or from the
+    // standings). The picker lists every team in standings order.
+    const T = (LT.k === lgActive && V.team(LT.id)) || V.me;
+    if (!T) { view.innerHTML = `${head(esc(V.lg.name))}<div class="card empty">Your team is not in this league any more. ${lgOpenBtn('Open leagues', 'lnk')}</div>`; bind(); return; }
+    const mineT = V.me && String(T.id) === String(V.me.id);
+    const on = T.players.map((p) => p.pid != null && R.find((x) => x.p.id === p.pid)).filter(Boolean).sort((a, b) => b.n.value - a.n.value);
+    const off = T.players.filter((p) => p.pid == null || !R.some((x) => x.p.id === p.pid));
+    const ids = on.map((x) => x.p.id), allOn = ids.length && ids.every((id) => stars.has(id));
+    const topts = V.table.map((t) => { const me = V.me && String(t.id) === String(V.me.id); return { v: String(t.id), text: `${t.name} ${t.owner ?? ''}`, html: `<span class="tn">${esc(t.name)}${me ? ' <small class="mute">· you</small>' : ''}<small class="mute"> · ${record(t)}</small></span>`, bhtml: `<span class="tn"><span class="tc">Team</span> ${esc(t.name)}</span>` }; });
+    const bar = `<div class="fbar lgrb">${dd('lgtm', { label: 'Team', value: String(T.id), search: V.table.length > 8, opts: topts })}${mineT || !V.me ? '' : '<button type="button" class="btn sm" id="lgmine">Back to my team</button>'}<span class="fsp"></span>${ids.length ? `<button type="button" class="btn sm${allOn ? '' : ' pri'}" id="lgstarall"${tipText(allOn ? 'Remove every player on this roster from My team.' : 'Add every player on this roster to My team, so the rest of the site (News favorites, lock-in watchlist) follows them.')}>${allOn ? 'Unstar all' : `★ Star all ${ids.length}`}</button>` : ''}</div>`;
+    view.innerHTML = `${head(`${esc(T.name)}${mineT ? ' (you)' : T.owner ? ` · ${esc(T.owner)}` : ''} in ${esc(V.lg.name)} (${SRC_NAME[V.lg.src]}) · <span class="num">${record(T)}</span> · ranked with your scoring (${esc(scoreName())}).`)}${bar}${on.length ? `<div class="grid">${on.map(card).join('')}</div>` : '<div class="card empty">None of this roster is on the board.</div>'}${off.length ? `<p class="mute" style="margin-top:12px">Not on the board (no single match, or not in the NBA data): ${off.map((p) => esc(p.name ?? `${SRC_NAME[V.lg.src]} player ${p.ext}`)).join(', ')}.</p>` : ''}`;
+    bind();
+    bindDD('lgtm', (v) => { LT = { k: lgActive, id: v }; route(true); });
+    const mb = $('#lgmine'); if (mb) mb.onclick = () => { LT = { k: '', id: '' }; route(true); };
+    const sa = $('#lgstarall'); if (sa) sa.onclick = () => { starRoster(ids, !allOn); route(true); $('#lgstarall')?.focus(); };
+    return;
   }
   const mine = R.filter((x) => stars.has(x.p.id)).sort((a, b) => b.n.value - a.n.value);
   // Starred players no longer on the board (released, retired) stay saved;
@@ -2932,6 +2960,9 @@ export async function start() {
   document.addEventListener('click', (e) => {
     const o = e.target.closest('[data-lgopen]'); if (o) { e.preventDefault(); openLeagues(false); return; }
     const f = e.target.closest('[data-lgfull]'); if (f) { e.preventDefault(); openLeagues(true); }
+    // A team name in any standings table: that team's players on My Team.
+    const tm = e.target.closest('[data-lgteam]');
+    if (tm) { e.preventDefault(); LT = { k: lgActive, id: tm.dataset.lgteam }; myView = 'league'; store.set('sl-myteam', myView); closeLeagues(); if (location.hash === '#favorites') route(true); else location.hash = '#favorites'; }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#lgpanel')?.classList.contains('on') && !document.querySelector('body > .ddp:not([hidden])')) { e.preventDefault(); e.stopPropagation(); closeLeagues(); } }, true);
   // Leagues changed in another tab: follow them here.
