@@ -173,7 +173,8 @@ Open idea, not approved: connect a league through a Sleeper league ID read in th
 | Path | Contents |
 | --- | --- |
 | `SPEC.md` | The agreed specification (snapshot of Dec 6) |
-| `README.md` | How to run the site and what every part does |
+| `README.md` | Project overview |
+| `docs/DEVELOPMENT.md` | How to run the site and what every part does |
 | `app/` | The Next.js site; `app/board/ui.mjs` is the browser app, `app/globals.css` the styles |
 | `lib/` | Shared logic: scoring, ranking, news, lock-in, history, benchmarks, security, brand |
 | `ingest/`, `backfill/` | Data jobs and the one-time career backfill |
