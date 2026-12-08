@@ -2059,7 +2059,7 @@ button.cpic:focus-visible{outline:2px solid var(--ring);outline-offset:-4px}
 .lutb .pl small,.lutb .pl .avw{flex-shrink:0}
 .lupc{display:inline-block;width:3em;margin-left:4px;text-align:right;font-size:11px}
 /* narrow card (phones): opponent over time, bench badge shown as amber text */
-.lutb th.lc-s{width:50px}.lutb th.lc-st{width:124px}.lutb th.lc-g{width:120px}.lutb th.lc-n{width:80px}
+.lutb th.lc-s{width:50px}.lutb th.lc-st{width:124px}.lutb th.lc-rk{width:104px}.lutb th.lc-g{width:120px}.lutb th.lc-n{width:80px}
 .lutb .lus{min-width:34px;padding:0 4px}
 .lutb .pl .avw{display:none}
 .lutb td.lug .nxc small{font-size:10px}
@@ -2226,7 +2226,7 @@ tr.luna td{opacity:.55}
 .rring svg{position:absolute;inset:0}
 .rring circle{fill:none;stroke:var(--tile-hov);stroke-width:5}
 .rring circle.on{stroke:var(--rg,var(--ink));stroke-linecap:round;transition:stroke-dasharray var(--mid) var(--ease)}
-.rring b.num{position:relative;font:600 17px/1 var(--mono);letter-spacing:-.02em}
+.rring b.num,.lwk .kpi .rring b.num{position:relative;font:600 17px/1 var(--mono);letter-spacing:-.02em}
 .rkpi .rgrade{font:700 28px/1.1 var(--font-text),sans-serif;color:var(--rg,var(--ink))}
 .rkpi.ga{--rg:var(--up)}.rkpi.gb{--rg:var(--ink)}.rkpi.gc{--rg:var(--q)}.rkpi.gd{--rg:var(--dn)}
 @media (max-width:1300px){.lwk.five{grid-template-columns:repeat(3,minmax(0,1fr))}}

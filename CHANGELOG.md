@@ -2,6 +2,12 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.7.2 (2026-12-08)
+
+### Fixed
+- **My team lineup tables: no more "…" after the status.** The injury risk pill (Low / Moderate / High) was squeezed into the Status column and got cut off whenever a status was long (Questionable) or the risk was Moderate. It now has its own **Risk** column, so every pill shows in full.
+- The score inside the Roster strength / Draft rating ring was drawn at the summary figures' 28 px and crowded the ring; it is back to its intended size.
+
 ## v1.7.1 (2026-12-08)
 
 ### Changed
