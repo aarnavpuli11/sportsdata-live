@@ -2,6 +2,17 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.4.6 (2026-12-07)
+
+### Changed
+- **Sleeper lock-in redesign.** A new header with a week selector (‹ Dec 7 – 13 ›, last / this / next week; a past week's calls come out final, next week's are "Lock ≥ x" targets) beside the scoring picker.
+- **Four summary cards:** Players tracked (with how many can still play and how many are out), Lock now (players whose newest game already beats their threshold, with the biggest edge), Top score this week (best single game, your scoring) and Live games (games the NBA marks in progress; no guessing from tip-off times).
+- **Weekly schedule:** seven day tiles with the number of games, today highlighted; click a day to show only players whose team plays then, click again to clear.
+- **Featured watchlist:** three cards with the NBA headshot, matchup, games remaining, the lock-in call and a faint team-logo watermark: starred players first, then the biggest lock edges, then the most valuable players still to play. Starring a player updates it at once.
+- **One filter bar:** team, G / F / C, and separate **Show finished players** and **Show idle players** checkboxes (the old single checkbox turns both on), with the player count and week on the right.
+- **The table:** #, a star column, player, team, Availability (coloured dot: Active / Questionable / Out …), Latest fantasy score, Games remaining, Next matchup, a Weekly status pill (Live, Upcoming, Questionable, Doubtful, Out, Final, Idle), Threshold, Edge and Call. Every column but Call sorts; edge stays the default. The lock-in math is unchanged.
+- The board now loads last, this and next Monday–Sunday week of the schedule in full, for the week selector.
+
 ## v1.4.5 (2026-12-07)
 
 ### Changed
