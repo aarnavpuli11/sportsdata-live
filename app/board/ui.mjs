@@ -88,7 +88,12 @@ const loadStars = () => new Set((Array.isArray(store.get('sl-stars')) ? store.ge
 let stars = loadStars();
 let F = Object.assign({ team: '', grp: '', status: '', win: 'L5', all: false, sort: 'rank', dir: null, since: 'd1', rview: 'list' }, store.get('sl-filters') || {});
 // Lock-in page: its own sort (edge first) so it never fights the Rankings sort.
-const LF = Object.assign({ sort: 'edge', dir: null, every: false }, store.get('sl-lockin') || {});
+// fin / idle: show players with no games left / none this week (the old
+// single "every" switch turned both on).
+const LF = Object.assign({ sort: 'edge', dir: null, fin: false, idle: false }, store.get('sl-lockin') || {});
+if ('every' in LF) { LF.fin = LF.idle = !!LF.every; delete LF.every; }
+// Week shown (0 this week, −1 last, +1 next) and the day tile picked: this visit only.
+let LW = 0, LD = '';
 const saveLF = () => store.set('sl-lockin', LF);
 // Durability & rookies page and All-time page: their own sorts and filters.
 const DF = Object.assign({ sort: 'risk', dir: null, show: '' }, store.get('sl-dur') || {});
@@ -147,8 +152,10 @@ const triOf = (id) => TEAMS.get(id)?.tri ?? '';
 // This week = Monday–Sunday, Eastern. Last = his newest game this week; the
 // games left are his team's games after it. One game is worth his projection
 // with his real recent spread; play chances come from his status.
-function lockInfo(p, n) {
-  const wk = weekOf(TODAY), games = (SCHED.get(p.teamId) ?? []).filter((g) => g.date >= wk.start && g.date <= wk.end);
+// wk: another Monday–Sunday week for the lock-in page's week arrows (a past
+// week comes out final, a later one all still to play).
+function lockInfo(p, n, wk = weekOf(TODAY)) {
+  const games = (SCHED.get(p.teamId) ?? []).filter((g) => g.date >= wk.start && g.date <= wk.end);
   const played = (p.recent || []).filter((l) => l.date >= wk.start && l.date <= wk.end);
   const lastG = played.at(-1), last = lastG ? lineFP(lastG, prof) : null;
   const left = games.filter((g) => g.date >= TODAY && g.status !== 3 && (!lastG || g.date > lastG.date));
@@ -267,7 +274,10 @@ const TIPS = {
   hc: 'Durability haircut: min(15%, ½ × 3-season miss rate). The ranking takes this share off his remaining games.',
   thr: 'Lock-in threshold: the score where locking in and waiting are worth the same, given his games left this week, the chance he plays each one and his game-to-game spread. Your scoring.',
   edge: 'Lock-in edge: his newest game this week minus the threshold. Positive: lock it in. Negative: the games left are worth more on average, so wait.',
-  wkg: 'Games left this week (Monday to Sunday, Eastern time) that he could still score in.',
+  wkg: 'Games left this week (Monday to Sunday, Eastern time) that he could still score in. After the slash: his team’s games this week.',
+  last: 'Fantasy points in his newest game this week, with your scoring, and its date. It counts unless you lock in an earlier game.',
+  avail: 'Availability from the official NBA injury report, ESPN or trusted reporters. Active: no injury listed (or probable).',
+  wst: 'Where his week stands: Live (his team is playing now), Upcoming, Questionable or Doubtful for his next game, Out, Final (no games left; his score stands) or Idle (no games this week).',
   next: 'Next games, with tip-off times in your own time zone. B2B: a back-to-back, games on consecutive days; the second night carries rest risk.',
 };
 // Lock-in chip: LOCK / WAIT with the edge, FINAL when no games are left,
@@ -282,6 +292,41 @@ function lockChip(x) {
   const e = `${k.edge >= 0 ? '+' : '−'}${Math.abs(k.edge).toFixed(1)}`;
   return `<span class="lk ${k.call}"${tipText(`${k.call === 'lock' ? 'Lock in' : 'Wait'}: newest game ${f1(k.last)} FP (${dlabel(k.lastDate)}) vs threshold ${f1(k.thr)} with ${left}. Edge ${e}. Your scoring.`)}>${k.call === 'lock' ? 'Lock' : 'Wait'} <b>${e}</b></span>`;
 }
+// ---------- lock-in page pieces ----------
+// Live = the NBA marks the game in progress (status 2, refreshed by the live
+// job every 15–30 minutes on game nights). No guessing from tip-off times:
+// a game that tipped off may be over already.
+const isLive = (g) => g.status === 2;
+const WST_ORDER = { Live: 0, Questionable: 1, Doubtful: 1, Upcoming: 2, Out: 3, Final: 4, Idle: 5 };
+const WST_TIP = {
+  Live: 'His team is playing right now.',
+  Upcoming: 'Games still to come this week.',
+  Questionable: 'Questionable for his next game: might not play.',
+  Doubtful: 'Doubtful for his next game: unlikely to play.',
+  Out: 'Out: not expected to play. With no return date he is treated as out for the week.',
+  Final: 'No games left for him this week: his newest game is his score.',
+  Idle: 'His team has no games this week.',
+};
+function weekStatus(x, wk) {
+  const k = x.lk, s = x.st?.status;
+  const live = (SCHED.get(x.p.teamId) ?? []).some((g) => g.date >= wk.start && g.date <= wk.end && isLive(g));
+  if (s === 'Out' && k.left) return 'Out';
+  if (live) return 'Live';
+  if (k.call === 'final' || (k.call === 'none' && k.wk)) return 'Final';
+  if (k.call === 'none') return 'Idle';
+  if (s === 'Questionable' || s === 'Doubtful') return s;
+  return 'Upcoming';
+}
+const wstPill = (w) => `<span class="wst ${w.toLowerCase()}"${tipText(WST_TIP[w])}>${esc(w)}</span>`;
+// Availability: a coloured dot and Active / the status.
+function availCell(st) {
+  const s = st?.status ?? 'Healthy', ok = s === 'Healthy' || s === 'Probable';
+  const cls = ok ? 'up' : s === 'Out' ? 'dn' : s === 'Doubtful' ? 'dbt' : s === 'Min restriction' ? 'min' : 'q';
+  return `<span class="avl ${cls}"${s === 'Healthy' ? '' : stTip(st)}>${ok ? 'Active' : esc(s === 'Min restriction' ? 'Min cap' : s)}</span>`;
+}
+// "Dec 7 – 13", or "Nov 30 – Dec 6" across a month.
+const wkLabel = (wk) => { const a = dlabel(wk.start), b = dlabel(wk.end); return a.split(' ')[0] === b.split(' ')[0] ? `${a} – ${b.split(' ')[1]}` : `${a} – ${b}`; };
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 // Countdown to tip-off, filled in by tick(): "in 2h 14m", then "live".
 const cdSpan = (g) => (g?.start ? `<span class="cd" data-cd="${esc(g.start)}"></span>` : '');
 const b2bTag = (g) => (g.b2b ? `<em class="b2b${g.b2b === 2 ? ' b2' : ''}">B2B</em>` : '');
@@ -414,6 +459,8 @@ const SORTS = {
   edge: { l: 'Lock-in edge', dir: 'desc', f: (x) => x.lk.edge },
   thr: { l: 'Lock-in threshold', dir: 'desc', f: (x) => x.lk.thr },
   last: { l: 'Newest game this week (FP)', dir: 'desc', f: (x) => x.lk.last },
+  star: { l: 'Starred', dir: 'desc', f: (x) => (stars.has(x.p.id) ? 1 : 0) },
+  wst: { l: 'Weekly status', dir: 'asc', f: (x) => WST_ORDER[x.ws] ?? null },
   bpos: { l: 'vs position average', dir: 'desc', f: (x) => x.bm?.pos?.d ?? null },
   bprev: { l: 'vs last season', dir: 'desc', f: (x) => x.bm?.prev?.d ?? null },
   bhist: { l: 'vs all-time at position', dir: 'desc', f: (x) => x.bm?.hist?.d ?? null },
@@ -429,7 +476,7 @@ const SORTS = {
 };
 // Sorts that only make sense on the Durability page stay out of the Board's
 // "Sort by" menu.
-const DUR_SORTS = new Set(['gp', 'missed', 'availp', 'b2b', 'dur', 'risk', 'raw', 'adj']);
+const DUR_SORTS = new Set(['gp', 'missed', 'availp', 'b2b', 'dur', 'risk', 'raw', 'adj', 'star', 'wst']);
 // st: the sort state (F for Board/Rankings, LF for the Lock-in page).
 const sortDir = (st = F) => (st.dir === 'asc' || st.dir === 'desc' ? st.dir : SORTS[st.sort]?.dir ?? 'desc');
 function sortList(list, st = F) {
@@ -465,13 +512,14 @@ function table(list) {
   return `<div class="tw"><table><thead><tr>${th('rank', '#', 'num', tip('rank'))}${IN[F.since] ? th('delta', 'Δ ' + SINCE[F.since], '', tip('delta')) : ''}${th('name', 'Player')}${th('team', 'Team')}${th('pos', 'Pos', 'hm')}${th('status', 'Status', '', tip('status'))}${th('value', 'Value', 'num', tip('value'))}${th('win', F.win + ' FP/G', 'num', tip('win', F.win))}${th('season', 'Season', 'num hm', tip('season'))}${th('bpos', 'vs Pos', 'num hm', tip('bpos'))}${th('bprev', 'vs ' + prevSeason().slice(2), 'num hm', tip('bprev'))}${th('bhist', 'vs All-time', 'num hm', tip('bhist'))}${th('mpg', 'MPG', 'num hm', tip('min'))}${th('trend', 'Trend', 'hm', tip('trend'))}<th class="hm"${tip('last12')}>Last 12 FP</th>${th('next', 'Next (ET)', 'hm', tip('next'))}${th('wkg', 'Wk', 'num hm', tip('wkg'))}${th('edge', 'Lock-in', 'hm', tip('edge'))}${th('gleft', 'G left', 'num hm', tip('gleft'))}</tr></thead><tbody>
   ${list.map((x) => { const n = x.n, p = x.p; return `<tr class="p" data-pid="${p.id}" tabindex="0"><td class="num rk0">${n.eligible ? x.nRank : '–'}</td>${IN[F.since] ? `<td>${dchip(x.delta)}</td>` : ''}<td><div class="pl">${starBtn(p)}${avatar(p, 28)}<span class="nm">${esc(p.name)}</span></div></td><td>${esc(p.team)}</td><td class="hm">${esc(p.pos.join('/'))}</td><td>${stchip(x.st)}</td><td class="num"><b>${f1(n.value)}</b></td><td class="num"${winTip(x, F.win)}>${f1(x.W[F.win])}</td><td class="num hm"${winTip(x, 'Season')}>${f1(x.W.Season)}</td>${bmCell('pos', x)}${bmCell('prev', x)}${bmCell('hist', x)}<td class="num hm">${f1(x.M.Season)}</td><td class="hm">${x.badges.map((b) => `<span class="bd ${b[0]}"${tip(b[1])}>${esc(b[1])}</span>`).join('')}</td><td class="hm" style="width:96px">${area(p, 96, 24)}</td><td class="hm">${nextCell(x)}</td><td class="num hm">${x.lk.left}</td><td class="hm">${lockChip(x)}</td><td class="num hm">${n.G}</td></tr>`; }).join('')}</tbody></table>${list.length ? '' : '<div class="empty">No players match these filters.</div>'}</div>`;
 }
-// Lock-in table: one row per player with his week so far, the threshold for
-// the games he has left, the edge and the call. Sorted by edge by default.
+// Lock-in table: who, availability, his week so far and what is left, then
+// the threshold for the games he has left, the edge and the call. Sorted by
+// edge by default; every header sorts.
 function lockTable(list) {
-  const th = (...a) => thS(LF, ...a);
-  const fp = (k) => (k.last == null ? '<span class="mute">–</span>' : `<b>${f1(k.last)}</b> <small class="mute">${dlabel(k.lastDate)}</small>`);
-  return `<div class="tw"><table class="lkt"><thead><tr>${th('rank', '#', 'num', tip('rank'))}${th('name', 'Player')}${th('team', 'Team', 'hm')}${th('status', 'Status', 'hm', tip('status'))}${th('last', 'Newest game', 'num')}${th('wkg', 'Left', 'num', tip('wkg'))}${th('next', 'Next (ET)', 'hm', tip('next'))}${th('thr', 'Threshold', 'num', tip('thr'))}${th('edge', 'Edge', 'num', tip('edge'))}<th>Call</th></tr></thead><tbody>
-  ${list.map((x) => { const k = x.lk, p = x.p; return `<tr class="p" data-pid="${p.id}" tabindex="0"><td class="num rk0">${x.n.eligible ? x.nRank : '–'}</td><td><div class="pl">${starBtn(p)}${avatar(p, 28)}<span class="nm">${esc(p.name)}</span></div></td><td class="hm">${esc(p.team)}</td><td class="hm">${stchip(x.st)}</td><td class="num">${fp(k)}</td><td class="num">${k.left}<small class="mute">/${k.wk}</small></td><td class="hm">${k.next ? `<span class="nxc">${oppTxt(k.next)} <small>${gameWhen(k.next, TODAY)}</small>${b2bTag(k.next)}${cdSpan(k.next)}</span>` : '<span class="mute">–</span>'}</td><td class="num">${k.thr == null ? '<span class="mute">–</span>' : f1(k.thr)}</td><td class="num ${k.edge == null ? '' : k.edge >= 0 ? 'up' : 'dn'}">${k.edge == null ? '<span class="mute">–</span>' : `${k.edge >= 0 ? '+' : '−'}${Math.abs(k.edge).toFixed(1)}`}</td><td>${lockChip(x)}</td></tr>`; }).join('')}</tbody></table>${list.length ? '' : '<div class="empty">No players match these filters.</div>'}</div>`;
+  const th = (...a) => thS(LF, ...a), dash = '<span class="mute">–</span>';
+  const fp = (k) => (k.last == null ? dash : `<b>${f1(k.last)}</b> <small class="mute">${dlabel(k.lastDate)}</small>`);
+  return `<div class="tw lwt"><table class="lkt"><thead><tr>${th('rank', '#', 'num', tip('rank'))}${th('star', '<span aria-hidden="true">★</span><span class="sr">Starred</span>', 'lwsc', tipText('Starred players (My team): tap a star to add or remove. Starred players lead the Featured watchlist.'))}${th('name', 'Player')}${th('team', 'Team', 'hm')}${th('status', 'Availability', 'hm', tip('avail'))}${th('last', 'Latest fantasy score', 'num', tip('last'))}${th('wkg', 'Games remaining', 'num', tip('wkg'))}${th('next', 'Next matchup', 'hm', tip('next'))}${th('wst', 'Weekly status', '', tip('wst'))}${th('thr', 'Threshold', 'num', tip('thr'))}${th('edge', 'Edge', 'num', tip('edge'))}<th>Call</th></tr></thead><tbody>
+  ${list.map((x) => { const k = x.lk, p = x.p; return `<tr class="p" data-pid="${p.id}" tabindex="0"><td class="num rk0">${x.n.eligible ? x.nRank : '–'}</td><td class="lwsc">${starBtn(p)}</td><td><div class="pl">${avatar(p, 28)}<span class="nm">${esc(p.name)}</span></div></td><td class="hm">${esc(p.team)}</td><td class="hm">${availCell(x.st)}</td><td class="num">${fp(k)}</td><td class="num">${k.left}<small class="mute">/${k.wk}</small></td><td class="hm">${k.next ? `<span class="nxc">${oppTxt(k.next)} <small>${gameWhen(k.next, TODAY)}</small>${b2bTag(k.next)}${cdSpan(k.next)}</span>` : dash}</td><td>${wstPill(x.ws)}</td><td class="num">${k.thr == null ? dash : f1(k.thr)}</td><td class="num ${k.edge == null ? '' : k.edge >= 0 ? 'up' : 'dn'}">${k.edge == null ? dash : `${k.edge >= 0 ? '+' : '−'}${Math.abs(k.edge).toFixed(1)}`}</td><td>${lockChip(x)}</td></tr>`; }).join('')}</tbody></table>${list.length ? '' : '<div class="empty">No players match these filters.</div>'}</div>`;
 }
 
 // ---------- dropdowns ----------
@@ -965,6 +1013,12 @@ const DI = {
   link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
   swap: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5.5 5.5 0 0 1 3.5 6"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8 5.7-5.8"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  live: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+  chl: '<path d="m15 6-6 6 6 6"/>',
+  chr: '<path d="m9 6 6 6-6 6"/>',
 };
 const dic = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DI[k]}</svg>`;
 const NOLEAGUE = 'Connect a Sleeper or public ESPN league to fill this in.';
@@ -1258,20 +1312,67 @@ function rankings() {
   view.innerHTML = `<div class="ph"><div><h1>Rest-of-season rankings</h1><p>Scoring: ${esc(scoreName())}. Value = projected FP/G × news × availability. Updated ${etTime(B.runs.now)}.</p></div></div>${playersSection('All players', F.rview === 'cards' ? 'Every matching player as a card; sort and filters apply as in the list.' : 'Sortable list; switch the window to change the FP/G column.', F.rview === 'cards' ? 'grid' : 'list', 0, true)}`;
   bindSection();
 }
-// Sleeper lock-in: who to lock in now, who to wait on, sorted by edge.
+// Sleeper lock-in: the week at a glance (games done / to come / live, games
+// by day, a featured watchlist), then who to lock in now and who to wait on,
+// sorted by edge. The arrows show last or next week: a past week's calls come
+// out final, a later week's are all "next game" bars.
 function lockin() {
-  const wk = weekOf(TODAY), all = filtered(LF);
-  const list = LF.every ? all : all.filter((x) => x.lk.call === 'lock' || x.lk.call === 'wait' || x.lk.call === 'next');
-  const n = (c) => all.filter((x) => x.lk.call === c).length;
-  view.innerHTML = `<div class="ph"><div><h1>Sleeper lock-in</h1><p>Week of ${dlabel(wk.start)} – ${dlabel(wk.end)} (Monday to Sunday, Eastern time) · ${esc(scoreName())} scoring. Lock when his newest game beats the threshold for the games he has left; wait when it does not.</p></div>
-  <div class="row">${presetSelect()}</div></div>
-  <div class="fbar">${teamPicker()}<div class="seg" id="grp">${[['', 'All'], ['g', 'G'], ['f', 'F'], ['c', 'C']].map(([v, l]) => `<button data-v="${v}" class="${F.grp === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-  <span class="lksum"><span class="lk lock">Lock ${n('lock')}</span><span class="lk wait">Wait ${n('wait')}</span><span class="lk nx">Not played ${n('next')}</span></span>
-  <label class="tog"><input type="checkbox" id="lkall" ${LF.every ? 'checked' : ''}>Show finished and idle players</label><span class="mute">${list.length} players</span></div>
+  const wk0 = weekOf(TODAY), wk = LW ? { start: addDays(wk0.start, 7 * LW), end: addDays(wk0.end, 7 * LW) } : wk0;
+  const lab = wkLabel(wk);
+  // Rows for the week shown: copies, so another week never touches x.lk elsewhere.
+  const rows = filtered(LF).map((x) => { const y = { ...x, lk: LW ? lockInfo(x.p, x.n, wk) : x.lk }; y.ws = weekStatus(y, wk); return y; });
+  sortList(rows, LF);
+  const playsOn = (x, d) => (SCHED.get(x.p.teamId) ?? []).some((g) => g.date === d);
+  const list = rows.filter((x) => (LF.fin || x.lk.call !== 'final') && (LF.idle || x.lk.call !== 'none') && (!LD || playsOn(x, LD)));
+  const n = (c) => rows.filter((x) => x.lk.call === c).length;
+  // The week's NBA games, once each.
+  const games = (B.games ?? []).filter(([d]) => d >= wk.start && d <= wk.end).map(([date, start, , , status]) => ({ date, start, status }));
+  const live = games.filter((g) => isLive(g)).length;
+  const byDay = {}; for (const g of games) byDay[g.date] = (byDay[g.date] ?? 0) + 1;
+  const kpi = (ic, label, val, sub, t) => `<div class="kpi"${tipText(t)}><span class="kic">${dic(ic)}</span><div><small>${label}</small><b class="num">${val}</b><em>${sub}</em></div></div>`;
+  // Lock now: newest game beats the threshold; best = biggest edge. Top score:
+  // the best single game of the week so far, your scoring.
+  const locks = rows.filter((x) => x.lk.call === 'lock'), best = locks.filter((x) => x.lk.edge != null).sort((a, b) => b.lk.edge - a.lk.edge)[0];
+  let top = null;
+  for (const x of rows) for (const l of x.p.recent || []) if (l.date >= wk.start && l.date <= wk.end) { const v = lineFP(l, prof); if (!top || v > top.v) top = { x, v, date: l.date }; }
+  // Can still play: his team has games left and he is not listed Out.
+  const canPlay = rows.filter((x) => x.lk.left > 0 && x.st.status !== 'Out').length, outN = rows.filter((x) => x.lk.left > 0 && x.st.status === 'Out').length;
+  // Featured watchlist: starred players with games left first, then the
+  // biggest lock edges, then the most valuable players still to play.
+  const pool = rows.filter((x) => x.lk.left > 0 && x.st.status !== 'Out'), pick = [], seen = new Set();
+  const add = (arr, why) => { for (const x of arr) { if (pick.length >= 3) return; if (!seen.has(x.p.id)) { seen.add(x.p.id); pick.push([x, why]); } } };
+  add(pool.filter((x) => stars.has(x.p.id)).sort((a, b) => b.n.value - a.n.value), 'star');
+  add(pool.filter((x) => x.lk.call === 'lock' && x.lk.edge != null).sort((a, b) => b.lk.edge - a.lk.edge), 'lock');
+  add([...pool].sort((a, b) => b.n.value - a.n.value), 'top');
+  const WHY = { star: 'Starred', lock: 'Top lock-in', top: 'Top value' };
+  const wcard = ([x, why]) => {
+    const p = x.p, k = x.lk, t = TEAMS.get(p.teamId), g = k.next;
+    const img = HEADSHOTS && p.photo !== false ? `<img src="${shot(p, true)}" alt="" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : '';
+    return `<button type="button" class="lwc" data-open="${p.id}" aria-label="${esc(p.name)}: open profile"><span class="lwwm" aria-hidden="true">${t ? logo(t.id, 92) : ''}</span><span class="lwph"><span class="ini">${esc(initials(p.name))}</span>${img}</span><span class="lwi"><b class="lwn">${esc(p.name)}</b><span class="lwm">${esc(p.team)}<i aria-hidden="true">|</i>${g ? oppTxt(g) : 'No game left'}</span><span class="lwg">Games remaining: <b class="num">${k.left}</b></span><span class="lwy"><span class="lwtag" data-why="${why}">${WHY[why]}</span>${lockChip(x)}</span></span></button>`;
+  };
+  const days = DOW.map((d, i) => [d, addDays(wk.start, i)]);
+  view.innerHTML = `<div class="ph lwhd"><div><h1>Sleeper lock-in</h1><p>Track your roster, monitor upcoming games, and catch sleeper performances for the week.</p></div>
+  <div class="row"><div class="lwp" role="group" aria-label="Week"><button type="button" id="lwprev" aria-label="Previous week"${LW <= -1 ? ' disabled' : ''}>${dic('chl', 16)}</button><span class="num"${tipText(`${LW ? (LW < 0 ? 'Last week' : 'Next week') : 'This week'}: Monday to Sunday, Eastern time.`)}>${lab}</span><button type="button" id="lwnext" aria-label="Next week"${LW >= 1 ? ' disabled' : ''}>${dic('chr', 16)}</button></div><span class="hvr" aria-hidden="true"></span>${presetSelect()}</div></div>
+  <section class="lwk" aria-label="The week in numbers">
+  ${kpi('users', 'Players tracked', rows.length, `${canPlay} can still play${outN ? ` · ${outN} out` : ''}`, 'Ranked players (5+ games, 15+ minutes a game) matching the team and position filters. Can still play: his team has games left this week and he is not listed Out.')}
+  ${kpi('check', 'Lock now', locks.length, best ? `Best: ${esc(best.p.name)} +${best.lk.edge.toFixed(1)}` : `${n('wait')} waiting · ${n('next')} not played yet`, 'Players whose newest game this week already beats their lock-in threshold: lock those scores in. Best: the biggest edge (newest game minus threshold).')}
+  ${kpi('trend', 'Top score this week', top ? f1(top.v) : '—', top ? `${esc(top.x.p.name)} · ${dlabel(top.date)}` : 'No games played yet', 'The best single game this week among these players, with your scoring.')}
+  ${kpi('live', 'Live games', live, live ? '<span class="lwlive">Playing now</span>' : 'None right now', 'NBA games in progress, as the NBA reports them. Checked every 15–30 minutes on game nights.')}</section>
+  <section class="lwx lws" aria-label="Weekly schedule"><div class="lwh"><h2>Weekly schedule</h2><p>Games by day · ${lab}</p></div><div class="lwd" role="group" aria-label="Show players who play on a day">${days.map(([d, iso]) => { const c = byDay[iso] ?? 0; return `<button type="button" data-day="${iso}" class="${iso === TODAY ? 'now ' : ''}${LD === iso ? 'on' : ''}" aria-pressed="${LD === iso}"${tipText(LD === iso ? 'Showing players whose team plays this day. Click again to show everyone.' : `Show only players whose team plays on ${d} ${dlabel(iso)}.`)}><b>${d}</b><span>${dlabel(iso)}</span><small class="num">${c} game${c === 1 ? '' : 's'}</small></button>`; }).join('')}</div></section>
+  <section class="lwx lwf" aria-label="Featured watchlist"><div class="lwh"><h2>Featured watchlist</h2><p>Key players to track this week.</p></div><div class="lwcs">${pick.length ? pick.map(wcard).join('') : '<p class="mute">No players with games left this week.</p>'}</div></section>
+  <div class="lwx lwb"><span class="lwl">Filters:</span>${teamPicker()}<span class="lwpos"><span class="lwl">Position:</span><div class="seg" id="grp">${[['', 'All'], ['g', 'G'], ['f', 'F'], ['c', 'C']].map(([v, l]) => `<button type="button" data-v="${v}" class="${F.grp === v ? 'on' : ''}" aria-pressed="${F.grp === v}">${l}</button>`).join('')}</div></span>
+  <label class="tog"${tipText('Players with no games left this week: their newest game is their score.')}><input type="checkbox" id="lkfin" ${LF.fin ? 'checked' : ''}>Show finished players</label>
+  <label class="tog"${tipText('Players with no games, or no score, this week.')}><input type="checkbox" id="lkidle" ${LF.idle ? 'checked' : ''}>Show idle players</label>
+  <span class="fsp"></span><span class="mute lwcount num">${list.length} player${list.length === 1 ? '' : 's'} · ${LD ? `${DOW[days.findIndex(([, d]) => d === LD)]} ${dlabel(LD)}` : lab}</span></div>
   ${lockTable(list)}
-  <p class="mute" style="margin-top:12px">Threshold: the score where locking in and waiting are worth the same, from his projection (your scoring), his game-to-game spread over his last 14 games and the chance he plays each game left (injury status and durability). It rises with every game he has left. A guide, not a promise: check your league’s lock deadlines in Sleeper.</p>`;
+  <p class="mute" style="margin-top:12px">${esc(scoreName())} scoring. Lock when his newest game beats the threshold for the games he has left; wait when it does not. Threshold: the score where locking in and waiting are worth the same, from his projection (your scoring), his game-to-game spread over his last 14 games and the chance he plays each game left (injury status and durability). It rises with every game he has left. A guide, not a promise: check your league’s lock deadlines in Sleeper.</p>`;
   bindSection();
-  $('#lkall').onchange = (e) => { LF.every = e.target.checked; saveLF(); route(true); };
+  $('#lkfin').onchange = (e) => { LF.fin = e.target.checked; saveLF(); route(true); };
+  $('#lkidle').onchange = (e) => { LF.idle = e.target.checked; saveLF(); route(true); };
+  const wkGo = (d) => { LW = Math.max(-1, Math.min(1, LW + d)); LD = ''; route(true); };
+  $('#lwprev').onclick = () => { wkGo(-1); $('#lwprev')?.focus(); };
+  $('#lwnext').onclick = () => { wkGo(1); $('#lwnext')?.focus(); };
+  view.querySelectorAll('[data-day]').forEach((b) => (b.onclick = () => { LD = LD === b.dataset.day ? '' : b.dataset.day; route(true); view.querySelector(`[data-day="${b.dataset.day}"]`)?.focus(); }));
   bindPreset();
 }
 // Durability & rookies: games played and missed, availability, back-to-back
@@ -1434,7 +1535,8 @@ function toggleStar(id) {
   stars.has(id) ? stars.delete(id) : stars.add(id);
   store.set('sl-stars', [...stars]);
   paintStars();
-  if (location.hash === '#favorites') route(true);
+  // My Team, and the lock-in page's Featured watchlist (starred players first).
+  if (location.hash === '#favorites' || location.hash === '#lockin') route(true);
 }
 function compare() {
   const [A, B2] = cmpPair(), hist = !!(A?.legend || B2?.legend);
