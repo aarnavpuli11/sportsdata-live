@@ -126,7 +126,8 @@ const LOG_X = 7 + LINE_COLS.length;
 function loadDetail(id, season = '') {
   const key = `${id}|${season}`;
   if (!details.has(key)) {
-    details.set(key, fetch(`/api/player/${id}${season ? `?season=${encodeURIComponent(season)}` : ''}`).then((r) => (r.ok ? r.json() : null)).then((d) => d && {
+    const query = season ? { season } : { run: B.runs.now };
+    details.set(key, fetch(`/api/player/${id}?${new URLSearchParams(query)}`).then((r) => (r.ok ? r.json() : null)).then((d) => d && {
       ...d,
       log: d.log.map((a) => ({ date: a[0], opp: a[1], home: a[2], rest: a[3], dnp: !a[4], dnpReason: a[5], type: a[6], ...unpackLine(a, 7), ts: a[LOG_X] ?? null, os: a[LOG_X + 1] ?? null, oppId: a[LOG_X + 2] ?? null, starter: !!a[LOG_X + 3] })),
       past: d.past.map(([season, s]) => ({ season, ...unpack(s) })),
@@ -3581,9 +3582,69 @@ function setupNav() {
 }
 
 // ---------- start ----------
-// React may mount the board twice in development (Strict Mode); a second
-// start() would add a second click listener and every star click would
-// toggle twice (on, then off again). Start once.
+function applyBoard(next) {
+  B = next;
+  IN = {};
+  details.clear();
+  lgMemo = null;
+  // [id, tricode, full name, city, nickname]; older boards had no city/nickname.
+  TEAMS = new Map(B.teams.map(([id, tri, name, city, nick]) => [id, { id, tri, name, city: city ?? '', nick: nick ?? name }]));
+  SCHED = buildSched(B.games ?? []);
+  PL = new Map(B.players.map(([id, name, teamId, pos, num, photo]) => [id, {
+    id, name, teamId, photo: photo !== 0, team: TEAMS.get(teamId)?.tri || '', teamName: TEAMS.get(teamId)?.name || '',
+    pos: pos ? pos.split('-') : [], num,
+    recent: (B.recent[id] || []).map((a) => ({ date: a[0], ...unpackLine(a) })),
+  }]));
+  ITEMS = unpackItems(B.items);
+  for (const [slot, rows] of Object.entries(B.inputs)) IN[slot] = new Map(rows.map((row) => { const i = unpackInput(row); return [i.player_id, i]; }));
+  if (!IN[F.since]) F.since = 'd1';
+  if (!SORTS[F.sort]) { F.sort = 'rank'; F.dir = null; }
+  if (!WINS.includes(F.win)) F.win = 'L5';
+  if (F.rview !== 'cards') F.rview = 'list';
+  if (B.runs?.now) runDay = etDay(B.runs.now);
+  rankAllUI();
+  paintScore();
+}
+
+// Leave edits, active gestures and drafts alone. Retry on the next check.
+function watchBoard() {
+  let busy = false, checked = 0, dragging = false;
+  const blocked = () => document.hidden || dragging || !navigator.onLine ||
+    ['#scoring', '#mock-draft', '#contact'].includes(location.hash) ||
+    document.activeElement?.matches('input,textarea,select,[contenteditable=true]') ||
+    document.querySelector('.qs:not([hidden]), #lgpanel.on, dialog[open]');
+  async function check() {
+    if (busy || blocked() || Date.now() - checked < 30000) return;
+    busy = true;
+    checked = Date.now();
+    try {
+      const res = await fetch('/api/board/version', { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) return;
+      const v = await res.json();
+      if (!v.run || Date.parse(v.run) < Date.parse(B.runs.now) ||
+          (v.run === B.runs.now && v.statuses === B.fresh.statuses && v.item === (B.items?.[0]?.[0] ?? 0))) return;
+      const r = await fetch('/api/board', { cache: 'no-cache', signal: AbortSignal.timeout(30000) });
+      if (!r.ok) return;
+      const next = await r.json();
+      if (blocked() || !next.inputs?.now?.length || next.v !== B.v ||
+          !(Date.parse(next.runs?.now) >= Date.parse(v.run)) ||
+          !(Date.parse(next.fresh?.built) > Date.parse(B.fresh.built))) return;
+      applyBoard(next);
+      freshness();
+      paintStars();
+      route(true);
+    } catch (error) {
+      console.warn('Board update deferred', error);
+    } finally { busy = false; }
+  }
+  addEventListener('pointerdown', () => { dragging = true; }, true);
+  for (const event of ['pointerup', 'pointercancel', 'blur']) addEventListener(event, () => { dragging = false; }, true);
+  document.addEventListener('visibilitychange', check);
+  for (const event of ['online', 'pageshow', 'hashchange']) addEventListener(event, check);
+  setInterval(check, 120000);
+}
+
+// React Strict Mode can mount twice. Install one listener set and poller.
 let started = false;
 export async function start() {
   if (started) return;
@@ -3609,23 +3670,8 @@ export async function start() {
   }
   if (!B.inputs?.now) { B = null; fail('<div class="card empty">No rankings yet. They appear after the first nightly run.</div>'); return; }
   removeEventListener('hashchange', early);
-  // [id, tricode, full name, city, nickname]; older boards had no city/nickname.
-  TEAMS = new Map(B.teams.map(([id, tri, name, city, nick]) => [id, { id, tri, name, city: city ?? '', nick: nick ?? name }]));
-  SCHED = buildSched(B.games ?? []);
-  PL = new Map(B.players.map(([id, name, teamId, pos, num, photo]) => [id, {
-    id, name, teamId, photo: photo !== 0, team: TEAMS.get(teamId)?.tri || '', teamName: TEAMS.get(teamId)?.name || '',
-    pos: pos ? pos.split('-') : [], num,
-    recent: (B.recent[id] || []).map((a) => ({ date: a[0], ...unpackLine(a) })),
-  }]));
-  ITEMS = unpackItems(B.items);
-  for (const [slot, rows] of Object.entries(B.inputs)) IN[slot] = new Map(rows.map((row) => { const i = unpackInput(row); return [i.player_id, i]; }));
-  if (!IN[F.since]) F.since = 'd1';
-  if (!SORTS[F.sort]) { F.sort = 'rank'; F.dir = null; }
-  if (!WINS.includes(F.win)) F.win = 'L5';
-  if (F.rview !== 'cards') F.rview = 'list';
-  if (B.runs?.now) runDay = etDay(B.runs.now);
-  rankAllUI();
-  paintScore();
+  applyBoard(B);
+  watchBoard();
   freshness(); setInterval(freshness, 60e3);
   paintStars();
 
