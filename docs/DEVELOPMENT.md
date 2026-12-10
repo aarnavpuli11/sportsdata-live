@@ -9,12 +9,14 @@ Fantasy basketball rankings site: a Next.js app on real NBA data (`app/`). `inde
 The full plan and build record, from the first prototype to v1.1.0, is in [PROJECT-HISTORY.md](PROJECT-HISTORY.md).
 
 ## Run the site on this computer
-Two terminals in this folder:
+For a local UI preview, run `npm run preview` and open [the dashboard](http://127.0.0.1:3000/#dashboard). This starts both Next.js and PGlite on loopback. Board and player data come from data/devdb. Live updates, photos, external league connections and Supabase sign-in need internet access. Stop with Ctrl+C and wait for shutdown before closing the terminal.
+
+To run them separately, open two terminals in this folder.
 ```
 npm run dev:db
 npm run dev
 ```
-Then open http://localhost:3000 in Chrome. The first `dev:db` builds a local database from the live NBA feeds and `data/backfill` (about a minute); later starts take seconds. `npm run dev:db -- --update` pulls new games and re-ranks; `-- --fresh` rebuilds after a migration change.
+Then open http://localhost:3000 in Chrome. The first `dev:db` builds a local database from the live NBA feeds and `data/backfill` (about a minute); later starts take seconds. `npm run dev:db -- --update` pulls new games and re-ranks; `-- --fresh` rebuilds after a migration change and keeps the previous folder under data/devdb-backup-*.
 
 Your scoring, starred players and filters are saved in the browser only.
 
@@ -271,4 +273,3 @@ The Board now opens with a "Build. Manage. Win." overview (`overview()` in `app/
 ### Header search results (v1.1.0)
 
 The header box still filters the lists in place. While it has text, a glass panel attached under it (`setupSearchDD()` in `app/board/ui.mjs`, `#gsr` in `app/globals.css`) lists up to 7 matching players (headshot, name with the match underlined, team · position, one badge: injury status, else the newest Rumor or Box-score signal item, then rank and FP/G in the current window) and up to 3 teams, with a link to all matches in Rankings. Up and Down move, Enter opens the player drawer (a team filters Rankings), Esc or a click outside closes. Same matching as the quick-search palette (/ or Ctrl+K), which is unchanged.
-

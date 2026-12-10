@@ -25,7 +25,7 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="preconnect" href="https://cdn.nba.com" />
       </head>
-      <body>{children}<Analytics /></body>
+      <body>{children}{process.env.VERCEL && <Analytics />}</body>
     </html>
   );
 }

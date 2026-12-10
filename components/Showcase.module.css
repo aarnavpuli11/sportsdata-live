@@ -1,0 +1,75 @@
+.fabric{position:absolute;inset:0 0 28px;cursor:grab;user-select:none;touch-action:none;filter:drop-shadow(0 12px 14px #0005)}
+.fabric:active{cursor:grabbing}
+.fabric canvas{touch-action:none!important;outline-offset:-4px}
+.hint{position:absolute;top:100%;width:100%;text-align:center;color:var(--sec);font-size:12px;pointer-events:none}
+:global(.pph.jerseyHero){
+  grid-template-columns:31% 38% 31%;
+  grid-template-areas:'tx img st' 'in img st';
+  grid-template-rows:1fr 1fr;
+  gap:0;min-height:0;padding:24px 3%;
+}
+:global(.jerseyHero .pphimg[data-jersey]){
+  position:relative;align-self:center;inset:auto;z-index:1;opacity:1;mask-image:none;
+  width:100%;height:clamp(365px,40cqw,520px);
+}
+:global(.jerseyHero .pphtx){padding:0;align-self:end}
+:global(.jerseyHero h1){font-size:clamp(26px,3.75cqw,56px);line-height:1.08;display:grid;justify-items:start;gap:14px}
+:global(.jerseyHero .pphin){padding:0;align-self:start}
+:global(.jerseyHero .pphpk){top:18px;right:20px}
+:global(.jerseyHero .ppstat){
+  display:grid;grid-template-columns:1fr 1fr;align-self:center;padding:0;
+  gap:0;border:1px solid var(--line2);border-radius:15px;overflow:hidden;
+  background:var(--tile);box-shadow:inset 0 1px var(--spec);
+}
+:global(.jerseyHero .ppstat div){padding:clamp(14px,1.7cqw,24px) 4px;border:0}
+:global(.jerseyHero .ppstat div:nth-child(even)){border-left:1px solid var(--line2)}
+:global(.jerseyHero .ppstat div:nth-child(n+3)){border-top:1px solid var(--line2)}
+:global(.jerseyHero .ppstat dd){font-size:clamp(22px,2.6cqw,36px)}
+:global(.jerseyHero .pphbg .tlogo){left:0;opacity:.045}
+@container pp (max-width: 950px){
+  :global(.pph.jerseyHero){padding-top:60px}
+  :global(.jerseyHero .pphpk){top:14px;right:16px}
+  :global(.jerseyHero .ppstat dd){font-size:19px}
+  :global(.jerseyHero h1){font-size:3.8cqw}
+}
+@container pp (max-width: 735px){
+  :global(.pph.jerseyHero){grid-template-columns:1fr;grid-template-rows:auto;grid-template-areas:'tx' 'in' 'img' 'st' 'pk';padding:20px 14px 14px}
+  :global(.jerseyHero .pphtx),:global(.jerseyHero .pphin){text-align:center;justify-self:center}
+  :global(.jerseyHero .ppl),:global(.jerseyHero .pprow){display:none}
+  :global(.jerseyHero h1){display:flex;justify-content:center;font-size:clamp(22px,6.4cqw,32px);gap:8px}
+  :global(.jerseyHero h1 br){display:none}
+  :global(.jerseyHero .ppteam),:global(.jerseyHero .ppmeta){padding:0;justify-content:center;margin-top:6px;font-size:12px}
+  :global(.jerseyHero .pphimg[data-jersey]){height:clamp(255px,76cqw,350px);margin:6px 0 12px}
+  :global(.jerseyHero .ppstat){grid-template-columns:repeat(3,1fr)}
+  :global(.jerseyHero .ppstat div:nth-child(n)){border:0;padding:10px 2px}
+  :global(.jerseyHero .ppstat div:not(:nth-child(3n+1))){border-left:1px solid var(--line2)}
+  :global(.jerseyHero .ppstat div:nth-child(n+4)){border-top:1px solid var(--line2)}
+  :global(.jerseyHero .pphpk){grid-area:pk;position:static;padding:14px 0 0;justify-content:center}
+}
+:global(.jerseyHero .pphtx){min-width:0;align-self:end}
+:global(.jerseyHero .jerseyName){overflow-wrap:anywhere;max-width:100%;text-wrap:balance}
+:global(.jerseyHero h1){grid-template-columns:minmax(0,1fr);font-size:clamp(22px,3.55cqw,51px)}
+:global(.pph.jerseyHero){grid-template-rows:auto auto}
+@container pp (max-width:735px){
+ :global(.jerseyHero h1){font-size:clamp(21px,6.1cqw,30px)}
+ :global(.jerseyHero .pphtx){width:100%}
+}
+
+
+.fabric canvas:focus:not(:focus-visible){outline:none}
+.fabric canvas:focus-visible{outline:1px solid var(--sec);border-radius:12px}
+
+
+:global(.jerseyHero .pphin){min-width:0;max-width:100%}
+:global(.jerseyHero .ppteam){padding-right:0;line-height:1.35}
+:global(.jerseyHero .ppteam span:last-child){white-space:normal;overflow:visible;text-wrap:balance}
+:global(.jerseyHero .ppmeta){--space:clamp(12px,1.65cqw,22px);gap:5px var(--space);overflow:hidden;line-height:1.5}
+:global(.jerseyHero .ppmeta .factPair){display:flex;gap:var(--space)}
+:global(.jerseyHero .ppmeta span){position:relative;white-space:nowrap}
+:global(.jerseyHero .ppmeta span+span::before){position:absolute;top:50%;transform:translateY(-50%);left:calc(var(--space) / -2);margin:0;height:.9em}
+:global(.jerseyHero .pprow .d.eq){font-size:0;color:var(--mute)}
+:global(.jerseyHero .pprow .d.eq::after){content:"Rank unchanged";font:400 12px var(--font-text),sans-serif}
+@container pp (max-width:735px){
+ :global(.jerseyHero .ppmeta:has(.factPair)){column-gap:16px}
+ :global(.jerseyHero .ppmeta .factPair+.factPair::before){display:none}
+}

@@ -5,18 +5,33 @@
 //   npm run dev:db -- --update  also pull new games and re-rank
 //   npm run dev:db -- --fresh   rebuild from scratch (after a migration change)
 // Then `npm run dev` in another terminal (.env.local points at this database).
-import { readFile, readdir, rm, access } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { readFile, readdir, rename, access } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 
-const { values: opt } = parseArgs({ options: { fresh: { type: 'boolean' }, update: { type: 'boolean' } } });
+const { values: opt } = parseArgs({ options: { web: { type: 'boolean' }, fresh: { type: 'boolean' }, update: { type: 'boolean' } } });
 const DIR = new URL('../data/devdb/', import.meta.url);
 const PORT = 54329;
 const URL_ = `postgres://postgres@127.0.0.1:${PORT}/postgres`;
 
-if (opt.fresh) await rm(DIR, { recursive: true, force: true });
+// Check the listener before opening the data directory a second time.
+async function checkPort(port) {
+  await new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once('error', () => reject(new Error(`Local port ${port} is already in use. Stop the existing server first.`)));
+    probe.listen(port, '127.0.0.1', () => probe.close(resolve));
+  });
+}
+await checkPort(PORT);
+if (opt.web) await checkPort(3000);
+if (opt.fresh) {
+  const backup = new URL('../data/devdb-backup-' + Date.now(), import.meta.url);
+  await rename(DIR, backup).catch(e => { if (e.code !== 'ENOENT') throw e; });
+}
 const db = new PGlite(fileURLToPath(DIR));
 const [{ ready }] = (await db.query(`select to_regclass('core.ranking_runs') is not null as ready`)).rows;
 
@@ -41,7 +56,7 @@ for (const f of files.filter((f) => !done.has(f))) {
   console.log('  migration', f);
 }
 
-const server = new PGLiteSocketServer({ db, port: PORT });
+const server = new PGLiteSocketServer({ db, port: PORT, host: '127.0.0.1' });
 await server.start();
 
 if (!ready || opt.update) {
@@ -71,6 +86,24 @@ if (!ready || opt.update) {
 }
 
 console.log(`Dev database ready at ${URL_}  (Ctrl+C to stop)`);
-const stop = async () => { await server.stop(); await db.close(); process.exit(0); };
-process.on('SIGINT', stop);
-process.on('SIGTERM', stop);
+let web, stopping = false;
+async function stop(code = 0) {
+  if (stopping) return;
+  stopping = true;
+  if (web && web.exitCode === null) web.kill('SIGTERM');
+  await server.stop();
+  await db.close();
+  process.exit(code);
+}
+process.on('SIGINT', () => stop());
+process.on('SIGTERM', () => stop());
+
+if (opt.web) {
+  const cli = fileURLToPath(new URL('../node_modules/next/dist/bin/next', import.meta.url));
+  web = spawn(process.execPath, [cli, 'dev', '--hostname', '127.0.0.1', '--port', '3000'], {
+    stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL: URL_, DB_POOL_MAX: '1' },
+  });
+  web.once('error', () => stop(1));
+  web.once('exit', code => stop(code ?? 0));
+}

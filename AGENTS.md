@@ -1,3 +1,9 @@
+# SportsData Live shared project instructions
+
+Before making changes, read `SPEC.md` and the repository-root `CLAUDE.md` when present. Follow the project instructions in `CLAUDE.md` for both Codex and Claude Code. Where the older specification differs, use the more recent project decisions in `CLAUDE.md`.
+
+Maintain shared local instructions in `CLAUDE.md` so both tools read the same source. It is intentionally Git-ignored. Keep private project context out of tracked files. On a checkout without that file, use `SPEC.md`, the repository documentation, and the instructions below.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

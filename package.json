@@ -8,7 +8,8 @@
     "backfill": ".venv\\Scripts\\python backfill/backfill.py",
     "test": "node --test test/*.test.mjs && node test/smoke.mjs",
     "rank": "node --env-file-if-exists=.env ingest/rank.mjs",
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
+    "preview": "node scripts/dev-db.mjs --web",
     "build": "next build",
     "start": "next start",
     "dev:db": "node scripts/dev-db.mjs",
@@ -26,6 +27,8 @@
   "private": true,
   "license": "UNLICENSED",
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "@vercel/analytics": "^2.0.1",
@@ -33,10 +36,16 @@
     "postgres": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "three": "^0.187.0",
     "unpdf": "^2.2.3"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
-    "@electric-sql/pglite-socket": "^0.3.1"
+    "@electric-sql/pglite-socket": "^0.3.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2"
   }
 }
