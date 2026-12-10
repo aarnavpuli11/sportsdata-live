@@ -8,7 +8,7 @@ export async function GET() {
   try {
     const body = await buildBoard();
     return Response.json(body, {
-      headers: { 'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300' },
+      headers: { 'Cache-Control': 'public, max-age=0, s-maxage=120, stale-while-revalidate=300' },
     });
   } catch (e) {
     console.error('board', e);
