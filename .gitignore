@@ -32,6 +32,9 @@ supabase/.branches/
 .DS_Store
 Thumbs.db
 
+# graphify knowledge graph (generated locally; cache and per-machine paths)
+graphify-out/
+
 # screenshots from scripts/audit/layout.mjs
 audit-shots/
 
