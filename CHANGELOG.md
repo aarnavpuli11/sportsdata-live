@@ -2,6 +2,21 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.8.0 (2026-12-11)
+
+### Added
+- **Interactive 3D jersey on the player page.** The player's team jersey, with his number, spins when dragged (`components/Player3DShowcase.tsx`, Three.js). The page keeps one WebGL view while switching tabs. The board page's security policy allows what Three.js needs for this (WebAssembly decoders, `blob:` model buffers) and nothing more; every other page keeps the old policy.
+- **Shot map you can turn.** The Overview and Shooting tabs draw the season's shots on a court you can orbit (`app/board/court.mjs`, a `<shot-map>` element).
+- **Team logos** for all 30 teams, served from the site itself (`public/team-marks`), in team pickers, cards and the player page.
+- **Open boards update themselves.** A light check (`/api/board/version`) notices a new ranking run, injury report or news item and redraws the open board without a reload. It pauses while the tab is hidden, offline or while something is being dragged.
+- **`npm run preview`** starts the local database and the site together for a quick local look (see docs/DEVELOPMENT.md).
+- `/all-time` now redirects to the All-time page.
+
+### Changed
+- Layout polish: dashboard widgets adjust to the space they have, including with the sidebar collapsed; season comparisons and score breakdowns stay inside their tables; narrow panels scroll on their own; values and buttons stay in place during animations.
+- Vercel Web Analytics loads only on Vercel, not in local runs.
+- **The browser app is split into modules (no visible change).** `app/board/ui.mjs` was one 3,700-line file. Shared pure helpers now live in `ui-kit.mjs` and the app's changeable state in one object in `ui-state.mjs`. The player page, Compare, All-time and Mock draft (with roster & draft intelligence) each have their own file (`ui-player.mjs`, `ui-compare.mjs`, `ui-legends.mjs`, `ui-draft.mjs`). `ui.mjs` (about 2,600 lines) keeps routing, the board, rankings, leagues and the rest. To turn off NBA photos, set `HEADSHOTS = false` in `app/board/ui-kit.mjs`.
+
 ## v1.7.6 (2026-12-08)
 
 ### Fixed
