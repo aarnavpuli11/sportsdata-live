@@ -52,7 +52,10 @@ The stored inputs don't depend on scoring, so a browser re-ranks the latest run 
 | Path | What it does |
 | --- | --- |
 | `app/page.jsx`, `app/shell.mjs`, `app/globals.css` | The prototype's look (navy broadcast style), as a Next.js page. |
-| `app/board/ui.mjs` | The browser app: dashboard, rankings, compare, My Team, news and injuries, scoring editor, player drawer and full page. It ranks under the visitor's own scoring with `lib/scoring.mjs` and `lib/ranking.mjs`. |
+| `app/board/ui.mjs` | The browser app's core: routing, dashboard, rankings, My Team and connected leagues, news and injuries, lock-in, durability, scoring editor, search. It ranks under the visitor's own scoring with `lib/scoring.mjs` and `lib/ranking.mjs`. |
+| `app/board/ui-player.mjs`, `ui-compare.mjs`, `ui-legends.mjs`, `ui-draft.mjs` | One page each: the player drawer and full player page (shot map, splits, game log), Compare, All-time, and Mock draft with roster & draft intelligence. They import shared pieces from `ui-kit.mjs`, `ui-state.mjs` and `ui.mjs`. Nothing in them runs at load, so the circular imports with `ui.mjs` are safe; keep it that way (no top-level code that reads `ui.mjs`). |
+| `app/board/ui-kit.mjs` | Pure helpers the pages share: `esc`, number and date formatting, source links and confidence chips, hover tips, headshots, team logos, game chips. Nothing in it reads page state. |
+| `app/board/ui-state.mjs` | `St`, the one object holding the app's reassignable state (board, rankings, scoring profile, filters, per-visit picks); `ui.mjs` fills it in at load. |
 | `app/api/board`, `app/api/player/[id]` | Public data, read as the `anon` role (published views only) and cached at the CDN for 5 and 10 minutes. |
 | `lib/server/board.mjs`, `lib/board-format.mjs` | Build and unpack those payloads (about 150 KB compressed for the whole board). |
 | `app/admin/*`, `proxy.js`, `lib/server/admin.mjs`, `app/api/admin/refresh` | Admin: Supabase email + password + authenticator-app 2FA, one allowed email (`ADMIN_EMAIL`). Every admin page and API call re-checks the session. The admin page shows job and ranking-run history and has a "Refresh now" button (once per 5 minutes) that starts the GitHub Actions live job, since cdn.nba.com refuses Vercel's servers (`GITHUB_DISPATCH_TOKEN`). |
@@ -62,7 +65,7 @@ The stored inputs don't depend on scoring, so a browser re-ranks the latest run 
 - The NBA swaps the file at that "latest" address when it takes new photos, and browsers re-check it every 12 hours (the CDN's own cache setting), so photos stay current with no job of ours.
 - New players get theirs as soon as they appear in a box score.
 - Players without an NBA photo show their initials, not the NBA's grey silhouette: `ingest/photos.mjs` (nightly, `npm run photos`) sends HEAD requests only and flags any headshot identical to the CDN's silhouette (`core.players.photo = false`). If an image fails to load, initials show too.
-- Turn photos off with `HEADSHOTS = false` in `app/board/ui.mjs`.
+- Turn photos off with `HEADSHOTS = false` in `app/board/ui-kit.mjs`.
 
 **Positions** come from the NBA player index in the laptop backfill (`npm run backfill -- --refresh-active` updates it, one request). Box scores only list positions for starters, so they're used just for brand-new players.
 
