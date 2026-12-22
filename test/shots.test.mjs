@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { zoneOf, parseShots, ZONES } from '../lib/shots.mjs';
+import { parseFouls } from '../ingest/lib/nba.mjs';
 
 test('shot zones follow the court lines (legacy tenths of a foot)', () => {
   assert.equal(zoneOf(0, 10, false), 'ra');          // at the rim
@@ -34,4 +35,24 @@ test('play-by-play -> shot rows: field goals only, made / missed, 3s', () => {
   assert.equal(rows[1].three, false);
   assert.equal(rows[1].x, 4);
   assert.deepEqual(parseShots({}, game), []);
+});
+
+test('fouls are counted the way ESPN fantasy counts them', () => {
+  const f = (personId, subType, descriptor, actionType = 'foul') => ({ personId, actionType, subType, descriptor });
+  const five = (id) => Array.from({ length: 5 }, () => f(id, 'personal', 'shooting'));
+  const m = parseFouls({ game: { actions: [
+    f(1, 'technical', 'technical'), f(1, 'technical', 'flopping'), f(1, 'technical', 'double'), f(1, 'technical', 'defensive-3-second'),
+    f(1, 'secondtechnical', undefined, 'ejection'), f(0, 'technical', 'delay'), f(1, 'drawn', undefined),
+    ...five(2), f(2, 'personal', undefined), ...five(3), f(3, 'offensive', 'charge'), ...five(4), f(4, 'personal', 'flagrant-type-1'),
+    f(7, 'technical', 'technical'), f(7, 'technical', 'flopping'),
+    ...five(5), f(5, 'technical', 'technical'), ...five(6), f(6, 'offensive', 'off-the-ball'),
+  ] } });
+  assert.deepEqual(m.get(1), { tf: 3, ff: 0, ej: 1, dq: 0 }, 'flopping counts, defensive 3 seconds does not');
+  assert.equal(m.get(7).ej, 1, 'two technicals count as an ejection');
+  assert.equal(m.get(2).dq, 1);
+  assert.equal(m.has(3), false, 'sixth foul a charge');
+  assert.deepEqual(m.get(4), { tf: 0, ff: 1, ej: 0, dq: 0 }, 'sixth foul a flagrant');
+  assert.equal(m.get(5).dq, 0, 'a technical is not a sixth personal');
+  assert.equal(m.get(6).dq, 1);
+  assert.equal(m.has(0), false, 'team technicals belong to nobody');
 });

@@ -62,7 +62,9 @@ export async function ingest(sql, { days = 3, all = false } = {}) {
       // Position and jersey come from the rosters (ingest/bios.mjs); a box
       // score only fills them for a player seen for the first time.
       await upsert(tx, 'core.players', box.players, 'player_id', { keep: ['position', 'jersey'] });
-      await upsert(tx, 'core.player_games', box.lines, ['game_id', 'player_id']);
+      // Technicals: the play-by-play count (loadShots) replaces the box score's,
+      // so a re-check must not put it back.
+      await upsert(tx, 'core.player_games', box.lines, ['game_id', 'player_id'], { keep: ['tf'] });
       await tx`update core.games set boxscore_at = now(), status = 3, home_score = ${box.home_score}, away_score = ${box.away_score}
                where game_id = ${g.game_id}`;
     });
@@ -79,19 +81,20 @@ export async function ingest(sql, { days = 3, all = false } = {}) {
   return detail;
 }
 
-// Shot locations (player page shot chart), flagrant fouls and ejections from
-// each finished game's play-by-play, read once per game (not re-checked like
+// Shot locations (player page shot chart) and technicals, flagrants, ejections
+// and foul-outs (parseFouls) from each finished game's play-by-play, read once per game (not re-checked like
 // the box scores: shot spots are not corrected after the fact, and every
 // re-read costs Actions minutes). A game read before fouls were counted
-// (fouls_at null) is read once more, for its fouls only. Only players already in that game's box score are kept (the
+// (fouls_at or a line's dq null) is read once more, for its fouls only. Only players already in that game's box score are kept (the
 // foreign key). A failed feed is retried on the next run (shots_at stays
 // null); it never fails the box-score load.
 async function loadShots(sql, season, all = false) {
   const todo = await sql`
     select game_id, season, season_type, game_date::text as game_date, shots_at is null as no_shots
-    from core.games
+    from core.games g
     where season = ${season} and status = 3 and boxscore_at is not null
-      and (${all} or shots_at is null or fouls_at is null)
+      and (${all} or shots_at is null or fouls_at is null
+        or exists (select 1 from core.player_games l where l.game_id = g.game_id and l.played and l.dq is null))
     order by game_date`;
   const failed = [];
   let shots = 0;
@@ -102,7 +105,10 @@ async function loadShots(sql, season, all = false) {
       rows = parseShots(pbp, g); fouls = parseFouls(pbp);
     } catch (e) {
       // No feed for this game (404): mark it read so it is not asked for again.
-      if (e.status === 404) await sql`update core.games set shots_at = now(), fouls_at = now() where game_id = ${g.game_id}`;
+      if (e.status === 404) {
+        await sql`update core.player_games set dq = (coalesce(pf, 0) >= 6)::int where game_id = ${g.game_id} and played`;
+        await sql`update core.games set shots_at = now(), fouls_at = now() where game_id = ${g.game_id}`;
+      }
       else failed.push({ game_id: g.game_id, error: e.message });
       return;
     }
@@ -114,8 +120,8 @@ async function loadShots(sql, season, all = false) {
         await upsert(tx, 'core.player_shots', keep, ['game_id', 'action_no'], { touch: false });
         shots += keep.length;
       }
-      await tx`update core.player_games set ff = 0, ej = 0 where game_id = ${g.game_id} and played`;
-      for (const [id, f] of fouls) await tx`update core.player_games set ff = ${f.ff}, ej = ${f.ej} where game_id = ${g.game_id} and player_id = ${id} and played`;
+      await tx`update core.player_games set tf = 0, ff = 0, ej = 0, dq = 0 where game_id = ${g.game_id} and played`;
+      for (const [id, f] of fouls) await tx`update core.player_games set tf = ${f.tf}, ff = ${f.ff}, ej = ${f.ej}, dq = ${f.dq} where game_id = ${g.game_id} and player_id = ${id} and played`;
       await tx`update core.games set shots_at = now(), fouls_at = now() where game_id = ${g.game_id}`;
     });
   });

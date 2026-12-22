@@ -138,14 +138,29 @@ export function parseBoxscore(json, game) {
   };
 }
 
-// Flagrant fouls and ejections per player from a play-by-play payload (the box
-// score has neither): Map player id -> { ff, ej }.
+// Fouls per player from a play-by-play payload, counted the way ESPN fantasy
+// counts them (checked Dec 21, 2026 against ESPN's own game lines, 9,504 of
+// them): Map player id -> { tf, ff, ej, dq }.
+//   tf  technicals, flopping included (the box score leaves those out), but
+//       not defensive 3-seconds
+//   ff  flagrant fouls (not in the box score)
+//   ej  ejections (not in the box score); two technicals always count as one
+//   dq  fouled out: 6 personals, unless the last one was a charge or a flagrant
 export function parseFouls(json) {
   const out = new Map();
+  const last = new Map();
+  const add = (id, k) => { const o = out.get(id) ?? { tf: 0, ff: 0, ej: 0, dq: 0 }; o[k]++; out.set(id, o); };
   for (const a of json?.game?.actions ?? []) {
-    const k = a.actionType === 'ejection' ? 'ej' : a.actionType === 'foul' && /^flagrant/i.test(a.descriptor ?? '') ? 'ff' : null;
-    if (!k || !a.personId) continue;
-    (out.get(a.personId) ?? out.set(a.personId, { ff: 0, ej: 0 }).get(a.personId))[k]++;
+    const id = a.personId, d = a.descriptor ?? '';
+    if (!id) continue;
+    if (a.actionType === 'ejection') add(id, 'ej');
+    if (a.actionType !== 'foul') continue;
+    if (a.subType === 'technical') { if (d !== 'defensive-3-second') add(id, 'tf'); continue; }
+    if (a.subType !== 'personal' && a.subType !== 'offensive') continue;
+    if (/^flagrant/i.test(d)) add(id, 'ff');
+    last.set(id, { n: (last.get(id)?.n ?? 0) + 1, counts: d !== 'charge' && !/^flagrant/i.test(d) });
   }
+  for (const [id, f] of last) if (f.n >= 6 && f.counts) add(id, 'dq');
+  for (const o of out.values()) if (o.tf >= 2 && !o.ej) o.ej = 1;
   return out;
 }

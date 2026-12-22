@@ -2,6 +2,11 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.8.3 (2026-12-21)
+
+### Fixed
+- **Technical fouls and foul-outs now count the way ESPN fantasy counts them.** Technicals include flopping technicals, which the NBA box score leaves out; defensive 3-second violations still do not count. A sixth foul that is a charge or a flagrant is not a foul-out, as on ESPN, and two technicals in a game count as an ejection. All are read from the play-by-play (new migration `20261221000000_espn_fouls.sql`; apply it before deploying).
+
 ## v1.8.2 (2026-12-21)
 
 ### Added
