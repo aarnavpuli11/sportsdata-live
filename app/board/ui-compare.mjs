@@ -31,7 +31,7 @@ export function cmpPair() {
 export function cmpRows(A, B2) {
   const hist = !!(A.legend || B2.legend), pnb = noBonus(St.prof);
   return hist
-    ? [['FP/G', (x) => fpg(x.wins.Season, pnb), 1, () => tipText('Season fantasy points per game with your scoring, double-double, triple-double and 40/50-point bonuses left out on both sides: historical seasons have no game logs.')], ['MPG', (x) => x.M.Season, 1], ['PPG', (x) => pstat(x, 'pts'), 1], ['RPG', (x) => pstat(x, 'reb'), 1], ['APG', (x) => pstat(x, 'ast'), 1], ['SPG', (x) => pstat(x, 'stl'), 1], ['BPG', (x) => pstat(x, 'blk'), 1], ['FG%', (x) => pct(x, 'fgm', 'fga'), 0]]
+    ? [['FP/G', (x) => fpg(x.wins.Season, pnb), 1, () => tipText('Season fantasy points per game with your scoring, bonuses, starts, team wins, ejections and flagrants left out on both sides: historical seasons have no game logs.')], ['MPG', (x) => x.M.Season, 1], ['PPG', (x) => pstat(x, 'pts'), 1], ['RPG', (x) => pstat(x, 'reb'), 1], ['APG', (x) => pstat(x, 'ast'), 1], ['SPG', (x) => pstat(x, 'stl'), 1], ['BPG', (x) => pstat(x, 'blk'), 1], ['FG%', (x) => pct(x, 'fgm', 'fga'), 0]]
     : [[`FP/G ${St.F.win}`, (x) => x.W[St.F.win], 1, (x) => winTip(x, St.F.win)], ['Value', (x) => x.n.value, 1, () => tip('value')], ['PPG', (x) => pstat(x, 'pts'), 1], ['RPG', (x) => pstat(x, 'reb'), 1], ['APG', (x) => pstat(x, 'ast'), 1], ['FG%', (x) => pct(x, 'fgm', 'fga'), 0], ['3P%', (x) => pct(x, 'tpm', 'tpa'), 0]];
 }
 // Player / season picker for one side of Compare: every player on the board

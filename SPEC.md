@@ -26,7 +26,7 @@ A free, public, dark-mode web app that ranks NBA players by rest-of-season fanta
 ## Scoring
 FP per game = Σ (weight × stat) + bonuses, recomputed from raw box scores so any change re-scores all history.
 
-Editable stats: points, 3PM, 3PA, FGM, FGA, FG missed, FTM, FTA, FT missed, rebounds, offensive rebounds, defensive rebounds, assists, steals, blocks, turnovers, personal fouls, technical fouls, double-double, triple-double, 40+ point game, 50+ point game, and a stacking toggle (triple-double also earns the double-double bonus). Any finite number is allowed. Every stat has an on/off switch.
+Editable stats: points, 3PM, 3PA, FGM, FGA, FG missed, FTM, FTA, FT missed, 3P missed, rebounds, offensive rebounds, defensive rebounds, assists, steals, blocks, turnovers, personal fouls, technical fouls, flagrant fouls, ejections, fouled out, games played, games started, minutes, team wins, double-double, triple-double, quadruple-double, 40+ point game, 50+ point game, 15+ assist game, 20+ rebound game, and a stacking toggle (triple-double also earns the double-double bonus). Any finite number is allowed. Every stat has an on/off switch.
 
 | Preset | Values | Source |
 | --- | --- | --- |

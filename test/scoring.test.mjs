@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PRESETS, STAT_KEYS, fromPreset, normalizeProfile, lineFP, lineBreakdown, sumsFP, fpg, bonusFlags,
+  BONUS_KEYS, PRESETS, STAT_KEYS, fromPreset, normalizeProfile, lineFP, lineBreakdown, sumsFP, fpg, bonusFlags,
   badges, encodeProfile, decodeProfile, matchPreset, syncPreset,
 } from '../lib/scoring.mjs';
 
@@ -40,7 +40,7 @@ test('triple-double stacking', () => {
 
 test('50-point game earns the 40+ and the 50+ bonus', () => {
   const g = line({ pts: 52, fgm: 18, fga: 30, ftm: 12, fta: 14, reb: 5, ast: 4 });
-  assert.deepEqual(bonusFlags(g), { dd: 0, td: 0, p40: 1, p50: 1 });
+  assert.deepEqual(bonusFlags(g), { dd: 0, td: 0, qd: 0, p40: 1, p50: 1, a15: 0, r20: 0 });
   const s = fromPreset('sleeper');
   // 52*.5 + 5 + 4 + 40+ (2) + 50+ (2)
   assert.equal(lineFP(g, s), 26 + 5 + 4 + 2 + 2);
@@ -51,6 +51,19 @@ test('missed shots, technicals and on/off switches', () => {
   const g = line({ pts: 10, fgm: 4, fga: 10, ftm: 2, fta: 4, tf: 1 });
   assert.equal(lineFP(g, p), -6 - 1 - 2);
   assert.equal(lineFP({ ...g, tf: null }, p), -7, 'backfill rows have no technicals');
+});
+
+test('every category the fantasy apps have, one at a time', () => {
+  const g = line({ pts: 12, fgm: 4, fga: 12, tpm: 2, tpa: 9, ast: 15, reb: 21, stl: 10, pf: 6, minutes: 38.5, gs: 1, tw: 1, ff: 1, ej: 1 });
+  const only = (k, x = g) => lineFP(x, normalizeProfile({ w: { [k]: 1 } }));
+  assert.deepEqual(Object.fromEntries(['tpmiss', 'gp', 'gs', 'min', 'tw', 'ff', 'ej', 'dq', 'qd', 'a15', 'r20'].map((k) => [k, only(k)])),
+    { tpmiss: 7, gp: 1, gs: 1, min: 38.5, tw: 1, ff: 1, ej: 1, dq: 1, qd: 1, a15: 1, r20: 1 });
+  const quiet = line({ pf: 5, minutes: 10 });
+  for (const k of ['gs', 'tw', 'ff', 'ej', 'dq', 'qd', 'a15', 'r20']) assert.equal(only(k, quiet), 0, k);
+  assert.equal(only('gp', quiet), 1, 'coming off the bench is still a game played');
+  // A profile saved before these existed scores exactly as it did.
+  const old = fromPreset('espn'); for (const k of ['tpmiss', 'gp', 'gs', 'min', 'tw', 'ff', 'ej', 'dq', 'qd', 'a15', 'r20']) { delete old.w[k]; delete old.on[k]; }
+  assert.equal(lineFP(g1, normalizeProfile(old)), 66);
 });
 
 test('any finite number is allowed; junk becomes 0', () => {
@@ -72,14 +85,17 @@ test('window sums give the same FP as adding up the games (every preset)', () =>
     const fga = rnd(30), fgm = rnd(fga), tpa = rnd(12), tpm = Math.min(rnd(tpa), fgm), fta = rnd(14), ftm = rnd(fta);
     const oreb = rnd(6), dreb = rnd(14);
     return line({ pts: 2 * fgm + tpm + ftm + rnd(1) * 12, fgm, fga, tpm, tpa, ftm, fta, oreb, dreb, reb: oreb + dreb,
-      ast: rnd(14), stl: rnd(10), blk: rnd(10), tov: rnd(7), pf: rnd(6), tf: rnd(1), minutes: rnd(44) });
+      ast: rnd(14), stl: rnd(10), blk: rnd(10), tov: rnd(7), pf: rnd(6), tf: rnd(1), minutes: rnd(44),
+      gs: rnd(1), tw: rnd(1), ff: rnd(1), ej: rnd(1) });
   });
   const sums = { gp: games.length, min: 0 };
   for (const g of games) {
     for (const k of ['pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'reb', 'ast', 'stl', 'blk', 'tov', 'pf']) sums[k] = (sums[k] ?? 0) + g[k];
+    sums.min += g.minutes; sums.dq = (sums.dq ?? 0) + (g.pf >= 6 ? 1 : 0);
+    for (const k of ['gs', 'tw', 'ff', 'ej']) sums[k] = (sums[k] ?? 0) + g[k];
     sums.tech = (sums.tech ?? 0) + g.tf;
     const f = bonusFlags(g);
-    for (const k of ['dd', 'td', 'p40', 'p50']) sums[k] = (sums[k] ?? 0) + f[k];
+    for (const k of BONUS_KEYS) sums[k] = (sums[k] ?? 0) + f[k];
   }
   assert.ok(sums.dd > 0 && sums.td > 0 && sums.p40 > 0, 'sample includes bonus games');
   const custom = normalizeProfile({ w: Object.fromEntries(STAT_KEYS.map((k, i) => [k, (i % 5) - 2.25])) });
