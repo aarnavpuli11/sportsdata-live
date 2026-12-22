@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { connect, upsert } from './lib/db.mjs';
 import { playerIndex } from '../lib/news.mjs';
 
-export const SLEEPER_PLAYERS = 'https://api.sleeper.app/v1/players/nba';
+const SLEEPER_PLAYERS = 'https://api.sleeper.app/v1/players/nba';
 // Sleeper team codes that differ from NBA tricodes.
 const TEAM_ALIAS = { GS: 'GSW', NO: 'NOP', SA: 'SAS', NY: 'NYK', PHO: 'PHX', UTAH: 'UTA', WSH: 'WAS', CHO: 'CHA', BRK: 'BKN' };
 

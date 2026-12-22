@@ -13,7 +13,7 @@ export const seasonOf = (d = new Date()) => {
   const y = d.getUTCMonth() >= 7 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
   return `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
 };
-export const INDEX_URL = (season) => `https://stats.nba.com/stats/playerindex?College=&Country=&DraftPick=&DraftRound=&DraftYear=&Height=&Historical=0&LeagueID=00&Season=${season}&SeasonType=Regular%20Season&TeamID=0&Weight=`;
+const INDEX_URL = (season) => `https://stats.nba.com/stats/playerindex?College=&Country=&DraftPick=&DraftRound=&DraftYear=&Height=&Historical=0&LeagueID=00&Season=${season}&SeasonType=Regular%20Season&TeamID=0&Weight=`;
 
 // resultSets[0] -> one object per player, keyed by column name.
 export function indexRows(json) {
@@ -42,7 +42,7 @@ export const nbaWeight = (w) => (/^\d{2,3}$/.test(String(w ?? '').trim()) ? Stri
 
 // The last club before the NBA for players whose index entry has none (it
 // lists only the country). Checked by hand against news reports, Dec 7 2026.
-export const PRE_NBA_FIX = {
+const PRE_NBA_FIX = {
   1642259: 'Perth Wildcats',     // Alex Sarr (NBL Next Star, 2023-24)
   1642881: 'Mega Basket',        // Bogoljub Marković (Serbia)
   1642864: 'Real Madrid',        // Hugo González (Spain)

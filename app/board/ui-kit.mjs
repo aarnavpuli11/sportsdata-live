@@ -3,10 +3,11 @@
 // headshots, team logos and schedule bits. Pure functions only: nothing here
 // reads the page's state (board, rankings, scoring profile, filters), so any
 // page module can import them.
-import { localStamp, localShort, localGameWhen } from '../../lib/et.mjs';
+import { MON, localStamp, localShort, localGameWhen } from '../../lib/et.mjs';
 import { safeUrl } from '../../lib/links.mjs';
 import { CONFIDENCE } from '../../lib/news-items.mjs';
 
+export { MON };
 export const $ = (s) => document.querySelector(s);
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // fmt: exact points (single games, per-stat values). f1: every FP/G, value
@@ -20,7 +21,6 @@ export const d1 = (a, b) => { const d = r1(r1(a) - r1(b)); return `${d >= 0 ? '+
 // Signed benchmark delta cell text: "+3.2" / "−1.0", rounded like every FP/G.
 export const sd = (d) => { const v = r1(d); return `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`; };
 export const avg = (a, f) => (a.length ? a.reduce((x, g) => x + f(g), 0) / a.length : 0);
-export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const dlabel = (iso) => { const d = new Date(iso + 'T12:00:00Z'); return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}`; };
 // "Dec 7 – 13", or "Nov 30 – Dec 6" across a month.
 export const wkLabel = (wk) => { const a = dlabel(wk.start), b = dlabel(wk.end); return a.split(' ')[0] === b.split(' ')[0] ? `${a} – ${b.split(' ')[1]}` : `${a} – ${b}`; };
@@ -94,7 +94,7 @@ export const HEADSHOTS = true;
 export const shot = (p, big) => `https://cdn.nba.com/headshots/nba/latest/${big ? '1040x760' : '260x190'}/${encodeURIComponent(p.id)}.png`;
 // Both sizes the NBA publishes; the browser fetches the large one only where
 // the photo is shown big (hero, Compare, drawer) or on high-density screens.
-export const shotSet = (p) => `srcset="${shot(p)} 260w, ${shot(p, true)} 1040w"`;
+const shotSet = (p) => `srcset="${shot(p)} 260w, ${shot(p, true)} 1040w"`;
 // The large portrait in a card (Compare hero, podiums, spotlight, watchlist):
 // its holder gets "ok" once it loads, which hides the initials under it; a
 // missing photo (no NBA id, the NBA's silhouette, a failed load) keeps them.

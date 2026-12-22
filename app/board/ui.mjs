@@ -21,6 +21,7 @@ import { $, esc, fmt, f1, r1, d1, sd, MON, dlabel, wkLabel, DOW, etTime, etShort
 // Shared, reassignable state (board, rankings, scoring, filters, picks).
 import { St } from './ui-state.mjs';
 import { leagueIntel, mockDraft, ratingKpi, riskDot, riskPill } from './ui-draft.mjs';
+import { leagueHindsightCard } from './ui-hindsight.mjs';
 import { DRW, PAGE, closeDrawer, historicalProfile, loadPage, loadView, openDrawer, pcard } from './ui-player.mjs';
 import { dlIcon, legends } from './ui-legends.mjs';
 import { cmpPair, cmpRows, compare, drawTrend, trendCard } from './ui-compare.mjs';
@@ -607,9 +608,7 @@ function bindSection() {
 
 // ---------- comparison ----------
 
-
 export const lastName = (n) => n.split(/\s+/).slice(1).join(' ') || n;
-
 
 St.ros = [];
 // obsSink: where a player view (page or drawer) collects its own observers,
@@ -654,7 +653,6 @@ export function crosshair(el, pts, top, bottom) {
   };
 }
 export const gameTxt = (z) => `${z.home ? 'vs' : '@'} ${esc(z.opp)}`;
-
 
 // ---------- pages ----------
 // Quick picker: the presets with numbers, plus the current one when it has
@@ -743,7 +741,7 @@ function bmwHero() {
 // ('sl-leagues': [{ src, id, team, name, teamName }], 'sl-league': active
 // 'src:id'). The league's own scoring drives its projection; the visitor's
 // scoring settings are left alone unless they press "Use this league's scoring".
-const lgKey = (l) => `${l.src}:${l.id}`;
+export const lgKey = (l) => `${l.src}:${l.id}`;
 const okLeague = (l) => l && (l.src === 'sleeper' || l.src === 'espn') && /^\d{1,25}$/.test(String(l.id)) && l.team != null;
 St.LEAGUES = (Array.isArray(store.get('sl-leagues')) ? store.get('sl-leagues') : []).filter(okLeague);
 St.lgActive = St.LEAGUES.some((l) => lgKey(l) === store.get('sl-league')) ? store.get('sl-league') : '';
@@ -765,7 +763,7 @@ const saveLeagues = () => { store.set('sl-leagues', St.LEAGUES); store.set('sl-l
 const curLeague = () => St.LEAGUES.find((l) => lgKey(l) === St.lgActive) ?? null;
 const LGDATA = new Map();   // key -> { state: 'loading'|'ok'|'err', lg?, err? }
 const SRC_NAME = { sleeper: 'Sleeper', espn: 'ESPN' };
-async function lgFetch(q) {
+export async function lgFetch(q) {
   const r = await fetch(`/api/league?${new URLSearchParams(q)}`);
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'The league could not be loaded.');
@@ -1281,7 +1279,6 @@ export function legendRow(L, pnb) {
   return { kind: 'h', id: L.id, L, name: L.name, season: L.season, team: L.team, pos: L.pos, gp: L.gp, pg: L.pg, sums, fpg: fpg(sums, pnb), miss: untracked(L, pnb) };
 }
 
-
 export const pctH = (m, a) => (a ? ((m / a) * 100).toFixed(1) : '<span class="mute">–</span>');
 // Per-stat breakdown for one row: per game × points each = FP per game.
 export function splitHTML(r, pnb) {
@@ -1296,11 +1293,9 @@ export function splitHTML(r, pnb) {
   return `<div class="contributions">${cells}</div>${miss}`;
 }
 
-
 // The player a row's headshot belongs to: the active player, or the
 // historical one by NBA person id (no id: initials only).
 export const rowP = (r) => (r.kind === 'a' ? r.x.p : { id: r.L.nba, name: r.name, photo: r.L.nba ? undefined : false });
-
 
 function favorites() {
   const V = leagueView(), st = lgState(V);
@@ -1320,7 +1315,7 @@ function favorites() {
   // Starred players no longer on the board (released, retired) stay saved;
   // say so instead of silently dropping them.
   const gone = [...St.stars].filter((id) => !St.PL.has(id) || !St.R.some((x) => x.p.id === id)).length;
-  St.view.innerHTML = `${head(`Players you starred, saved in this browser.${mine.length ? ` <span class="num">${mine.length}</span> player${mine.length === 1 ? '' : 's'}.` : ''}`)}${mine.length ? `<div class="grid">${mine.map(card).join('')}</div>` : '<div class="card empty">Tap the ★ on any player to add them here.</div>'}${gone ? `<p class="mute" style="margin-top:12px">${gone} starred player${gone === 1 ? ' is' : 's are'} not on the current board.</p>` : ''}`;
+  St.view.innerHTML = `${head(`Players you starred, saved in this browser.${mine.length ? ` <span class="num">${mine.length}</span> player${mine.length === 1 ? '' : 's'}.` : ''}`)}${mine.length ? `<div class="grid">${mine.map(card).join('')}</div>` : '<div class="card empty">Tap the ★ on any player to add them here.</div>'}${gone ? `<p class="mute" style="margin-top:12px">${gone} starred player${gone === 1 ? ' is' : 's are'} not on the current board.</p>` : ''}${V ? '' : `<p class="mute" style="margin-top:12px">Connect the league you drafted in to see Draft hindsight: the better picks that were still available. A starred list has no pick order to check. ${lgOpenBtn('Connect a league', 'lnk')}</p>`}`;
   bind();
 }
 // ---------- weekly lineup (My team, league view; lib/league.mjs lineupWeek) ----------
@@ -1346,22 +1341,26 @@ function loadLineups(l) {
       else if (St.openId != null && DRW.id === St.openId) { const x = St.R.find((z) => z.p.id === St.openId); if (x) loadView($('#drawer .pdw'), x, DRW); }
     });
 }
+// A player's NBA game on a day, and what it is worth to a lineup: his box
+// score once it is played, else his projection (e: his evaluation, prof: the
+// scoring) × the chance he plays. Shared with the mock draft breakdown.
+export const gameOn = (pid, d) => (St.SCHED.get(St.PL.get(pid)?.teamId) ?? []).find((g) => g.date === d) ?? null;
+export function gamePoints(pid, d, g, e, prof) {
+  const pl = St.PL.get(pid), line = (pl?.recent || []).find((l) => l.date === d);
+  if (line) return { pts: lineFP(line, prof), actual: true, played: true };
+  if (g.status === 3 || d < St.TODAY) return { pts: 0, actual: true, played: false };
+  const left = (St.SCHED.get(pl?.teamId) ?? []).filter((x) => x.date >= St.TODAY && x.status !== 3);
+  const chance = playProbs(e?.status, left.length, St.IN.now.get(pid)?.r)[Math.max(0, left.findIndex((x) => x.date === d))] ?? 1;
+  return { pts: (e ? e.proj * (1 + e.adj) : 0) * chance, actual: false, played: false, chance };
+}
 // Everything lineupWeek needs for one team in the active league.
 function lineupCtx(V, T) {
   const wk = weekOf(St.TODAY), dates = DOW.map((_, i) => addDays(wk.start, i));
   const lu = V.lg.lineups === 'daily' ? LUD.get(lgKey(V.l)) : null;
   const daily = lu?.state === 'ok' ? lu.days : null;
   const slotOf = (p, d) => { const m = daily?.get(d)?.[T.id]; return m ? m[p.ext] ?? null : p.slot ?? null; };
-  const gameOf = (p, d) => (St.SCHED.get(St.PL.get(p.pid)?.teamId) ?? []).find((g) => g.date === d) ?? null;
-  const pointsOf = (p, d, g) => {
-    const pl = St.PL.get(p.pid), e = V.evals.get(p.pid);
-    const line = (pl?.recent || []).find((l) => l.date === d);
-    if (line) return { pts: lineFP(line, V.lprof), actual: true, played: true };
-    if (g.status === 3 || d < St.TODAY) return { pts: 0, actual: true, played: false };
-    const left = (St.SCHED.get(pl?.teamId) ?? []).filter((x) => x.date >= St.TODAY && x.status !== 3);
-    const chance = playProbs(e?.status, left.length, St.IN.now.get(p.pid)?.r)[Math.max(0, left.findIndex((x) => x.date === d))] ?? 1;
-    return { pts: (e ? e.proj * (1 + e.adj) : 0) * chance, actual: false, played: false, chance };
-  };
+  const gameOf = (p, d) => gameOn(p.pid, d);
+  const pointsOf = (p, d, g) => gamePoints(p.pid, d, g, V.evals.get(p.pid), V.lprof);
   const known = T.players.filter((p) => p.pid != null && St.PL.has(p.pid));
   return { dates, wk, daily, lu, known, off: T.players.filter((p) => !known.includes(p)), W: lineupWeek(known, dates, { slotOf, gameOf, pointsOf, slots: V.lg.slots }) };
 }
@@ -1436,7 +1435,8 @@ function weeklyLineup(V, T, head, bind) {
     : 'Sleeper shares only the lineup set now, so every day of the week uses it.';
   St.view.innerHTML = `${head(`${esc(T.name)}${mineT ? ' (you)' : isOpp ? ' (this week’s opponent)' : T.owner ? ` · ${esc(T.owner)}` : ''} in ${esc(V.lg.name)} (${SRC_NAME[V.lg.src]}) · <span class="num">${record(T)}</span> · week of ${wkLabel(wk)}`)}${bar}${strip}${known.length ? body : '<div class="card empty">None of this roster is on the board.</div>'}
   ${off.length ? `<p class="mute" style="margin-top:12px">Not on the board (no single match, or not in the NBA data), so not counted: ${off.map((p) => esc(p.name ?? `${SRC_NAME[V.lg.src]} player ${p.ext}`)).join(', ')}.</p>` : ''}
-  <p class="mute" style="margin-top:12px">${src} Points use this league’s scoring. Only starters whose team plays that day count; bench and IR never do. Played games use the box score; games to come use the projection × the chance he plays (the % shown), from his injury status and durability.</p>`;
+  <p class="mute" style="margin-top:12px">${src} Points use this league’s scoring. Only starters whose team plays that day count; bench and IR never do. Played games use the box score; games to come use the projection × the chance he plays (the % shown), from his injury status and durability.</p>
+  ${leagueHindsightCard(V, T, pts)}`;
   bind();
   bindDD('lgtm', (v) => { St.LT = { k: St.lgActive, id: v }; route(true); });
   const mb = $('#lgmine'); if (mb) mb.onclick = () => { St.LT = { k: '', id: '' }; route(true); };
@@ -1492,7 +1492,7 @@ const stPillCls = (s) => (s === 'Out' ? 'out' : s === 'Doubtful' ? 'dbt' : s ===
 // "Out (counted as season)" -> "Counted as season"; "Out until Dec 12" -> "Until Dec 12".
 function stDetail(st) {
   const l = statusLabel(st), s = st.status;
-  const d = (s === 'Min restriction' ? l.replace(/^Minutes (cap|restriction)\s*/, (m, k) => (k === 'cap' ? 'Cap ' : '')) : l.startsWith(s) ? l.slice(s.length) : l).replace(/^[\s·(]+|\)$/g, '');
+  const d = (s === 'Min restriction' ? l.replace(/^Minutes (cap|restriction)\s*/, (_, k) => (k === 'cap' ? 'Cap ' : '')) : l.startsWith(s) ? l.slice(s.length) : l).replace(/^[\s·(]+|\)$/g, '');
   return d ? d[0].toUpperCase() + d.slice(1) : '';
 }
 // Box-score signal direction from its kind and headline (lib/news-items.mjs signalsFor).
@@ -1945,31 +1945,18 @@ export function bindExport(root, make) {
 
 // ---------- drawer + player page ----------
 
-
 // ---------- full player page (v1.4.0) ----------
-
 
 St.PG = PAGE;
 
-
 St.openId = null;
-
 
 // ---------- Mock draft: a practice snake draft against bots ----------
 
-
-// Saved mock drafts (sl-mocks, this browser only) and the shared pool cache:
-// one ranking per scoring, recomputed when the board re-ranks (R changes).
+// Saved mock drafts (sl-mocks, this browser only).
 St.MOCKS = savedList(store.get('sl-mocks'));
-
-   
-
 St.MDREN = '';      // saved draft being renamed (this visit only)
-St.MDDAY = '';      
-
-
-// ---------- Roster & Draft Intelligence (lib/roster-insights.mjs) ----------
-
+St.MDDAY = '';      // breakdown day: '' = whole week, or a date
 
 function commit() { store.set('sl-prof', St.prof); rankAllUI(); paintScore(); }
 export function route(keep) {
@@ -2434,7 +2421,7 @@ function setupKeys() {
     if (k === 't' && !(gWait && Date.now() - gWait < 1500)) { e.preventDefault(); setTheme(theme() === 'light' ? 'dark' : 'light'); return; }
     if (gWait && Date.now() - gWait < 1500) { gWait = 0; if (GO[k]) { e.preventDefault(); location.hash = GO[k]; } return; }
     if (k === 'g') { gWait = Date.now(); return; }
-    const onItem = e.target.closest?.('article.pc[data-pid], tr.p[data-pid]');
+    const onItem = e.target.closest?.('article.pc[data-pid], tr.p[data-pid], .dhc .pl[data-pid]');
     if (k === 'Enter' && onItem) { e.preventDefault(); openDrawer(+onItem.dataset.pid); return; }
     if (k === 'x') { const id = St.openId ?? (onItem ? +onItem.dataset.pid : null); if (id) { e.preventDefault(); toggleStar(id); } return; }
     if (St.openId && (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'j' || k === 'k')) { e.preventDefault(); stepDrawer(k === 'ArrowRight' || k === 'j' ? 1 : -1); return; }

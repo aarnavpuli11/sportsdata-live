@@ -32,13 +32,13 @@ export async function fetchJson(url, { tries = 3 } = {}) {
 }
 
 const SEASON_TYPES = { '001': 'preseason', '002': 'regular', '003': 'allstar', '004': 'playoffs', '005': 'playin', '006': 'cup_final' };
-export const seasonTypeOf = (gameId) => SEASON_TYPES[String(gameId).slice(0, 3)] ?? null;
+const seasonTypeOf = (gameId) => SEASON_TYPES[String(gameId).slice(0, 3)] ?? null;
 
 // Game types we store. Preseason and All-Star games never count.
 const KEEP = new Set(['regular', 'playoffs', 'playin', 'cup_final']);
 
 // 'PT37M10.00S' -> 37.17
-export function parseMinutes(iso) {
+function parseMinutes(iso) {
   const m = /^PT(?:(\d+)M)?(?:([\d.]+)S)?$/.exec(iso ?? '');
   if (!m) return null;
   return Math.round(((+m[1] || 0) + (+m[2] || 0) / 60) * 100) / 100;

@@ -29,9 +29,9 @@ export const rosterPos = (a) => {
   return { PG: 'G', SG: 'G', G: 'G', SF: 'F', PF: 'F', F: 'F', C: 'C', 'G-F': 'G-F', 'F-G': 'F-G', 'F-C': 'F-C', 'C-F': 'C-F' }[s] ?? null;
 };
 // Off every roster this many days after his last game = waived (or gone).
-export const GONE_AFTER_DAYS = 7;
+const GONE_AFTER_DAYS = 7;
 // More than this many at once = a bad ESPN response, not real releases.
-export const GONE_MAX = 25;
+const GONE_MAX = 25;
 
 // First NBA season from an ESPN athlete: debutYear (2015 -> '2015-16'), else
 // "5th Season" / "Rookie" counted back from the current season.

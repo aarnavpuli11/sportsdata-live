@@ -1,4 +1,4 @@
-import { sleeperUser, sleeperLeague, espnLeague, sleeperHistory, espnHistory, espnLineups, LeagueError } from '../../../lib/server/league.mjs';
+import { sleeperUser, sleeperLeague, espnLeague, sleeperHistory, espnHistory, espnLineups, sleeperDraft, espnDraft, LeagueError } from '../../../lib/server/league.mjs';
 import { SLEEPER_USER, SLEEPER_LEAGUE, espnLeagueId } from '../../../lib/league.mjs';
 import { allow, tooMany } from '../../../lib/server/ratelimit.mjs';
 
@@ -7,6 +7,7 @@ import { allow, tooMany } from '../../../lib/server/ratelimit.mjs';
 //   ?src=sleeper&id=LEAGUE   one Sleeper league, normalised
 //   ?src=espn&id=LEAGUE      one public ESPN league, normalised
 //   &history=1               (with src + id) that league's adds, drops and trades all season
+//   &draft=1                 (with src + id) the league's draft, every pick in order
 //   &lineup=1                (ESPN + id) every team's lineup slot for each day of this week
 //                            (Sleeper's one lineup already comes with the league)
 // Nothing is stored. Answers are cached at the CDN for 5 minutes (the same
@@ -27,12 +28,12 @@ export async function GET(req) {
     if (src === 'sleeper' && q.has('id')) {
       const id = q.get('id').trim();
       if (!SLEEPER_LEAGUE.test(id)) return bad('That does not look like a Sleeper league id.');
-      return Response.json(await (q.has('history') ? sleeperHistory(id) : sleeperLeague(id)), { headers: CACHE });
+      return Response.json(await (q.has('draft') ? sleeperDraft(id) : q.has('history') ? sleeperHistory(id) : sleeperLeague(id)), { headers: CACHE });
     }
     if (src === 'espn' && q.has('id')) {
       const id = espnLeagueId(q.get('id'));
       if (!id) return bad('Enter the number after leagueId= in your ESPN league’s web address.');
-      return Response.json(await (q.has('lineup') ? espnLineups(id) : q.has('history') ? espnHistory(id) : espnLeague(id)), { headers: CACHE });
+      return Response.json(await (q.has('draft') ? espnDraft(id) : q.has('lineup') ? espnLineups(id) : q.has('history') ? espnHistory(id) : espnLeague(id)), { headers: CACHE });
     }
     return bad('Unknown request.');
   } catch (e) {
