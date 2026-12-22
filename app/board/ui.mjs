@@ -84,7 +84,7 @@ export function loadDetail(id, season = '') {
     const query = season ? { season } : { run: St.B.runs.now };
     details.set(key, fetch(`/api/player/${id}?${new URLSearchParams(query)}`).then((r) => (r.ok ? r.json() : null)).then((d) => d && {
       ...d,
-      log: d.log.map((a) => ({ date: a[0], opp: a[1], home: a[2], rest: a[3], dnp: !a[4], dnpReason: a[5], type: a[6], ...unpackLine(a, 7), ts: a[LOG_X] ?? null, os: a[LOG_X + 1] ?? null, oppId: a[LOG_X + 2] ?? null, starter: !!a[LOG_X + 3] })),
+      log: d.log.map((a) => ({ date: a[0], opp: a[1], home: a[2], rest: a[3], dnp: !a[4], dnpReason: a[5], type: a[6], ...unpackLine(a, 7, LOG_X + 4), ts: a[LOG_X] ?? null, os: a[LOG_X + 1] ?? null, oppId: a[LOG_X + 2] ?? null, starter: !!a[LOG_X + 3] })),
       past: d.past.map(([season, s]) => ({ season, ...unpack(s) })),
     }).catch(() => null));
   }
@@ -1621,7 +1621,7 @@ function scoring() {
   <div class="presets">${PRESETS.map((p) => `<button type="button" class="pre" data-pre="${p.id}" aria-pressed="false"><b>${esc(p.name)}</b><small>${esc(p.note)}</small></button>`).join('')}</div>
   <div class="sc"><div><div class="sbar"><label class="tog"><input type="checkbox" id="hidez" ${St.hideZero ? 'checked' : ''}>Hide unused stats</label><span class="mute" id="nact"></span></div>
   <div class="tw"><table class="wt"><thead><tr><th>Stat</th><th class="num">Points each</th><th>Counts</th></tr></thead><tbody>${STATS.map((s) => (s.g ? `<tr class="grp" data-grp><td colspan="3">${s.g}</td></tr>` : `<tr data-row="${s.k}"><td><label for="w-${s.k}">${s.l}</label></td><td class="num"><input type="text" inputmode="decimal" id="w-${s.k}" data-k="${s.k}" value="${St.prof.w[s.k]}" autocomplete="off"></td><td><label class="tog"><input type="checkbox" data-on="${s.k}" ${St.prof.on[s.k] ? 'checked' : ''}>On</label></td></tr>`)).join('')}
-  <tr><td colspan="3"><label class="tog"><input type="checkbox" id="stack" ${St.prof.stack ? 'checked' : ''}>A triple-double also earns the double-double bonus</label><span class="mute">A 50-point game earns both the 40+ and 50+ bonuses.</span></td></tr></tbody></table></div><p class="mute hzn" id="hzn" hidden></p></div>
+  <tr><td colspan="3" style="white-space:normal"><label class="tog"><input type="checkbox" id="stack" ${St.prof.stack ? 'checked' : ''}>A triple-double also earns the double-double bonus</label><span class="mute">A 50-point game earns both the 40+ and 50+ bonuses, and a quadruple-double also earns the triple-double bonus.</span></td></tr></tbody></table></div><p class="mute hzn" id="hzn" hidden></p></div>
   <div class="card ex" id="ex"></div></div>`;
   // Unused = worth 0 points or switched off. Dimmed always; hidden with the
   // toggle on. Rows only hide on a full repaint, a toggle or leaving a box,
@@ -1640,7 +1640,7 @@ function scoring() {
   $('#hidez').onchange = (e) => { St.hideZero = e.target.checked; store.set('sl-hidezero', St.hideZero); tidy(true); };
   const ex = () => {
     const top = St.R.filter((x) => x.n.eligible).sort((a, b) => a.nRank - b.nRank).slice(0, 3);
-    const g = (o) => lineFP({ fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, pts: 0, ...o }, St.prof);
+    const g = (o) => lineFP({ gp: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, pts: 0, ...o }, St.prof);
     const rules = STATS.filter((s) => s.k && St.prof.on[s.k] && St.prof.w[s.k]).map((s) => `<li><span>${esc(s.l)}</span><b class="num">${signed(St.prof.w[s.k])}</b></li>`).join('');
     const stackNote = St.prof.on.td && St.prof.w.td && St.prof.on.dd && St.prof.w.dd ? `<p class="mute">${St.prof.stack ? 'A triple-double also earns the double-double bonus.' : 'A triple-double earns only the triple-double bonus.'}</p>` : '';
     $('#ex').innerHTML = `<h3>What your scoring means</h3><p class="mute" id="exname">${esc(scoreName())}</p>

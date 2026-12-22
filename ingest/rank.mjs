@@ -7,12 +7,12 @@ import { pathToFileURL } from 'node:url';
 import { connect, upsert, track } from './lib/db.mjs';
 import { fromPreset, DEFAULT_PRESET } from '../lib/scoring.mjs';
 import { rankAll } from '../lib/ranking.mjs';
+import { COLS } from '../lib/board-format.mjs';
 
 // L3 and L7 are not used by the ranking; they ride along so the site shows
 // every rolling window from the same moment as the run's value.
 const WINS = ['Season', 'L14', 'L7', 'L5', 'L3', 'P1', 'P2'];
 const ROOKIE_R_MIN_MPG = 25;
-const SUM_COLS = ['gp', 'min', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'reb', 'ast', 'stl', 'blk', 'tov', 'pf', 'tech', 'dd', 'td', 'p40', 'p50'];
 
 const median = (a) => {
   if (!a.length) return 0;
@@ -43,7 +43,7 @@ async function buildInputs(sql) {
 
   const W = new Map();
   for (const w of wins) {
-    const o = Object.fromEntries(SUM_COLS.map((c) => [c, Number(w[c])]));
+    const o = Object.fromEntries(COLS.filter((c) => c in w).map((c) => [c, Number(w[c])]));
     (W.get(w.player_id) ?? W.set(w.player_id, {}).get(w.player_id))[w.win] = o;
   }
   const G = new Map(gRem.map((r) => [r.team_id, r.g_rem]));

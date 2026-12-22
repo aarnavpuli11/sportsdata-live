@@ -1,7 +1,7 @@
 // Moved out of app/board/ui.mjs: player drawer and full player page (shot map, splits, logs).
 import { St } from './ui-state.mjs';
 import { $, HEADSHOTS, MON, abbr, abbrG, avg, confChip, confOf, d1, dlabel, esc, f1, fmt, headLink, initials, itemSrc, logo, shot, srcLine, tipText } from './ui-kit.mjs';
-import { fpg, lineBreakdown, lineFP, mpg } from '../../lib/scoring.mjs';
+import { BONUS_KEYS, fpg, lineBreakdown, lineFP, mpg } from '../../lib/scoring.mjs';
 import { TAG_LABEL, statusLabel } from '../../lib/ranking.mjs';
 import { ITEM_KIND } from '../../lib/news-items.mjs';
 import { noBonus } from '../../lib/history.mjs';
@@ -12,7 +12,7 @@ import { GROUP, WINS, ZONE_TIP, ageOn, availLine, benchTiles, bindDD, bindExport
 // Pieces shared by the drawer and the full player page.
 const whyHTML = (x) => { const n = x.n; return `<ul class="why">${x.factors.length ? x.factors.map((f) => `<li>${esc(f)}</li>`).join('') : `<li>${x.o ? `No change since ${St.F.since === 'd7' ? '7 days' : '24 hours'} ago.` : 'No earlier ranking to compare with yet.'}</li>`}</ul><p class="mute">Value ${f1(n.value)} = projected ${f1(n.proj)} FP/G × ${(1 + n.adj).toFixed(2)} news × ${(n.avail * 100).toFixed(0)}% availability (${n.E.toFixed(1)} of ${n.G} games expected missed${x.st.status === 'Out' && x.st.return_date && !x.st.return_confirmed ? ', from an unconfirmed return estimate' : ''}). Past-season weight ${(n.wp * 100).toFixed(0)}%.</p>`; };
 const winGrid = (x) => `<div class="win">${WINS.map((w) => `<div${winTip(x, w)}><small>${w}</small><b>${x.wins[w]?.gp ? f1(x.W[w]) : '–'}</b><small>${w === 'Season' ? '' : d1(x.W[w], x.W.Season) + ' · '}${f1(x.M[w])} min</small></div>`).join('')}</div>`;
-const lineBk = (g) => lineBreakdown(g, St.prof).map((b) => b.k === 'dd' || b.k === 'td' || b.k === 'p40' || b.k === 'p50' ? `${b.label} +${fmt(b.points)}` : `${b.label} ${b.value} × ${fmt(b.points)} = ${fmt(b.fp)}`).join(' · ') || 'No scoring stats counted.';
+const lineBk = (g) => lineBreakdown(g, St.prof).map((b) => BONUS_KEYS.includes(b.k) ? `${b.label} +${fmt(b.points)}` : `${b.label} ${b.value} × ${fmt(b.points)} = ${fmt(b.fp)}`).join(' · ') || 'No scoring stats counted.';
 // Game log, newest first; a tap on a game opens how its fantasy points add up.
 // res: add the Result column (W/L and score) and TS% (player page).
 function logTable(log, res = false) {

@@ -42,10 +42,21 @@ test('Sleeper league normalises standings, schedule, scoring and activity', () =
   assert.equal(lg.schedule.filter((m) => m.week === 6)[0].pa, 720.5);
   assert.equal(lg.scoring.w.pts, 0.5); assert.equal(lg.scoring.w.tov, -1); assert.equal(lg.scoring.w.p50, 2);
   assert.equal(lg.scoring.w.tech, -2, 'technical fouls (tf), as in a real Sleeper league');
-  assert.deepEqual(lg.scoring.unsupported.map((u) => u.label), ['Flagrant fouls']);
+  assert.equal(lg.scoring.w.ff, -2, 'flagrant fouls');
+  assert.deepEqual(lg.scoring.unsupported, []);
   assert.equal(lg.activity.length, 4, 'failed waiver left out; trade lists each player once');
   assert.equal(lg.activity[0].kind, 'trade');
   assert.deepEqual(lg.activity.filter((x) => x.kind === 'drop').map((x) => x.name), ['Two-Way Guy']);
+});
+
+test('every ESPN and Sleeper counting stat maps to a site stat', () => {
+  const items = [7, 8, 12, 25, 39, 40, 41, 42, 43].map((statId, i) => ({ statId, points: i + 1 }));
+  const s = parseEspn({ ...espnRaw, settings: { ...espnRaw.settings, scoringSettings: { scoringType: 'H2H_POINTS', scoringItems: [...items, { statId: 19, points: 5 }] } } }).scoring;
+  assert.deepEqual(['ej', 'ff', 'dq', 'tpmiss', 'qd', 'min', 'gs', 'gp', 'tw'].map((k) => s.w[k]), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(s.unsupported.map((u) => u.label), ['FG%'], 'a percentage is not a count: listed, not scored');
+  const z = scoringFrom(Object.entries({ tpmi: -0.5, ff: -3, bonus_ast_15p: 2, bonus_reb_20p: 3, qd: 10 }), SLEEPER_STAT);
+  assert.deepEqual([z.w.tpmiss, z.w.ff, z.w.a15, z.w.r20, z.w.qd], [-0.5, -3, 2, 3, 10]);
+  assert.deepEqual(z.unsupported, []);
 });
 
 test('Sleeper scoring equals the Sleeper preset when the league uses the defaults', () => {
@@ -87,8 +98,8 @@ test('ESPN league normalises standings, schedule, scoring and activity', () => {
   assert.equal(lg.name, 'ESPN Friends'); assert.equal(lg.kind, 'points'); assert.equal(lg.slots, 10); assert.equal(lg.regWeeks, 19); assert.equal(lg.week, 7);
   assert.equal(lg.teams[1].name, 'Team Lee'); assert.equal(lg.teams[1].owner, 'Pat Lee');
   assert.deepEqual(lg.teams[0].players.map((p) => [p.pid, p.name]), [[2544, 'LeBron James'], [null, 'Unknown Rookie']]);
-  assert.deepEqual(lg.scoring.w, fromPreset('espn').w, 'ESPN default scoring maps onto the ESPN preset');
-  assert.deepEqual(lg.scoring.unsupported.map((u) => u.label), ['Quadruple-doubles']);
+  assert.deepEqual(lg.scoring.w, { ...fromPreset('espn').w, qd: 10 }, 'ESPN default scoring maps onto the ESPN preset');
+  assert.deepEqual(lg.scoring.unsupported, []);
   assert.equal(lg.schedule.length, 3, 'playoff matchups left out');
   assert.equal(lg.schedule.find((m) => m.week === 8).pa, null, 'future week has no score yet');
   assert.deepEqual(lg.activity.map((a) => [a.kind, a.team]), [['add', 1], ['drop', 1]]);

@@ -75,6 +75,16 @@ try {
   assert.ok(sh.shots > c.finals * 120, 'about 170 shots a game');
   assert.ok(sh.off <= sh.played * 0.01, `shots match box scores (${sh.off} of ${sh.played} lines off)`);
 
+  // Flagrant fouls and ejections come from the same feeds.
+  const [fl] = await sql`
+    select (select count(*) from core.games where status = 3 and fouls_at is null)::int unread,
+           (select count(*) from core.player_games where played and (ff is null or ej is null))::int empty,
+           (select sum(ff) from core.player_games)::int ff, (select sum(ej) from core.player_games)::int ej`;
+  console.log('fouls', fl);
+  assert.equal(fl.unread, 0, 'every finished game has its flagrants and ejections read');
+  assert.equal(fl.empty, 0, 'and every line that was played has a count');
+  assert.ok(fl.ff > 0 && fl.ej > 0);
+
   // Re-running is idempotent.
   const again = await ingest(sql, { days: 1 });
   assert.equal(again.shots.games, 0, 'play-by-play is read once per game');
@@ -96,8 +106,10 @@ try {
   // game line one by one, for every window, player and preset.
   const wins = await sql`select * from core.player_windows`;
   const raw = await sql`
-    select l.*, row_number() over (partition by player_id, season order by game_date desc, game_id desc)::int rn
-    from core.player_games l where played and season_type = 'regular'`;
+    select l.*, l.starter::int as gs,
+           (case when g.home_team_id = l.team_id then g.home_score > g.away_score else g.away_score > g.home_score end)::int as tw,
+           row_number() over (partition by l.player_id, l.season order by l.game_date desc, l.game_id desc)::int rn
+    from core.player_games l join core.games g using (game_id) where l.played and l.season_type = 'regular'`;
   const cur = (await sql`select max(season) s from core.games where season_type = 'regular'`)[0].s;
   const y = +cur.slice(0, 4), P = { P1: `${y - 1}-${String(y).slice(2)}`, P2: `${y - 2}-${String(y - 1).slice(2)}` };
   const N = { L3: 3, L5: 5, L7: 7, L14: 14 };

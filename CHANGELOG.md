@@ -2,6 +2,13 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
+## v1.8.2 (2026-12-21)
+
+### Added
+- **The scoring categories other apps have.** The Scoring page now also takes points for 3-pointers missed, games played, games started, minutes, team wins, flagrant fouls, ejections, fouling out, quadruple-doubles, 15+ assist games and 20+ rebound games. All start at 0, so nobody's scoring changes until they set them.
+- **Connected leagues use them.** Every counting stat an ESPN or Sleeper points league can score is now read, projected and copied by "Use this league's scoring", instead of being listed as not tracked. Only percentages, averages and ratios are still listed and left out.
+- Flagrant fouls and ejections are counted from the NBA play-by-play (new migration `20261220000000_more_scoring_stats.sql`; apply it before deploying). They and games started are on file from 2026-27; past seasons borrow the player's current rate in projections.
+
 ## v1.8.1 (2026-12-21)
 
 ### Added

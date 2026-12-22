@@ -137,3 +137,15 @@ export function parseBoxscore(json, game) {
     away_score: b.awayTeam.score,
   };
 }
+
+// Flagrant fouls and ejections per player from a play-by-play payload (the box
+// score has neither): Map player id -> { ff, ej }.
+export function parseFouls(json) {
+  const out = new Map();
+  for (const a of json?.game?.actions ?? []) {
+    const k = a.actionType === 'ejection' ? 'ej' : a.actionType === 'foul' && /^flagrant/i.test(a.descriptor ?? '') ? 'ff' : null;
+    if (!k || !a.personId) continue;
+    (out.get(a.personId) ?? out.set(a.personId, { ff: 0, ej: 0 }).get(a.personId))[k]++;
+  }
+  return out;
+}
