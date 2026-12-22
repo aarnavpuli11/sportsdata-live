@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { connect, track, upsert } from './lib/db.mjs';
 import { espnItems } from '../lib/news-items.mjs';
 
-export const ESPN_NEWS = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=50';
+const ESPN_NEWS = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=50';
 
 // Failures throw one short, clear message. The scheduled jobs run this through
 // soft() (ingest/scheduled.mjs), so a rate limit, an outage or a changed

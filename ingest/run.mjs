@@ -85,7 +85,7 @@ export async function ingest(sql, { days = 3, all = false } = {}) {
 // minutes). Only players already in that game's box score are kept (the
 // foreign key). A failed feed is retried on the next run (shots_at stays
 // null); it never fails the box-score load.
-export async function loadShots(sql, season, all = false) {
+async function loadShots(sql, season, all = false) {
   const todo = await sql`
     select game_id, season, season_type, game_date::text as game_date
     from core.games

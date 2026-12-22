@@ -1,4 +1,4 @@
-# StatLine Live: Specification
+# SportsData Live: Specification
 
 Master copy (kept up to date): https://claude.ai/artifact/D1TK5ydi9wiCVbsuPLMBHH. This file is a snapshot from Dec 6, 2026.
 
@@ -70,7 +70,7 @@ Because FP is linear, the server stores per-window stat sums plus double/triple-
 - Storage: under 200,000 game rows, inside Supabase's free 500 MB.
 
 ## Frontend
-- Navy broadcast look (per Aarnav's StatLine-style mockups): top bar with search, left sidebar, KPI cards, head-to-head comparison panel, FP trend chart, player card grid with list toggle, player drawer + full page, Scoring page with preset tiles.
+- "Obsidian glass" look since v1.1.0 (it replaced the navy broadcast style of the first mockups): top bar with search, left sidebar, KPI cards, head-to-head comparison panel, FP trend chart, player card grid with list toggle, player drawer + full page, Scoring page with preset tiles.
 - Player drawer: why it moved, window strip, FP bars, game log with breakdowns, splits, past seasons, news notes.
 
 ## Public access, privacy, safety
@@ -79,8 +79,8 @@ Because FP is linear, the server stores per-window stat sums plus double/triple-
 - Database: Row Level Security everywhere; public key reads published views only; service key only in GitHub/Vercel secrets.
 - Pasted raw text stays admin-only. Public sees status, tags, handle, link.
 - Security headers: HTTPS, HSTS, CSP, X-Frame-Options DENY, strict Referrer-Policy, Permissions-Policy. Public pages cached; per-IP rate limits.
-- Headshots: hot-linked from NBA CDN, never copied; switch off if the NBA objects. No team logos.
-- Your identity: no real name/email on the site; contact via an alias; private repo with secret scanning.
+- Headshots: hot-linked from NBA CDN, never copied; switch off if the NBA objects. Team logos since v1.8.0, served from the site (`public/team-marks`).
+- Your identity: no real name/email on the site; contact via an alias; public repo (since Dec 8) with secret scanning.
 - Terms of Use and Privacy Policy pages (templates; not legal advice).
 
 ## Obsidian vault

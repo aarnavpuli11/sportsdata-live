@@ -11,7 +11,7 @@ import { rankAll } from '../lib/ranking.mjs';
 // L3 and L7 are not used by the ranking; they ride along so the site shows
 // every rolling window from the same moment as the run's value.
 const WINS = ['Season', 'L14', 'L7', 'L5', 'L3', 'P1', 'P2'];
-export const ROOKIE_R_MIN_MPG = 25;
+const ROOKIE_R_MIN_MPG = 25;
 const SUM_COLS = ['gp', 'min', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'reb', 'ast', 'stl', 'blk', 'tov', 'pf', 'tech', 'dd', 'td', 'p40', 'p50'];
 
 const median = (a) => {
@@ -20,7 +20,7 @@ const median = (a) => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
-export async function buildInputs(sql) {
+async function buildInputs(sql) {
   const [{ season }] = await sql`select max(season) as season from core.games where season_type = 'regular'`;
   const players = await sql`select player_id, team_id from core.players where is_active and team_id is not null order by player_id`;
   const wins = await sql`select * from core.player_windows where win in ${sql(WINS)}`;

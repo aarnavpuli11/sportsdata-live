@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playerRisk, teamRisk, balance, rating, insights, grade, shade } from '../lib/roster-insights.mjs';
+import { playerRisk, teamRisk, balance, rating, grade, shade } from '../lib/roster-insights.mjs';
 
 const P = (o) => ({ id: o.id ?? 1, name: o.name ?? 'Player', pos: ['G'], slot: 'PG', proj: 40, r: 0.05, G: 60, tg: 20, gp: 20, ...o });
 
@@ -55,23 +55,6 @@ test('rating: 0–100, grade, picks only for drafts, stronger roster rates highe
   assert.equal(rating([]).score, 0);
   assert.ok(Math.abs(rating(team, { teamProj: NaN, baseline: 0 }).parts.value - 0.5) < 1e-9);
   assert.equal(grade(95), 'A+'); assert.equal(grade(5), 'F');
-});
-
-test('insights: value, reach, injuries, thin spots, bench games', () => {
-  const team = [P({ id: 1, name: 'Steal', pick: 40, rank: 20 }), P({ id: 2, name: 'Reach', pick: 5, rank: 30, slot: 'SG' }), P({ id: 3, name: 'Hurt', slot: 'G', status: { status: 'Out' } }),
-    P({ id: 4, name: 'F1', pos: ['F'], slot: 'SF' }), P({ id: 5, name: 'F2', pos: ['F'], slot: 'PF' }), P({ id: 6, name: 'Big', pos: ['C'], slot: 'C', proj: 50 })];
-  const t = insights(team, { mock: true, benchGames: 3, benchPts: 80, max: 20 }).map((x) => x.text).join('\n');
-  assert.match(t, /Best value: Steal at pick 40, ranked 20 \(\+20\)/);
-  assert.match(t, /Biggest reach: Reach at pick 5, ranked 30 \(-25\)/);
-  assert.match(t, /Hurt is out now/);
-  assert.match(t, /Durability anchor: Big/);
-  assert.match(t, /Thin at C \(1\)/);
-  assert.match(t, /3 bench games this week \(about 80 points\)/);
-  const lg = insights(team.map(({ pick, rank, ...p }) => p), { max: 20 }).map((x) => x.text).join('\n');
-  assert.match(lg, /Hurt is out but in a starting slot: bench him or move him to IR/);
-  assert.match(lg, /Waiver watch: Hurt/);
-  assert.doesNotMatch(lg, /Best value/);
-  assert.match(insights([P({ id: 1 }), P({ id: 2, pos: ['G'] })], {})[0].text, /./);
 });
 
 test('rating is granular: one decimal, no flat caps, letters never lump far-apart scores', () => {

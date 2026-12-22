@@ -19,6 +19,7 @@ SportsData Live ranks every NBA player by rest-of-season fantasy value under *yo
 - **News & injuries.** The official NBA injury report and ESPN statuses, plus reporter news labelled Official, Reported, Rumor or Box-score signal, each linked to its source.
 - **All-time.** Historical seasons for comparison, grouped by era.
 - **Connected leagues.** Enter a public Sleeper username or ESPN league ID to see standings, matchups, rosters and league activity. Data is read server-side from public endpoints; no logins.
+- **Mock draft and Draft hindsight.** Practise a snake draft against bots and get a rating with the reasons behind it. Once a draft is over, mock or your connected league's real one, Draft hindsight shows the rounds where a clearly better player was still available.
 - **Polished UI.** Dark and light themes, keyboard shortcuts and quick search, and reduced-motion support. Layouts are checked from 320 px phones to 2560 px screens and at 75–200% zoom.
 
 ## System architecture

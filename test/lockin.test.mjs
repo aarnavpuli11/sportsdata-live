@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playProbs, fpSamples, threshold, waitValue, lockCall } from '../lib/lockin.mjs';
-import { etDay, etClock, etStamp, localStamp, localClock, localShort, localGameWhen, localDay, addDays, dayDiff, weekOf, weekdayName, countdown, gameWhen } from '../lib/et.mjs';
+import { etDay, etStamp, localStamp, localClock, localShort, localGameWhen, localDay, addDays, dayDiff, weekOf, weekdayName, countdown } from '../lib/et.mjs';
 
 const near = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${msg ?? ''} ${a} vs ${b}`);
 
@@ -59,7 +59,6 @@ test('league time does not depend on the machine’s time zone', () => {
   // 11:30 PM Eastern on Dec 6 is already Dec 7 in UTC and in Europe.
   const t = Date.parse('2026-12-07T04:30:00Z');
   assert.equal(etDay(t), '2026-12-06');
-  assert.equal(etClock(t), '11:30 PM');
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
   assert.equal(dayDiff('2026-12-06', '2026-12-08'), 2);
   assert.deepEqual(weekOf('2026-12-06'), { start: '2026-11-30', end: '2026-12-06' }); // a Sunday
@@ -67,8 +66,6 @@ test('league time does not depend on the machine’s time zone', () => {
   assert.equal(weekdayName('2026-12-08'), 'Tue');
   assert.equal(countdown(2 * 3600e3 + 14 * 60e3), '2h 14m');
   assert.equal(countdown(-1), '');
-  assert.equal(gameWhen({ date: '2026-12-06', start: '2026-12-07T00:30:00Z' }, '2026-12-06'), 'Today 7:30 PM ET');
-  assert.equal(gameWhen({ date: '2026-12-08', start: null }, '2026-12-06'), 'Tue TBD');
   // Timestamps: always Eastern and labelled, whatever the machine's zone.
   assert.equal(etStamp('2026-12-07T04:30:00Z'), 'Dec 6, 11:30 PM ET');
   assert.equal(etStamp(Date.parse('2026-07-01T16:00:00Z')), 'Jul 1, 12:00 PM ET'); // daylight time

@@ -9,8 +9,8 @@ import { rankRun } from './rank.mjs';
 import { OFFICIAL, etDate, normName, playerIndex, latestReportUrl, reportTime, parseInjuryReport, espnStatus, espnAthleteId, resolveStatus } from '../lib/news.mjs';
 
 // The NBA keeps one index page per season; both of these list the current PDFs.
-export const REPORT_INDEXES = ['https://official.nba.com/nba-injury-report-2026-27-season/', 'https://official.nba.com/nba-injury-report-2025-26-season/'];
-export const ESPN_INJURIES = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries';
+const REPORT_INDEXES = ['https://official.nba.com/nba-injury-report-2026-27-season/', 'https://official.nba.com/nba-injury-report-2025-26-season/'];
+const ESPN_INJURIES = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries';
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
   Referer: 'https://official.nba.com/',
@@ -24,7 +24,7 @@ async function get(url, as) {
   return as === 'json' ? r.json() : as === 'bytes' ? new Uint8Array(await r.arrayBuffer()) : r.text();
 }
 
-export async function pdfPages(bytes) {
+async function pdfPages(bytes) {
   const { getDocumentProxy } = await import('unpdf');
   const pdf = await getDocumentProxy(bytes, { verbosity: 0 });
   const pages = [];
@@ -88,7 +88,7 @@ export async function loadOfficialReport(sql, url, pages) {
   return { url, rows: out.length, unmatched };
 }
 
-export async function pollOfficial(sql) {
+async function pollOfficial(sql) {
   let url = null;
   for (const page of REPORT_INDEXES) {
     try { url = latestReportUrl(await get(page)); } catch { /* try the next page */ }
@@ -130,7 +130,7 @@ export async function loadEspn(sql, json) {
   return { rows: out.length, unmatched, new_ids: newIds.length };
 }
 
-export async function pollEspn(sql) {
+async function pollEspn(sql) {
   return loadEspn(sql, await get(ESPN_INJURIES, 'json'));
 }
 

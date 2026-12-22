@@ -1,14 +1,14 @@
 // Moved out of app/board/ui.mjs: mock draft page and roster & draft intelligence.
 import { $, DOW, avatar, dlabel, esc, f1, store, tipText, wkLabel } from './ui-kit.mjs';
-import { PRESETS, fromPreset, lineFP } from '../../lib/scoring.mjs';
+import { PRESETS, fromPreset } from '../../lib/scoring.mjs';
 import { St } from './ui-state.mjs';
 import { rankAll } from '../../lib/ranking.mjs';
 import { DEFAULTS as MD_DEFAULTS, ROUND_OPTIONS as MD_ROUNDS, SAVED_MAX, TEAM_OPTIONS as MD_TEAMS, advance, available as draftAvail, createDraft, dayLineup, defaultName, deleteDraft, depth, draftPlayer, eligibleSlots, monthDay, pickValue, renameDraft, restore as restoreDraft, roster as draftRoster, rosterTotals, saveDraft, snakeOrder, status as draftStatus, teamAt } from '../../lib/mock-draft.mjs';
 import { addDays, weekOf } from '../../lib/et.mjs';
 import { lineupWeek, slotRank } from '../../lib/league.mjs';
-import { playProbs } from '../../lib/lockin.mjs';
 import { playerRisk, rating } from '../../lib/roster-insights.mjs';
-import { bindDD, dd, dic, lastName, luGame, luPts, oppTxt, route, scoreName, slotBadge, stPill, starRoster, triOf } from './ui.mjs';
+import { mockHindsight, mockHindsightCard } from './ui-hindsight.mjs';
+import { bindDD, dd, dic, gameOn, gamePoints, lastName, luGame, luPts, oppTxt, route, scoreName, slotBadge, stPill, starRoster, triOf } from './ui.mjs';
 
 // The engine is lib/mock-draft.mjs; the draft (settings, seed, picks) is saved
 // in this browser (sl-mock). Players come in rankings order, under the active
@@ -32,11 +32,10 @@ function newMock(o = {}) {
   saveMD(); route(true);
 }
 const saveMOCKS = () => store.set('sl-mocks', St.MOCKS);
+// scoring -> { R, pool }: one ranking per scoring, redone when the board re-ranks (R changes).
 const MD_POOLS = new Map();
-// scoring -> { R, pool, prof }
 const mdProf = (scoring) => { const ps = scoring && scoring !== 'active' && PRESETS.find((p) => p.id === scoring && p.w); return ps ? fromPreset(ps.id) : St.prof; };
 const mdScoreName = (scoring) => (scoring && scoring !== 'active' ? PRESETS.find((p) => p.id === scoring)?.name ?? scoring : `Active (${scoreName()})`);
-// breakdown day: '' = whole week, or a date
 // The user's team for a week, connected-league style (lib/league.mjs
 // lineupWeek): each day the players whose team plays get the starting slots
 // first (most projected points first); only starters with a game score. Past
@@ -45,16 +44,8 @@ const mdScoreName = (scoring) => (scoring && scoring !== 'active' ? PRESETS.find
 function mdWeek(st, pool, P) {
   const wk = weekOf(St.TODAY), dates = DOW.map((_, i) => addDays(wk.start, i));
   const players = draftRoster(st, pool).filter((s) => s.player).map((s) => s.player);
-  const gameOf = (p, d) => (St.SCHED.get(St.PL.get(p.id)?.teamId) ?? []).find((g) => g.date === d) ?? null;
-  const pointsOf = (p, d, g) => {
-    const pl = St.PL.get(p.id), e = p.n;
-    const line = (pl?.recent || []).find((l) => l.date === d);
-    if (line) return { pts: lineFP(line, P), actual: true, played: true };
-    if (g.status === 3 || d < St.TODAY) return { pts: 0, actual: true, played: false };
-    const left = (St.SCHED.get(pl?.teamId) ?? []).filter((x) => x.date >= St.TODAY && x.status !== 3);
-    const chance = playProbs(e?.status, left.length, St.IN.now.get(p.id)?.r)[Math.max(0, left.findIndex((x) => x.date === d))] ?? 1;
-    return { pts: (e ? e.proj * (1 + e.adj) : 0) * chance, actual: false, played: false, chance };
-  };
+  const gameOf = (p, d) => gameOn(p.id, d);
+  const pointsOf = (p, d, g) => gamePoints(p.id, d, g, p.n, P);
   const day = new Map(dates.map((d) => [d, dayLineup(players, st.rounds, (p) => { const g = gameOf(p, d); return g ? pointsOf(p, d, g).pts : 0; })]));
   const W = lineupWeek(players, dates, { slotOf: (p, d) => day.get(d)?.get(p.id) ?? 'BE', gameOf, pointsOf, slots: STARTERS_N });
   return { wk, dates, players, W };
@@ -66,7 +57,7 @@ function mdSummary(draft, scoring) {
   if (!st) return null;
   const tot = rosterTotals(draftRoster(st, pool)), at = draftStatus(st);
   const W = mdWeek(st, pool, mdProf(scoring)).W;
-  return { st, at, tot, week: W.week.proj, intel: mdIntel(st, pool, W.week) };
+  return { st, at, tot, week: W.week.proj, intel: mdIntel(st, pool) };
 }
 function mdSaveCurrent(name) {
   const d = MDS.draft; if (!d) return;
@@ -86,7 +77,7 @@ function mdBreakdown(st, pool) {
   const todayD = W.days[dates.indexOf(St.TODAY)];
   const dayName = (d) => (d === St.TODAY ? 'today' : `${DOW[dates.indexOf(d)]} ${dlabel(d)}`);
   const kpi = (ic, label, val, sub, t) => `<div class="kpi"${tipText(t)}><span class="kic">${dic(ic)}</span><div><small>${label}</small><b class="num">${val}</b><em>${sub}</em></div></div>`;
-  const intel = mdIntel(st, pool, W.week);
+  const intel = mdIntel(st, pool);
   const strip = `<section class="lwk five" aria-label="Team summary">
     ${ratingKpi({ rate: intel.rate, title: 'Draft rating', ctxLine: `Value compares your average projected FP/G per pick with the other ${st.teams - 1} teams in this draft.` })}
     ${kpi('trend', D ? `Projected points, ${dayName(sel)}` : 'Projected points this week', f1(S.proj), S.actual ? `${f1(S.actual)} scored · ${f1(S.proj - S.actual)} to come` : D ? 'starters with a game' : `starters with games, ${wkLabel(wk)}`, 'Only players in a starting slot whose team plays that day count; bench adds nothing. Each day your best players with a game start. Played games use the real box score, games to come the projection × the chance he plays.')}
@@ -132,7 +123,7 @@ function mdBreakdown(st, pool) {
   </section>`;
   const ids = players.map((p) => p.id), allOn = ids.every((id) => St.stars.has(id));
   return `<div class="fbar mdbbar">${dayTabs}<span class="fsp"></span><button type="button" class="btn sm" id="mdstar"${tipText(allOn ? 'Remove these players from My team (your starred players).' : 'Star every drafted player so My team, the News favorites and the lock-in watchlist follow them.')}>${allOn ? 'Unstar roster in My team' : `★ Add ${ids.length} to My team`}</button><a class="btn sm" href="#favorites">Open My team</a></div>
-  ${strip}${body}${healthTable(intel.rate.risk.rows, (id) => pool.find((p) => p.id === id).x)}<div class="mdgrid2">${depthCard}${grades}</div>
+  ${strip}${mockHindsightCard(st, pool, mdScoreName(MDS.scoring))}${body}${healthTable(intel.rate.risk.rows, (id) => pool.find((p) => p.id === id).x)}<div class="mdgrid2">${depthCard}${grades}</div>
   <p class="mute" style="margin-top:12px">Points use ${esc(mdScoreName(MDS.scoring))} scoring. Each day your best players with a game fill the 8 starting slots (PG, SG, G, SF, PF, F, C, UTIL); the rest sit on the bench and do not count. Played games use the box score; games to come use the projection × the chance he plays, from his injury status and durability, the same way a connected league’s weekly lineup does.</p>`;
 }
 // ---- Full board: rounds × teams ----
@@ -192,7 +183,7 @@ export function ratingKpi({ rate, title, ctxLine }) {
   return `<div class="kpi rkpi" style="--rg:${rateColor(rate.shade ?? v)}"${tipText(`${title} ${sc}/100 (${rate.grade}): ${Object.entries(rate.weights).map(([k, w]) => `${Math.round(w * 100)}% ${k} ${Math.round(rate.parts[k] * 100)}`).join(', ')}. The letter follows the score in even steps. ${ctxLine}`)} aria-label="${esc(title)}: ${sc} out of 100, ${rate.grade}"><span class="rring" aria-hidden="true"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="${r}"/><circle class="on" cx="28" cy="28" r="${r}" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 28 28)"/></svg><b class="num">${sc}</b></span><div><small>${esc(title)}</small><b class="rgrade">${rate.grade}</b><em>out of 100</em></div></div>`;
 }
 // Mock draft: the user's team rated against the other teams in the draft.
-function mdIntel(st, pool, week = null) {
+function mdIntel(st, pool) {
   const pickOf = new Map(st.picks.map((id, i) => [id, i + 1]));
   const players = draftRoster(st, pool).filter((s) => s.player).map((s) => riP(s.player.x, s.player.n, { slot: s.slot, pick: pickOf.get(s.player.id), rank: s.player.rank }));
   const idx = new Map(pool.map((p) => [p.id, p])), per = (t) => { const ps = st.picks.filter((_, i) => teamAt(st.teams, i + 1) === t).map((id) => idx.get(id)?.proj ?? 0); return ps.length ? ps.reduce((a, v) => a + v, 0) / ps.length : null; };
@@ -289,7 +280,7 @@ export function mockDraft() {
   ${fld('Scoring', dd('mdscore', { label: 'Scoring', value: sc, cls: 'wide', opts: [{ v: 'active', text: 'Active preset', html: `<span class="tn">Active preset<small>${esc(scoreName())}, from your Scoring page</small></span>`, bhtml: '<span class="tn">Active preset</span>' }, ...PRESETS.filter((p) => p.w).map((p) => ({ v: p.id, text: p.name, html: `<span class="tn">${esc(p.name)}<small>${esc(p.note ?? '')}</small></span>`, bhtml: `<span class="tn">${esc(p.name)}</span>` }))] }))}
   <span class="fsp"></span><button type="button" class="btn" id="mdreset"${tipText('Start a new draft with these settings. Bots pick differently each time.')}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset</button>
   </div>
-  <div class="mdst"><h2>${at.done ? `Draft complete · ${at.total} picks` : `Round ${at.round} · Pick ${at.pick} of ${at.total}`}</h2>${badge ? `<span class="mdsep" aria-hidden="true"></span>${badge}` : ''}<span class="fsp"></span>${st.picks.some((_, i) => teamAt(st.teams, i + 1) === st.userTeam) ? (() => { const r = mdIntel(st, pool).rate; return `<button type="button" class="mdrate" id="mdrate"${tipText(`Draft rating ${fmtScore(r.score)}/100 (${r.grade}). Open the breakdown for the details.`)}><b class="num">${fmtScore(r.score)}</b> ${r.grade}</button>`; })() : ''}<span class="mute">You pick ${ordinal(st.userTeam)} of ${st.teams}${nextUser && !at.userTurn ? ` · next at pick ${nextUser.pick}` : ''}</span></div>
+  <div class="mdst"><h2>${at.done ? `Draft complete · ${at.total} picks` : `Round ${at.round} · Pick ${at.pick} of ${at.total}`}</h2>${badge ? `<span class="mdsep" aria-hidden="true"></span>${badge}` : ''}<span class="fsp"></span>${st.picks.some((_, i) => teamAt(st.teams, i + 1) === st.userTeam) ? (() => { const r = mdIntel(st, pool).rate; return `<button type="button" class="mdrate" id="mdrate"${tipText(`Draft rating ${fmtScore(r.score)}/100 (${r.grade}). Open the breakdown for the details.`)}><b class="num">${fmtScore(r.score)}</b> ${r.grade}</button>`; })() : ''}${at.done ? (() => { const n = mockHindsight(st, pool)?.swaps.length ?? 0; return `<button type="button" class="mdrate" id="mdhind"${tipText('Round by round: who you took and who was the better pick still on the board.')}>Draft hindsight: ${n ? `${n} better pick${n === 1 ? '' : 's'}` : 'no clear misses'}</button>`; })() : ''}<span class="mute">You pick ${ordinal(st.userTeam)} of ${st.teams}${nextUser && !at.userTurn ? ` · next at pick ${nextUser.pick}` : ''}</span></div>
   <div class="mdvbar">${mdViews(St.MOCKS.length)}<span class="fsp"></span><span class="mute mdsvd" id="mdsvd" role="status">${MDS.savedId && St.MOCKS.some((e) => e.id === MDS.savedId) ? `Saved as “${esc(St.MOCKS.find((e) => e.id === MDS.savedId).name)}”` : ''}</span><button type="button" class="btn sm" id="mdsave"${tipText('Save this draft in this browser to load or compare it later.')}>${MDS.savedId && St.MOCKS.some((e) => e.id === MDS.savedId) ? 'Update save' : 'Save draft'}</button></div>
   ${vw === 'breakdown' ? mdBreakdown(st, pool) : vw === 'board' ? mdFullBoard(st, idx) : vw === 'saved' ? mdSaved(st) : `${mdTicker(st, at, idx)}
   <div class="mdgrid">${mdBoard(st, at, pool)}<div class="mdside">${mdRoster(st, pool)}${mdRecent(st, idx, times)}</div></div>`}`;
@@ -300,6 +291,7 @@ export function mockDraft() {
   St.view.querySelectorAll('#mdview button').forEach((b) => (b.onclick = () => { MDS.view = b.dataset.v; St.MDREN = ''; saveMD(); route(true); St.view.querySelector(`#mdview [data-v="${MDS.view}"]`)?.focus(); }));
   $('#mdsave').onclick = () => { mdSaveCurrent(); route(true); $('#mdsave')?.focus(); };
   const rb = $('#mdrate'); if (rb) rb.onclick = () => { MDS.view = 'breakdown'; saveMD(); route(true); };
+  const hb = $('#mdhind'); if (hb) hb.onclick = () => { MDS.view = 'breakdown'; saveMD(); route(true); const c = $('#dhind'); c?.scrollIntoView({ block: 'start' }); c?.focus({ preventScroll: true }); };
   if (vw === 'breakdown') {
     St.view.querySelectorAll('#mdday button').forEach((b) => (b.onclick = () => { St.MDDAY = b.dataset.d; route(true); St.view.querySelector(`#mdday [data-d="${St.MDDAY}"]`)?.focus(); }));
     const sb = $('#mdstar'); if (sb) sb.onclick = () => { const ids = draftRoster(st, pool).filter((s) => s.player).map((s) => s.player.id); starRoster(ids); route(true); $('#mdstar')?.focus(); };

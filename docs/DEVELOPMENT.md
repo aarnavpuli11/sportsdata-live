@@ -51,9 +51,9 @@ The stored inputs don't depend on scoring, so a browser re-ranks the latest run 
 ## Website (build step 4)
 | Path | What it does |
 | --- | --- |
-| `app/page.jsx`, `app/shell.mjs`, `app/globals.css` | The prototype's look (navy broadcast style), as a Next.js page. |
+| `app/page.jsx`, `app/shell.mjs`, `app/globals.css` | The page shell and styles ("obsidian glass" since v1.1.0; see below). |
 | `app/board/ui.mjs` | The browser app's core: routing, dashboard, rankings, My Team and connected leagues, news and injuries, lock-in, durability, scoring editor, search. It ranks under the visitor's own scoring with `lib/scoring.mjs` and `lib/ranking.mjs`. |
-| `app/board/ui-player.mjs`, `ui-compare.mjs`, `ui-legends.mjs`, `ui-draft.mjs` | One page each: the player drawer and full player page (shot map, splits, game log), Compare, All-time, and Mock draft with roster & draft intelligence. They import shared pieces from `ui-kit.mjs`, `ui-state.mjs` and `ui.mjs`. Nothing in them runs at load, so the circular imports with `ui.mjs` are safe; keep it that way (no top-level code that reads `ui.mjs`). |
+| `app/board/ui-player.mjs`, `ui-compare.mjs`, `ui-legends.mjs`, `ui-draft.mjs`, `ui-hindsight.mjs` | One page each (`ui-hindsight.mjs` is the Draft hindsight card, below): the player drawer and full player page (shot map, splits, game log), Compare, All-time, and Mock draft with roster & draft intelligence. They import shared pieces from `ui-kit.mjs`, `ui-state.mjs` and `ui.mjs`. Nothing in them runs at load, so the circular imports with `ui.mjs` are safe; keep it that way (no top-level code that reads `ui.mjs`). |
 | `app/board/ui-kit.mjs` | Pure helpers the pages share: `esc`, number and date formatting, source links and confidence chips, hover tips, headshots, team logos, game chips. Nothing in it reads page state. |
 | `app/board/ui-state.mjs` | `St`, the one object holding the app's reassignable state (board, rankings, scoring profile, filters, per-visit picks); `ui.mjs` fills it in at load. |
 | `app/api/board`, `app/api/player/[id]` | Public data, read as the `anon` role (published views only) and cached at the CDN for 5 and 10 minutes. |
@@ -177,7 +177,7 @@ Existing dev databases pick up the migration on the next `npm run dev:db`; until
 5. In Supabase, Authentication → URL Configuration: set Site URL to `https://sportsdata-live.vercel.app/admin/login` and add `https://sportsdata-live.vercel.app/admin/login` and `http://localhost:3000/admin/login` to Redirect URLs, so reset emails come back to the sign-in page.
 6. "Refresh now" starts the GitHub Actions live job, because cdn.nba.com refuses Vercel's servers. On GitHub, create a fine-grained personal access token (Settings → Developer settings → Fine-grained tokens): repository access only `sportsdata-live`, permission Actions: Read and write. Add it in Vercel as `GITHUB_DISPATCH_TOKEN` (Production), then redeploy. Set a calendar reminder for its expiry date. The same token powers the backup schedule (below).
 7. Backup schedule: GitHub's own cron has not been firing, so Vercel's `jobs-backup` schedule (`vercel.json`, Vercel Schedules, Hobby: every 15 min within a 15-minute window) calls `/api/jobs/backup`, which starts the GitHub live job when none started in the last 13 min (7 PM – 1 AM ET) or 27 min (rest of 10 AM – 3 AM), and the nightly job (the end-of-night sweep) from 4:15 AM ET if none ran in 20 hours (`lib/schedule.mjs` `backupJob`). If GitHub's cron does fire, the backup skips. Only Vercel can call it: it checks `CRON_SECRET` (set in Vercel Production). Starts show under Recent jobs as `backup_trigger`; check runs with `vercel schedules executions list jobs-backup`.
-7. Forgot the password? Use "Forgot password?" on the sign-in page and open the emailed link in the same browser within an hour.
+8. Forgot the password? Use "Forgot password?" on the sign-in page and open the emailed link in the same browser within an hour.
 
 ### First-time setup
 1. Create a free Supabase project.
@@ -241,6 +241,22 @@ Sleeper and public ESPN leagues, with no visitor accounts. Approved by Aarnav on
 - **"Use this league's scoring"** in the panel copies the league's points into the visitor's scoring settings (only on that click). Stats the site does not track are listed, never dropped silently.
 - Tested with fixtures in `test/league.test.mjs` and the real Sleeper player list in `test/smoke.mjs`; a real public ESPN league and a real Sleeper username still need a check.
 
+## Draft hindsight (unreleased, Dec 21)
+
+Once a draft is complete, a card lists every round: the picks where a clearly better player was still available (who you took, who to take instead, why, and the value difference) and, for the rest, why the pick stands.
+
+| Path | What it does |
+| --- | --- |
+| `lib/draft-hindsight.mjs` | `draftHindsight({ picks, team, pool, slots })`, pure and shared by both drafts. A suggestion must still have been undrafted at that pick, be worth at least 10% more than the player taken and at least 4% of the top player's value, and raise the roster score (best starting lineup in full + half the bench) without emptying a starting slot. Swaps are chosen together, so no player is suggested twice. Everyone else's picks are assumed unchanged. |
+| `app/board/ui-hindsight.mjs` | The card (`#dhind`) for both homes: Mock draft → Breakdown under the rating (the status bar gets a "Draft hindsight" button too), and My team → Weekly lineup at the bottom, for any team in the connected league. |
+| `lib/league.mjs` (`parseSleeperDraft`, `parseEspnDraft`), `lib/server/league.mjs`, `GET /api/league?src=…&id=…&draft=1` | The league's real draft: state, type, starting slots and picks. Fetched once per league per visit, only when My team's league view opens. |
+| `test/draft-hindsight.test.mjs` | The rules above plus both parsers. |
+
+- Value is the rest-of-season value on the board **now**, under the league's scoring (points leagues) or the visitor's own (mock drafts, category leagues). For a real draft it therefore already knows about later injuries and breakouts; the card says so.
+- Not shown: auction drafts (no "who was left" at each pick), unfinished drafts, and the Starred list (no pick order). Keepers are listed but not judged.
+- A drafted player who cannot be matched to the board might be anyone, so after such a pick only players seen going later in the draft are suggested.
+- The parsers are tested on fixtures; a real Sleeper draft and a real public ESPN draft still need a check.
+
 ## Contact fix and open/close motion (v1.1.1, Dec 6)
 
 - Contact form: its class is now `.cform`. It used to share `.cf` with the news label chips (batch 6), whose rules collapsed the form.
@@ -263,9 +279,9 @@ Styling and motion only; pages, routes, data and ranking logic are unchanged. Al
 The Board now opens with a "Build. Manage. Win." overview (`overview()` in `app/board/ui.mjs`, styles in the last block of `app/globals.css`); the earlier Board (trend chart, news wire, nuggets, player cards) follows below it unchanged.
 
 - Hero: headline, My Team and Player Rankings pills, and the top three ranked players' NBA headshots (hot-linked, same rules as everywhere else; they disappear with `HEADSHOTS = false`).
-- Summary strip: My Team, Total Points and Points / Game come from the visitor's starred players (season, their scoring). League Rank, Projected Finish and Win % show "—".
+- Summary strip: My Team, Total Points and Points / Game come from the visitor's starred players (season, their scoring). League Rank, Projected Finish and Win % come from the connected league and show "—" without one.
 - Top Performers: FP per game this week (Monday–Sunday, Eastern) from each player's game log, top four. League News: the newest three items of the injury and news wire.
-- Team Performance, This Week's Matchup, League Standings and Recent Activity need league data the site does not have; they show a "No league connected" empty state, and their View links are inactive. Nothing is invented. Aarnav's call (Dec 6): empty states until a league source is chosen (a Sleeper league ID read from Sleeper's public API in the visitor's browser is the likely option; it would need `api.sleeper.app` allowed in `proxy.js` and a Privacy Policy line).
+- Team Performance, This Week's Matchup, League Standings and Recent Activity come from the connected league (see "Connected leagues"); without one they show an empty state with a Connect button. Nothing is invented.
 
 ### Portraits and Compare (v1.1.0)
 

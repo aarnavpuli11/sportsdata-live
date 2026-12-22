@@ -2217,6 +2217,30 @@ tr.luna td{opacity:.55}
 .mdrate:hover{border-color:var(--edge-hov)}
 .mdrate b{font-size:15px}
 @media (max-width:700px){.lwk.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Draft hindsight (app/board/ui-hindsight.mjs): a row per round, swaps in two columns */
+.dhc{margin:0 0 16px;container-type:inline-size;scroll-margin-top:84px}
+.dhc:focus{outline:0}
+.dhsum{margin:0 0 12px;font-size:14px}
+.dhl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.dhl li{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr) 64px;align-items:center;gap:4px 16px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.dhl li.dhs{padding:12px 0}
+.dhr{display:grid;gap:1px}.dhr b{font:600 13px var(--mono)}.dhr small{font-size:11px;white-space:nowrap;text-align:left}
+.dhp{min-width:0}.dhp>small{display:block;font-size:11px;margin-bottom:4px}
+.dhp .pl{min-width:0;gap:8px;cursor:pointer;border-radius:8px}
+.dhp .pl:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.dhn{display:grid;min-width:0;line-height:1.35}
+.dhn .nm,.dhn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhn small{font-size:11px}
+.dhs .to .nm{font-weight:600}
+.dhg{font:600 16px var(--mono);text-align:right}
+.dhw,.dhk{margin:0;font-size:12px;line-height:1.4}
+.dhw,.dhk{grid-column:3/-1}
+.dhok{color:var(--sec)}
+@container (max-width:620px){
+ .dhl li{grid-template-columns:52px minmax(0,1fr) auto;gap:6px 10px}
+ .dhl .dhp,.dhk,.dhw{grid-column:2/-1}
+ .dhl .dhp.to{grid-column:2/3}.dhg{grid-column:3;align-self:end}
+}
 shot-map{display:block;background:var(--tile);border-radius:12px;overflow:hidden}
 shot-map .courtTools{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 12px 0;font-size:12px;min-height:36px}
 shot-map .courtTools button{margin-left:auto;flex-shrink:0}
@@ -2317,7 +2341,7 @@ shot-map [hidden]{display:none!important}
 
 
 /* Narrow panels and table overflow are independent of the page width. */
-.nrside,.nrside>*,.nru,.nrg>*,.nrsrch,.nrbar,.mdgrid>*,.mdgrid2>*,.ppbody,.ppbody>*,.ppch>*,.ppsc>*,.cinfo>*,.rlg,.win>div{min-width:0}
+.nrside,.nrside>*,.nru,.nrg>*,.nrsrch,.mdgrid>*,.mdgrid2>*,.ppbody,.ppbody>*,.ppch>*,.ppsc>*,.cinfo>*,.rlg,.win>div{min-width:0}
 .nrside{grid-template-columns:minmax(0,1fr)}
 .nrside>section,.mdgrid .tw,.cgc:has(.ceff),.ppzone{overflow-x:auto;overscroll-behavior-inline:contain}
 .ppbody{grid-template-columns:minmax(0,1fr)}

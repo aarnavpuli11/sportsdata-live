@@ -13,7 +13,7 @@ const head = async (id) => {
   const r = await fetch(URL_(id), { method: 'HEAD', signal: AbortSignal.timeout(15_000) });
   return { ok: r.ok, size: r.headers.get('content-length'), etag: r.headers.get('etag') };
 };
-export const isSilhouette = (h, s) => !h.ok || (h.size === s.size && (!s.etag || !h.etag || h.etag === s.etag));
+const isSilhouette = (h, s) => !h.ok || (h.size === s.size && (!s.etag || !h.etag || h.etag === s.etag));
 
 export async function checkPhotos(sql, { all = false, concurrency = 8 } = {}) {
   const sil = await head(0);
