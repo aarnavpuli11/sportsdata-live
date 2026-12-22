@@ -78,7 +78,7 @@ try {
   // Flagrant fouls and ejections come from the same feeds.
   const [fl] = await sql`
     select (select count(*) from core.games where status = 3 and fouls_at is null)::int unread,
-           (select count(*) from core.player_games where played and (ff is null or ej is null))::int empty,
+           (select count(*) from core.player_games where played and (ff is null or ej is null or dq is null))::int empty,
            (select sum(ff) from core.player_games)::int ff, (select sum(ej) from core.player_games)::int ej`;
   console.log('fouls', fl);
   assert.equal(fl.unread, 0, 'every finished game has its flagrants and ejections read');
