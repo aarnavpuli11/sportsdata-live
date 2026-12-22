@@ -2,7 +2,7 @@
 
 All notable changes to SportsData Live. Dates are the tag dates (MST, UTC−7). Each version has a git tag and a GitHub release. The full plan and build record is in [docs/PROJECT-HISTORY.md](docs/PROJECT-HISTORY.md).
 
-## Unreleased
+## v1.8.1 (2026-12-21)
 
 ### Added
 - **Draft hindsight.** Once a draft is complete, a card shows the rounds where a clearly better player was still available: who you took, who to take instead, why, and the difference in value. It is in Mock draft → Breakdown and, for a connected Sleeper or public ESPN league, at the bottom of My team → Weekly lineup. See docs/DEVELOPMENT.md "Draft hindsight".

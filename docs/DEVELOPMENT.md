@@ -241,7 +241,7 @@ Sleeper and public ESPN leagues, with no visitor accounts. Approved by Aarnav on
 - **"Use this league's scoring"** in the panel copies the league's points into the visitor's scoring settings (only on that click). Stats the site does not track are listed, never dropped silently.
 - Tested with fixtures in `test/league.test.mjs` and the real Sleeper player list in `test/smoke.mjs`; a real public ESPN league and a real Sleeper username still need a check.
 
-## Draft hindsight (unreleased, Dec 21)
+## Draft hindsight (v1.8.1, Dec 21)
 
 Once a draft is complete, a card lists every round: the picks where a clearly better player was still available (who you took, who to take instead, why, and the value difference) and, for the rest, why the pick stands.
 
