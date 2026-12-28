@@ -93,7 +93,8 @@ try {
   console.log('rerun ok', again.boxscores, 'box scores re-checked');
 
   // Backfill loader (only if backfill.py has been run).
-  if (await access(new URL('../data/backfill/active_players.json', import.meta.url)).then(() => true, () => false)) {
+  const hasBackfill = await access(new URL('../data/backfill/active_players.json', import.meta.url)).then(() => true, () => false);
+  if (hasBackfill) {
     console.log(await loadBackfill(sql));
     const [b] = await sql`
       select count(*)::int lines, count(distinct player_id)::int players, count(distinct season)::int seasons
@@ -156,8 +157,13 @@ try {
 
   const dur = await sql`select count(*)::int n, min(r) lo, max(r) hi, avg(r)::real avg from core.player_durability`;
   console.log('durability', dur[0], 'median', run2.r_median.toFixed(3));
-  assert.ok(dur[0].n > 400 && dur[0].lo >= 0 && dur[0].hi <= 1);
-  assert.ok(run2.r_median > 0.18 && run2.r_median < 0.24, 'rookie default = 25+ MPG median, about 21%');
+  if (hasBackfill) {
+    assert.ok(dur[0].n > 400 && dur[0].lo >= 0 && dur[0].hi <= 1);
+    assert.ok(run2.r_median > 0.18 && run2.r_median < 0.24, 'rookie default = 25+ MPG median, about 21%');
+  } else {
+    assert.equal(dur[0].n, 0, 'no historical durability rows without past seasons');
+    assert.equal(run2.r_median, 0, 'no durability penalty without past seasons');
+  }
 
   const snaps = await sql.begin(async (tx) => { await tx`set local role anon`; return tx`select * from public.ranking_snapshots`; });
   const bySlot = Map.groupBy(snaps, (r) => r.slot);

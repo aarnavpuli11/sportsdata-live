@@ -7,7 +7,7 @@
 // Then `npm run dev` in another terminal (.env.local points at this database).
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { readFile, readdir, rename, access } from 'node:fs/promises';
+import { readFile, readdir, rename, access, mkdir } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
@@ -32,6 +32,7 @@ if (opt.fresh) {
   const backup = new URL('../data/devdb-backup-' + Date.now(), import.meta.url);
   await rename(DIR, backup).catch(e => { if (e.code !== 'ENOENT') throw e; });
 }
+await mkdir(DIR, { recursive: true });
 const db = new PGlite(fileURLToPath(DIR));
 const [{ ready }] = (await db.query(`select to_regclass('core.ranking_runs') is not null as ready`)).rows;
 

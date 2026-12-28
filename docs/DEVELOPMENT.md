@@ -9,14 +9,25 @@ Fantasy basketball rankings site: a Next.js app on real NBA data (`app/`). `inde
 The full plan and build record, from the first prototype to v1.1.0, is in [PROJECT-HISTORY.md](PROJECT-HISTORY.md).
 
 ## Run the site on this computer
-For a local UI preview, run `npm run preview` and open [the dashboard](http://127.0.0.1:3000/#dashboard). This starts both Next.js and PGlite on loopback. Board and player data come from data/devdb. Live updates, photos, external league connections and Supabase sign-in need internet access. Stop with Ctrl+C and wait for shutdown before closing the terminal.
+For a local preview, use Node.js 24 with npm and an internet connection. From the repository root, run
 
-To run them separately, open two terminals in this folder.
+```sh
+npm ci
+npm run preview
+```
+
+Wait for Next.js to start, then open [the dashboard](http://127.0.0.1:3000/#dashboard). The first run creates `data/devdb`, applies the migrations and downloads current-season data from public feeds. Allow several minutes. The preview runs Next.js and PGlite locally on ports 3000 and 54329. It needs no environment file or Supabase account. Stop with Ctrl+C and wait for shutdown before closing the terminal.
+
+Career history and past-season durability estimates require the optional Python backfill. To include them, install the packages in `backfill/requirements.txt` in a Python virtual environment and run `python backfill/backfill.py` before the first preview. If the database already exists, stop the preview and run `npm run preview -- --fresh` after the backfill. Admin sign-in and hosted jobs require separate credentials.
+
+Run `npm test` for unit tests and a smoke test that uses public feeds and a temporary database on port 54330. The smoke test checks historical data when the backfill is present and verifies the current-season fallback otherwise.
+
+To run the database and web server separately, set `DATABASE_URL=postgres://postgres@127.0.0.1:54329/postgres` and `DB_POOL_MAX=1` in `.env.local`. Run one command per terminal.
 ```
 npm run dev:db
 npm run dev
 ```
-Then open http://localhost:3000 in Chrome. The first `dev:db` builds a local database from the live NBA feeds and `data/backfill` (about a minute); later starts take seconds. `npm run dev:db -- --update` pulls new games and re-ranks; `-- --fresh` rebuilds after a migration change and keeps the previous folder under data/devdb-backup-*.
+Open http://127.0.0.1:3000 when both servers are ready. Later starts reuse the saved database. Use `npm run dev:db -- --update` to pull new games and re-rank. The `--fresh` option keeps the previous database under `data/devdb-backup-*`.
 
 Your scoring, starred players and filters are saved in the browser only.
 
