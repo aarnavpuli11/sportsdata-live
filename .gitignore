@@ -27,7 +27,7 @@ next-env.d.ts
 supabase/.temp/
 supabase/.branches/
 
-# per-machine editor / agent settings
+# per-machine settings
 .DS_Store
 Thumbs.db
 
@@ -39,4 +39,3 @@ audit-shots/
 
 # Windows folder settings
 desktop.ini
-
